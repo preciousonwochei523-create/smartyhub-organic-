@@ -142,6 +142,7 @@ const splitNote=()=>`<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm 
 const feeOf=()=>0;
 const feeTxt=()=>"Free";
 /* ---------- STATE ---------- */
+let PMAX=8000;
 let S={eco:location.hash==="#supp"?"supp":"eats",cat:"All",q:"",goal:"All",max:8000,min:0,ing:new Set(),cart:[]};
 try{S.cart=JSON.parse(localStorage.getItem("sho-cart")||"[]")}catch(e){}
 const save=()=>{try{localStorage.setItem("sho-cart",JSON.stringify(S.cart))}catch(e){}};
@@ -229,7 +230,7 @@ ${ecoSwitch()}
   <button data-a="tf" class="pill flex items-center justify-center gap-2 rounded-full border border-neutral-200 py-2.5 text-sm font-bold lg:hidden"><i data-lucide="sliders-horizontal" class="h-4 w-4"></i>Filters</button>
   <aside id="filters" class="hidden w-full shrink-0 space-y-6 lg:sticky lg:top-[calc(var(--hh,64px)+4.5rem)] lg:block lg:w-64 lg:self-start">
     <div><h2 class="mb-2 text-sm font-bold">Health goal</h2><div class="flex flex-wrap gap-2">${GOALS.map(g=>`<button data-a="goal" data-v="${g}" class="${pillCls(g===S.goal)} !px-3 !py-1.5 !text-xs">${g}</button>`).join("")}</div></div>
-    <div><label for="mx" class="mb-2 flex justify-between text-sm font-bold">Max price <span id="mxv" class="text-g2">${fmt(S.max)}</span></label><input id="mx" type="range" min="1000" max="8000" step="500" value="${S.max}" class="w-full"/></div>
+    <div><label for="mx" class="mb-2 flex justify-between text-sm font-bold">Max price <span id="mxv" class="text-g2">${fmt(S.max)}</span></label><input id="mx" type="range" min="1000" max="${PMAX}" step="${PMAX>30000?1000:500}" value="${S.max}" class="w-full"/></div>
     ${SUPP.some(x=>x.showr&&x.rv>0)?`<div><label for="mn" class="mb-2 block text-sm font-bold">Minimum rating</label><select id="mn" class="w-full rounded-xl border border-neutral-200 px-3 py-2 text-sm"><option value="0">Any rating</option><option value="4">4★ and up</option><option value="4.5">4.5★ and up</option></select></div>`:""}
     <div><h2 class="mb-2 text-sm font-bold">Ingredient</h2><div class="flex flex-wrap gap-2">${INGS.map(g=>`<button data-a="ing" data-v="${g}" class="${pillCls(S.ing.has(g))} !px-3 !py-1.5 !text-xs">${g}</button>`).join("")}</div></div>
     <button data-a="reset" class="text-sm font-bold text-g2 underline">Clear filters</button>
@@ -822,7 +823,7 @@ document.addEventListener("click",e=>{
   else if(a==="cat"){S.cat=v;render()}
   else if(a==="goal"){S.goal=v;render();$("#filters").classList.remove("hidden")}
   else if(a==="ing"){S.ing.has(v)?S.ing.delete(v):S.ing.add(v);render();$("#filters").classList.remove("hidden")}
-  else if(a==="reset"){S.goal="All";S.max=8000;S.min=0;S.ing.clear();render()}
+  else if(a==="reset"){S.goal="All";S.max=PMAX;S.min=0;S.ing.clear();render()}
   else if(a==="pg"){S.pg=(S.pg||1)+ +v;S.eco==="eats"?drawEats():drawSupp();const g=$("#grid");scrollTo({top:Math.max(0,g.getBoundingClientRect().top+scrollY-150),behavior:"smooth"})}
   else if(a==="gp")galStep(-1);
   else if(a==="gn")galStep(1);
@@ -917,6 +918,8 @@ async function loadCatalog(){
     // supplements that pharmacies manage: show "Sold out" when no pharmacy has stock
     try{const C2=SBC();if(C2){const rs=await fetch(C2.url+"/rest/v1/rpc/supp_status",{method:"POST",headers:{apikey:C2.key,Authorization:"Bearer "+C2.key,"Content-Type":"application/json"},body:"{}"});const ss=await rs.json().catch(()=>null);
       if(rs.ok&&ss&&Array.isArray(ss.managed)){const mg=new Set(ss.managed),av=new Set(ss.available||[]);SUPP=SUPP.map(x=>mg.has(x.n)&&!av.has(x.n)?{...x,out:true}:x)}}}catch(e){}
+    SUPP=SUPP.map(x=>+x.p>0?x:{...x,out:true});
+    PMAX=Math.max(8000,Math.ceil(Math.max(0,...SUPP.map(x=>+x.p||0))/1000)*1000);if(S.max===8000)S.max=PMAX;
     if(c.eatCats)ECATS=["All",...new Set(c.eatCats.map(rc))];
     if(c.suppCats)GOALS=["All",...c.suppCats];
     if(c.hero&&c.hero.length)HERO_SLIDES=c.hero;
