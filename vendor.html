@@ -4,111 +4,244 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex,nofollow"/>
-<meta name="theme-color" content="#2E7D32"/>
+<meta name="theme-color" content="#1B5E20"/>
 <title>SmartyHub Kitchen</title>
 <script src="/supabase-config.js"></script>
 <style>
-:root{--g:#2E7D32;--g1:#1B5E20;--bg:#f6f7f5;--tx:#171717;--mu:#6b7280;--bd:#e5e7eb;--card:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#111513;--tx:#f3f4f6;--mu:#9ca3af;--bd:#2a302c;--card:#1b201d}}
+:root{--g:#2E7D32;--g1:#1B5E20;--gl:rgba(46,125,50,.1);--bg:#f4f6f3;--tx:#14181a;--mu:#667085;--bd:#e3e7e2;--card:#fff;--in:#f9faf8;--w:#b45309;--wl:#fef3c7;--r:#b91c1c;--sb:#12331a;--sh:0 1px 2px rgba(16,24,20,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1210;--tx:#eef1ee;--mu:#98a29b;--bd:#262d29;--card:#171c19;--in:#121614;--gl:rgba(76,175,80,.14);--wl:#3a2c0b;--w:#f2b04c;--r:#f08a8a;--sb:#0a1c0f;--sh:none}}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-header b{font-size:17px}header small{display:block;opacity:.85;font-size:12px}
-main{max-width:560px;margin:0 auto;padding:14px 14px 80px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
-h2{font-size:15px;margin:18px 2px 8px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
-label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
-input{width:100%;padding:13px 14px;border:1px solid var(--bd);border-radius:14px;font:inherit;background:var(--card);color:var(--tx)}
-button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:13px 16px;cursor:pointer}
-.pri{background:var(--g);color:#fff;width:100%}.pri:disabled{opacity:.5}
-.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);padding:8px 12px;font-size:14px}
-.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.ref{font-weight:800}.mu{color:var(--mu);font-size:13px}
-.chip{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#fef3c7;color:#92400e}
-.chip.g{background:#dcfce7;color:#166534}.chip.b{background:#dbeafe;color:#1e40af}
-ul{margin:8px 0;padding-left:18px}li{margin:2px 0}
-.err{color:#dc2626;font-weight:600;min-height:20px;margin-top:10px;font-size:14px}
-.box{background:rgba(46,125,50,.08);border-radius:12px;padding:10px;margin-top:8px;font-size:14px}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mu{color:var(--mu);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;font-weight:650;background:var(--g);color:#fff;min-height:44px}
+.btn:hover{background:var(--g1)}.btn:disabled{opacity:.5;cursor:default}
+.btn.o{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.btn.o:hover{background:var(--in)}
+.btn.d{background:var(--card);color:var(--r);border:1px solid var(--bd)}
+.btn.s{padding:7px 12px;min-height:34px;font-size:13px}
+.btn.f{width:100%}
+input[type=text],input[type=tel],input[type=password],input[type=number],input[type=search],input:not([type]){width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
+label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:var(--sh)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:650;background:var(--bd);color:var(--mu);white-space:nowrap}
+.tag.g{background:#dcfce7;color:#166534}.tag.w{background:var(--wl);color:var(--w)}.tag.b{background:#dbeafe;color:#1e40af}
+@media (prefers-color-scheme:dark){.tag.g{background:#12361d;color:#86efac}.tag.b{background:#14284d;color:#93c5fd}}
+.err{color:var(--r);font-weight:600;min-height:20px;margin:10px 0 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;display:none;z-index:60;max-width:90vw;text-align:center}
+
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1fr}
+.lbrand{display:none;background:linear-gradient(160deg,var(--g1),#0f3d16);color:#fff;padding:56px;flex-direction:column;justify-content:space-between}
+.lbrand h1{font-size:34px;line-height:1.15;margin:0 0 14px;max-width:14em}.lbrand p{opacity:.85;max-width:26em;margin:0}
+.lform{display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{width:100%;max-width:400px}
+.lbox .logo{margin-bottom:22px}
+.seg{display:flex;background:var(--bd);border-radius:10px;padding:3px;margin:18px 0 4px}
+.seg button{flex:1;padding:9px;border-radius:8px;font-weight:650;color:var(--mu)}.seg button.on{background:var(--card);color:var(--tx);box-shadow:var(--sh)}
+.pw{position:relative}.pw input{padding-right:46px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:9px;color:var(--mu)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--g);color:#fff;display:grid;place-items:center;font-style:normal}
+.logo i svg{width:19px;height:19px}
+@media(min-width:900px){#login{grid-template-columns:1.05fr 1fr}.lbrand{display:flex}}
+
+/* shell */
+#shell{display:none}body.in #shell{display:block}body.in #login{display:none}
+.side{position:fixed;inset:0 auto 0 0;width:260px;background:var(--sb);color:#e7efe8;display:flex;flex-direction:column;padding:18px 12px calc(18px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-100%);transition:transform .22s}
+body.nav .side{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:35;display:none}body.nav .scrim{display:block}
+.side .logo{color:#fff;padding:2px 8px 18px}.side .logo i{background:#fff;color:var(--g1)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#cfe0d2;font-weight:600;text-align:left;min-height:44px}
+.nav button:hover{background:rgba(255,255,255,.07)}.nav button.on{background:rgba(255,255,255,.14);color:#fff}
+.nav b{margin-left:auto;background:#f59e0b;color:#1a1200;border-radius:999px;font-size:12px;padding:1px 8px}
+.side .who{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:14px 8px 0;font-size:13px}.side .who b{display:block;color:#fff;font-size:14px}
+.side .who button{margin-top:10px;color:#cfe0d2;display:flex;gap:8px;align-items:center;padding:8px 0}
+.main{min-height:100vh}
+.top{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
+.top .burger{padding:9px;border-radius:10px;min-width:44px;min-height:44px;display:grid;place-items:center}.top .burger:hover{background:var(--in)}
+.top h1{font-size:17px;margin:0;line-height:1.2}.top small{display:block;color:var(--mu);font-size:12px}
+.live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.live::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e}
+.pg{max-width:1180px;margin:0 auto;padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.side{transform:none}.scrim{display:none!important}.main{margin-left:260px}.top .burger{display:none}.top{padding:12px 28px}.pg{padding:24px 28px 110px}}
+
+/* orders */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{padding:14px}.stat span{display:block;color:var(--mu);font-size:12px}.stat b{display:block;font-size:20px;margin-top:4px}
+@media(max-width:560px){.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center}.stat b{margin:0}}
+h2.sh{font-size:14px;margin:22px 2px 10px;color:var(--mu);font-weight:700}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.ord .hd{display:flex;justify-content:space-between;gap:10px}.ord .ref{font-weight:800}
+.ord .earn{text-align:right}.ord .earn b{font-size:20px;display:block}
+.ord ul{margin:12px 0;padding-left:18px}
+.note{background:var(--gl);border-radius:10px;padding:9px 11px;margin-top:10px;font-size:14px}
 a{color:var(--g)}
-.stabs{display:flex;gap:6px;margin-bottom:10px}.stab{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}.stab.on{background:var(--g);color:#fff;border-color:var(--g)}.tabs{display:flex;gap:6px;margin-bottom:6px}.tab{flex:1;background:var(--bg);color:var(--tx);border:1px solid var(--bd)}.tab.on{background:var(--g);color:#fff;border-color:var(--g)}
-.sec{margin-top:10px}
-.big{font-size:20px;font-weight:800}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;display:none;z-index:9}
+.empty{text-align:center;padding:36px 16px;color:var(--mu)}
+
+/* stock */
+.stk{display:grid;gap:14px}
+@media(min-width:900px){.stk{grid-template-columns:230px 1fr;align-items:start}}
+.cats{display:none}
+@media(min-width:900px){.cats{display:block;position:sticky;top:84px;padding:8px;max-height:calc(100vh - 110px);overflow:auto}}
+.cat{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-weight:600;font-size:14px}
+.cat:hover{background:var(--in)}.cat.on{background:var(--gl);color:var(--g)}.cat span{color:var(--mu);font-weight:500}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-weight:600;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+@media(min-width:900px){.chips.m{display:none}}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tb .sr{flex:1 1 220px;position:relative}.tb select{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);min-height:44px}
+.cnt{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px;flex-wrap:wrap;gap:6px}.cnt b{font-size:16px}
+.lh,.prow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 120px;gap:12px;align-items:center}
+.lh{padding:8px 16px;color:var(--mu);font-size:12px;font-weight:700}
+.prow{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+.pn{font-weight:650;overflow-wrap:anywhere}.pn .mu{display:block;font-weight:400}
+.ns{grid-column:2/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fl{display:none;font-size:12px;color:var(--mu);margin-bottom:3px}
+.sw{display:flex;align-items:center;gap:8px;justify-content:flex-start;cursor:pointer;font-weight:600;font-size:14px;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:40px;height:23px;border-radius:99px;background:var(--bd);position:relative;transition:.15s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:20px}.sw input:focus-visible+i{outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:759px){.lh{display:none}.prow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bar.on{display:flex}@media(min-width:900px){.bar{left:260px;padding-left:28px;padding-right:28px}}
+
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:17px}
+@media(min-width:760px){.sheet{align-items:center}.sheet>div{border-radius:18px}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rq{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bd)}
+.tools{display:grid;gap:14px;max-width:640px}
 </style>
 </head>
 <body>
-<header><div><b id="hn">SmartyHub Kitchen</b><small id="hs"></small></div><button id="out" class="ghost" style="display:none">Log out</button></header>
-<main id="app"></main>
+<div id="login"></div>
+
+<div id="shell">
+  <div class="scrim" id="scrim"></div>
+  <aside class="side" id="side" aria-label="Main menu">
+    <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
+    <nav class="nav" id="nav">
+      <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
+      <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
+      <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
+    </nav>
+    <div class="who"><b id="sn"></b><span id="role"></span> partner<button id="out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="burger" id="burger" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div><h1 id="pt">Orders</h1><small id="hn"></small></div>
+      <span class="live" title="This page checks for new orders every 20 seconds">Live</span>
+    </header>
+    <main class="pg" id="app"></main>
+  </div>
+  <div class="bar" id="bar"><span id="barn" class="mu"></span><button class="btn" id="ssave">Save changes</button></div>
+</div>
+<div class="sheet" id="sheet"><div id="sheetc"></div></div>
 <div id="toast"></div>
+
 <script>
-const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",KEY="sh-partner",PAGE_KIND="kitchens",HINT=" Pharmacies sign in at /pharmacy.";
+const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-partner",PAGE_KIND="kitchens",HINT=" Pharmacies sign in at /pharmacy.";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG");
-let T=null,ROLE="",NAME="",seen=null,timer=null,busy=false;
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;ROLE=s.kind;NAME=s.name}}catch(e){}
-function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",2800)}
+const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
+const TITLES={orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product"};
+let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
 async function api(body,u){
   const r=await fetch(u||URL_,{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&body.action!=="login"&&body.action!=="activate"){logout(j.error);throw new Error("auth")}
   if(!r.ok)throw new Error(j.error||"Something went wrong");return j}
-function logout(msg){T=null;try{localStorage.removeItem(KEY)}catch(e){}clearInterval(timer);seen=null;$("#out").style.display="none";$("#hn").textContent="SmartyHub Kitchen";$("#hs").textContent="";loginView(msg)}
+function logout(msg){T=null;try{localStorage.removeItem(KEY)}catch(e){}clearInterval(timer);seen=null;STK=null;DIRTY={};document.body.classList.remove("in","nav");document.title="SmartyHub Kitchen";loginView(msg)}
 $("#out").onclick=()=>logout();
+
+/* ---------- login ---------- */
+const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const pw=(n,a)=>`<div class="pw"><input name="${n}" type="password" autocomplete="${a}" minlength="6" required/><button type="button" class="eye" data-eye aria-label="Show password">${EYE}</button></div>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=b.previousElementSibling,h=i.type==="password";i.type=h?"text":"password";b.setAttribute("aria-label",h?"Hide password":"Show password")});
 function loginView(msg,mode){
-  mode=mode||"login";const first=mode==="first";
-  $("#app").innerHTML=`<div class="card"><div class="tabs"><button class="tab ${first?"":"on"}" data-m="login">Log in</button><button class="tab ${first?"on":""}" data-m="first">First time here</button></div>
-  <form id="lf"><label>Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/>
-  ${first?`<label>Activation code from SmartyHub</label><input name="c" autocapitalize="characters" autocomplete="off" required/>
-  <label>Choose your password</label><div style="position:relative"><input name="w" type="password" autocomplete="new-password" minlength="6" placeholder="At least 6 characters" required style="padding-right:48px"/><button type="button" aria-label="Show password" onclick="const i=this.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';this.setAttribute('aria-label',h?'Hide password':'Show password');this.children[0].style.display=h?'none':'';this.children[1].style.display=h?'':'none'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px;cursor:pointer;color:#6b7280;line-height:0;width:auto"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></span></button></div>
-  <label>Type the password again</label><div style="position:relative"><input name="w2" type="password" autocomplete="new-password" minlength="6" required style="padding-right:48px"/><button type="button" aria-label="Show password" onclick="const i=this.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';this.setAttribute('aria-label',h?'Hide password':'Show password');this.children[0].style.display=h?'none':'';this.children[1].style.display=h?'':'none'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px;cursor:pointer;color:#6b7280;line-height:0;width:auto"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></span></button></div>`
-  :`<label>Password</label><div style="position:relative"><input name="w" type="password" autocomplete="current-password" required style="padding-right:48px"/><button type="button" aria-label="Show password" onclick="const i=this.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';this.setAttribute('aria-label',h?'Hide password':'Show password');this.children[0].style.display=h?'none':'';this.children[1].style.display=h?'':'none'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px;cursor:pointer;color:#6b7280;line-height:0;width:auto"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></span></button></div>`}
-  <p class="err" id="er">${esc(msg||"")}</p><button class="pri" id="lb">${first?"Create my login":"Log in"}</button></form>
-  <p class="mu" style="margin-top:12px">${first?"SmartyHub sends you an activation code on WhatsApp. You use it once to create your own password.":"Forgot your password? Message SmartyHub and we will send a new activation code."}</p></div>`;
-  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
+  const first=(mode||"login")==="first";
+  $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>Your kitchen, connected to every order.</h1><p>Keep this page open and new paid orders appear here automatically.</p></div><span style="opacity:.6;font-size:13px">Kitchen partner portal</span></section>
+  <section class="lform"><div class="lbox"><div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub Kitchen</div><div class="seg"><button data-m="login" class="${first?"":"on"}">Log in</button><button data-m="first" class="${first?"on":""}">First time here</button></div>
+  <form id="lf"><label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/>
+  ${first?`<label class="l">Activation code from SmartyHub</label><input name="c" autocapitalize="characters" autocomplete="off" required/><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`:`<label class="l">Password</label>${pw("w","current-password")}`}
+  <p class="err" id="er">${esc(msg||"")}</p><button class="btn f" id="lb">${first?"Create my login":"Log in"}</button></form>
+  <p class="mu" style="margin-top:14px">${first?"SmartyHub sends you an activation code on WhatsApp. You use it once to create your own password.":"Forgot your password? Message SmartyHub and we will send a new activation code."}</p></div></section>`;
+  document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
   $("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=$("#lb");$("#er").textContent="";
     if(first&&f.w.value!==f.w2.value){$("#er").textContent="The two passwords do not match.";return}
     b.disabled=true;b.textContent="Please wait…";
     try{const j=await api(first?{action:"activate",phone:f.p.value,code:f.c.value,password:f.w.value,want:PAGE_KIND}:{action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});
       if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");
-      T=j.token;ROLE=j.kind;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:ROLE,name:NAME}));start()}
+      T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start()}
     catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;$("#er").textContent=m+(/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=first?"Create my login":"Log in"}}}
+
+/* ---------- shell + nav ---------- */
+const openNav=o=>document.body.classList.toggle("nav",o);
+$("#burger").onclick=()=>openNav(true);$("#scrim").onclick=()=>openNav(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){openNav(false);closeSheet()}});
+$("#nav").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;go(b.dataset.v)};
+function go(v){
+  if(VIEW==="stock"&&Object.keys(DIRTY).length&&v!=="stock"&&!confirm("You have unsaved stock changes. Leave without saving?"))return;
+  if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
+  VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
+function paint(){
+  document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
+  $("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#sn").textContent=NAME;
+  $("#bar").classList.remove("on");
+  if(VIEW==="orders")drawOrders();
+  else if(VIEW==="stock")stockView();
+  else if(VIEW==="bulk")bulkView();
+  else requestView()}
+function start(){
+  $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);
+  document.body.classList.add("in");VIEW="orders";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
+  load(true);clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},20000)}
+
+/* ---------- orders ---------- */
 const ago=d=>{const m=Math.max(0,Math.round((Date.now()-new Date(d))/60000));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h ago":Math.floor(m/1440)+" d ago"};
 function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();a.close()},350)}catch(e){}}
-function action(o){
-  if(o.status==="new")return ["accept","Accept and call a rider"];
-  if(o.status==="preparing"&&!o.ready)return ["ready","Mark ready for pickup"];
-  return null}
+function action(o){if(o.status==="new")return["accept","Accept and call a rider"];if(o.status==="preparing"&&!o.ready)return["ready","Mark ready for pickup"];return null}
 function stat(o){
-  if(o.status==="new")return '<span class="chip">New</span>';
-  if(o.status==="preparing")return o.ready?'<span class="chip b">Ready for pickup</span>':'<span class="chip">Preparing</span>';
-  if(o.status==="out")return '<span class="chip b">On the way</span>';
-  return '<span class="chip g">Delivered</span>'}
+  if(o.status==="new")return'<span class="tag w">New</span>';
+  if(o.status==="preparing")return o.ready?'<span class="tag b">Ready for pickup</span>':'<span class="tag w">Preparing</span>';
+  if(o.status==="out")return'<span class="tag b">On the way</span>';
+  return'<span class="tag g">Delivered</span>'}
 function card(o,i){
   const a=action(o),done=o.status==="delivered";
   const items=`<ul>${o.items.map(x=>`<li><b>${esc(x.q)} ×</b> ${esc(x.n)}${x.o?` <span class="mu">(${esc(x.o)})</span>`:""}</li>`).join("")}</ul>`;
-  const rb=o.rider?`<div class="box"><b>Rider:</b> ${esc(o.rider)}${o.rider_phone?` · <a href="tel:${esc(o.rider_phone)}">${esc(o.rider_phone)}</a>`:""}</div>`:(o.status==="preparing"?`<div class="box mu">${o.sent?"Looking for a rider…":"Sending to riders…"}</div>`:"");
-  const picked=o.status==="out"||o.status==="delivered",pb=o.paid?`<div class="box"><b>Paid ✓</b> ${fmt(o.earn)} sent to your bank account.</div>`:(picked?`<div class="box mu">Your payment is on its way. It can take a few minutes.</div>`:(o.rider?`<div class="box mu">You are paid as soon as the rider confirms pickup.</div>`:""));
-  return `<div class="card"><div class="row"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}<div class="mu">${ago(o.created_at)}</div></div><div style="text-align:right"><div class="mu">You earn</div><div class="big">${fmt(o.earn)}</div></div></div>
-  ${items}${o.note?`<p class="mu">Note: ${esc(o.note)}</p>`:""}<p class="mu">Area: ${esc(o.zone||"")}</p>${rb}${pb}
-  ${a&&!done?`<button class="pri sec" data-i="${i}" data-a="${a[0]}">${a[1]}</button>`:""}${ROLE==="suppliers"&&o.status==="new"?`<button class="pri sec" data-i="${i}" data-a="decline" style="background:#fff;color:#b91c1c;border:1px solid #fca5a5;margin-top:8px">I can't supply this order</button>`:""}</div>`}
-let LIST=[],VIEW="orders",STK=null,DIRTY={};
+  const rb=o.rider?`<div class="note"><b>Rider:</b> ${esc(o.rider)}${o.rider_phone?` · <a href="tel:${esc(o.rider_phone)}">${esc(o.rider_phone)}</a>`:""}</div>`:(o.status==="preparing"?`<div class="note mu">${o.sent?"Looking for a rider…":"Sending to riders…"}</div>`:"");
+  const picked=o.status==="out"||o.status==="delivered",pb=o.paid?`<div class="note"><b>Paid ✓</b> ${fmt(o.earn)} sent to your bank account.</div>`:(picked?`<div class="note mu">Your payment is on its way. It can take a few minutes.</div>`:(o.rider?`<div class="note mu">You are paid as soon as the rider confirms pickup.</div>`:""));
+  return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
+  ${items}${o.note?`<p class="mu">Note: ${esc(o.note)}</p>`:""}<p class="mu" style="margin:0">Area: ${esc(o.zone||"")}</p>${rb}${pb}
+  ${a&&!done?`<button class="btn f" style="margin-top:12px" data-i="${i}" data-a="${a[0]}">${a[1]}</button>`:""}${PH&&o.status==="new"?`<button class="btn d f" style="margin-top:8px" data-i="${i}" data-a="decline">I can't supply this order</button>`:""}</article>`}
+function drawOrders(){
+  const act=LIST.filter(o=>o.status!=="delivered").sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)),dn=LIST.filter(o=>o.status==="delivered");
+  const wk=o=>Date.now()-new Date(o.created_at)<864e5*7,pk=o=>o.status==="out"||o.status==="delivered";
+  const paid=LIST.filter(o=>o.paid&&wk(o)).reduce((a,o)=>a+o.earn,0),wait=LIST.filter(o=>pk(o)&&!o.paid).reduce((a,o)=>a+o.earn,0),prog=LIST.filter(o=>!pk(o)).reduce((a,o)=>a+o.earn,0);
+  $("#app").innerHTML=`<div class="stats"><div class="card stat"><span>Paid to your bank (7 days)</span><b>${fmt(paid)}</b></div><div class="card stat"><span>Picked up, waiting for payment</span><b>${fmt(wait)}</b></div><div class="card stat"><span>In progress</span><b>${fmt(prog)}</b></div></div>
+  <h2 class="sh" style="margin-top:0">Active orders (${act.length})</h2>${act.length?`<div class="ogrid">${act.map(o=>card(o,LIST.indexOf(o))).join("")}</div>`:'<div class="card empty">No active orders right now. New paid orders appear here automatically.</div>'}
+  <h2 class="sh">Delivered, last 7 days (${dn.length})</h2>${dn.length?`<div class="ogrid">${dn.slice(0,15).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`}
 function render(d){
-  LIST=d.orders;const act=LIST.filter(o=>o.status!=="delivered").sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)),dn=LIST.filter(o=>o.status==="delivered");
-  const wk=o=>Date.now()-new Date(o.created_at)<864e5*7,pk=o=>o.status==="out"||o.status==="delivered",paid=LIST.filter(o=>o.paid&&wk(o)).reduce((a,o)=>a+o.earn,0),wait=LIST.filter(o=>pk(o)&&!o.paid).reduce((a,o)=>a+o.earn,0),prog=LIST.filter(o=>!pk(o)).reduce((a,o)=>a+o.earn,0);
-  $("#hn").textContent=d.name;$("#hs").textContent="Kitchen"+" · keep this page open to get new orders";$("#out").style.display="";
-  document.title=(act.length?"("+act.length+") ":"")+"SmartyHub Kitchen";
-  if(VIEW==="stock")return;
-  $("#app").innerHTML=tabsHtml()+`<div class="card"><div class="row"><span>Paid to your bank (7 days)</span><span class="big">${fmt(paid)}</span></div><div class="row" style="margin-top:8px"><span class="mu">Picked up, waiting for payment</span><b>${fmt(wait)}</b></div><div class="row" style="margin-top:4px"><span class="mu">In progress</span><b>${fmt(prog)}</b></div></div>
-  <h2>Active orders (${act.length})</h2>${act.map(o=>card(o,LIST.indexOf(o))).join("")||'<div class="card mu">No active orders right now. New paid orders appear here automatically.</div>'}
-  <h2>Delivered, last 7 days (${dn.length})</h2>
-  ${dn.slice(0,15).map(o=>`<div class="card"><div class="row"><span class="ref">${esc(o.ref)}</span><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}`;bindTabs();
-}
+  LIST=d.orders;NAME=d.name;const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
+  b.hidden=!n;b.textContent=n;document.title=(n?"("+n+") ":"")+"SmartyHub Kitchen";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
+  if(VIEW==="orders")drawOrders()}
 async function load(first){
   if(busy)return;busy=true;
   try{const d=await api({action:"orders",token:T});
     const fresh=d.orders.filter(o=>o.status==="new").map(o=>o.ref);
     if(seen!==null&&fresh.some(r=>!seen.has(r)))beep();seen=new Set(fresh);render(d)}
-  catch(e){if(e.message!=="auth"&&first)$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}
+  catch(e){if(e.message!=="auth"&&first&&VIEW==="orders")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}
   busy=false}
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;const o=LIST[+b.dataset.i];if(!o)return;
@@ -117,8 +250,93 @@ document.addEventListener("click",async e=>{
   b.disabled=true;b.textContent="Please wait…";
   try{await api({action:"update",action2:b.dataset.a,ref:o.ref,token:T});toast("Updated");busy=false;load()}
   catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;busy=false;load()}});
-let UPMSG="",UNM=[],REQ=[],RQOPEN=false;
-const URLX=(C.url||"")+"/functions/v1/pharmacy-requests";
+
+/* ---------- stock by category ---------- */
+const catOf=x=>x.cat||"Other",noSize=x=>PACKOK&&!x.pack&&!x.set;
+async function loadReqs(){
+  try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}
+  PACKOK=false;try{const p=await api({action:"pack_map",token:T},URLX);if(p&&p.packs){PACKS=p.packs;PACKOK=true;if(STK)STK.forEach(x=>{x.pack=PACKS[x.n]||""})}}catch(e){if(e.message==="auth")throw e}}
+async function stockView(){
+  if(STK){drawStock();return}
+  $("#app").innerHTML='<p class="empty">Loading your products…</p>';
+  try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};await loadReqs();if(VIEW==="stock")drawStock()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function catList(){const m=new Map();STK.forEach(x=>m.set(catOf(x),(m.get(catOf(x))||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))}
+function catBtns(cl,cls){return`<button class="${cls} ${CAT==="all"?"on":""}" data-cat="all">All products <span>${STK.length}</span></button>`+cl.map(([c,n])=>`<button class="${cls} ${CAT===c?"on":""}" data-cat="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join("")}
+function drawStock(){
+  const cl=catList();if(CAT!=="all"&&!cl.some(c=>c[0]===CAT))CAT="all";
+  $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${catBtns(cl,"cat")}</aside><section>
+  <div class="chips m"><button class="chip on" id="catopen" style="background:var(--card);color:var(--tx)"><span style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Categories</span></button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${CAT===c?"on":""}" data-cat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
+  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option><option value="nosize">Not listed yet</option></select></div>
+  <div class="cnt"><b id="ct"></b><span class="mu" id="cs"></span></div>
+  <div class="lh"><span>Product</span><span>Your cost (₦)</span><span>Quantity</span><span>Availability</span></div><div id="rows"></div></section></div>`;
+  $("#sf").value=FLT;drawRows();bar()}
+function match(x){
+  if(CAT!=="all"&&catOf(x)!==CAT)return false;
+  if(Q&&!norm(x.n+" "+x.b+" "+catOf(x)+" "+(x.pack||"")).includes(norm(Q)))return false;
+  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;if(FLT==="nosize")return noSize(x);return true}
+function offer(x){return!x.in_stock?'<span class="tag">Not offered</span>':(x.cost==null||x.cost===""?'<span class="tag w">Needs cost</span>':'<span class="tag g">Offered</span>')}
+const PEND=new Set(),pending=x=>PEND.has(x.n)||REQ.some(r=>r.status==="new"&&norm(r.name).includes(norm(x.n)));
+function row(x){
+  const n=esc(x.n);
+  if(noSize(x)){const p=pending(x);return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}</span><span class="st">${p?'<span class="tag b">Waiting for SmartyHub approval</span>':'<span class="tag">Not listed yet</span>'}</span></div><div class="ns"><span class="mu">${p?"SmartyHub is checking your pack size. It goes live once approved.":"Add the pack size you carry. SmartyHub approves it before it goes live."}</span>${p?"":`<button class="btn o s" data-sz="${n}">Add pack size</button>`}</div></div>`}
+  return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}${x.pack?(x.b?" · ":"")+esc(x.pack):""}</span><span class="st">${offer(x)}</span>${noSize(x)?` <span class="tag w">No size yet</span> <button class="btn o s" data-sz="${n}">Set size</button>`:""}</div>
+  <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${n}" data-n="${n}" data-f="cost" value="${x.cost??""}"/></div>
+  <div><span class="fl">Quantity</span><input type="number" min="0" inputmode="numeric" aria-label="Quantity for ${n}" data-n="${n}" data-f="qty" value="${x.qty??""}"/></div>
+  <label class="sw"><span>In stock</span><input type="checkbox" data-n="${n}" data-f="in_stock" ${x.in_stock?"checked":""}/><i></i></label></div>`}
+function drawRows(){
+  const r=STK.filter(match);$("#ct").textContent=CAT==="all"?"All products":CAT;$("#cs").textContent=r.length+" of "+STK.length+" shown";
+  $("#rows").innerHTML=r.map(row).join("")||'<div class="card empty">No products match. Try another category or clear the search.</div>'}
+function bar(){const n=Object.keys(DIRTY).length;$("#bar").classList.toggle("on",VIEW==="stock"&&n>0);$("#barn").textContent=n+" unsaved change"+(n===1?"":"s")}
+function setCat(c){CAT=c;closeSheet();drawStock();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-cat]");if(c&&STK)return setCat(c.dataset.cat);
+  if(e.target.closest("#catopen"))openSheet(`<h3>Categories</h3><p class="mu" style="margin:0 0 10px">Choose a category to see its products.</p><div class="catlist">${catBtns(catList(),"cat")}</div>`)});
+document.addEventListener("input",e=>{if(e.target.id==="sq"){Q=e.target.value;drawRows()}});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="sf"){FLT=t.value;drawRows();return}
+  if(t.id==="sz_f"&&t.files[0]){const i=$("#sz_i");i.src=URL.createObjectURL(t.files[0]);i.style.display="block"}});
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  const t=e.target;if(!t||!t.dataset||!t.dataset.n||!STK)return;const it=STK.find(x=>x.n===t.dataset.n);if(!it)return;
+  if(ev==="input"&&t.type==="checkbox")return;
+  it[t.dataset.f]=t.type==="checkbox"?t.checked:(t.value===""?null:+t.value);it.set=true;DIRTY[it.n]=1;
+  const r=t.closest(".prow");if(r)r.querySelector(".st").innerHTML=offer(it);bar()}));
+$("#ssave").onclick=async()=>{
+  const s=$("#ssave"),rows=Object.keys(DIRTY).map(n=>{const x=STK.find(y=>y.n===n);return{n,in_stock:x.in_stock,qty:x.qty,cost:x.cost}});
+  if(!rows.length)return;s.disabled=true;s.textContent="Saving…";
+  try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,rows:rows.slice(i,i+100)});
+    const noCost=rows.some(r=>r.in_stock&&r.cost==null);DIRTY={};if(VIEW==="stock")drawStock();bar();toast(noCost?"Saved. Items with no cost are not offered until you add a cost.":"Saved")}
+  catch(err){if(err.message!=="auth")toast(err.message)}
+  s.disabled=false;s.textContent="Save changes"};
+window.addEventListener("beforeunload",e=>{if(Object.keys(DIRTY).length){e.preventDefault();e.returnValue=""}});
+
+/* ---------- sheets + pack size ---------- */
+function openSheet(h){$("#sheetc").innerHTML=h;$("#sheet").classList.add("on")}
+function closeSheet(){$("#sheet").classList.remove("on")}
+$("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))closeSheet()};
+function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{let w=1000,q=.72,out="";const run=()=>{const s=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q)};
+    run();while(out.length*.75>450000&&w>400){w-=200;q=Math.max(.5,q-.05);run()}URL.revokeObjectURL(u);res(out)};
+  img.onerror=()=>rej(new Error("Could not read that photo"));img.src=u})}
+document.addEventListener("click",async e=>{
+  const z=e.target.closest("[data-sz]");
+  if(z)return openSheet(`<h3>Add your pack size</h3><p class="mu" style="margin:0">${esc(z.dataset.sz)}. SmartyHub approves it before it goes live.</p>
+  <label class="l">Pack size or tablet count</label><input id="sz_p" placeholder="e.g. 60 tablets, 2lb (907g), 500ml" maxlength="40"/>
+  <div class="two"><div><label class="l">Your cost (₦)</label><input id="sz_c" type="number" min="0" inputmode="decimal"/></div><div><label class="l">Quantity (optional)</label><input id="sz_q" type="number" min="0" inputmode="numeric"/></div></div>
+  <label class="l">Photo of the product (recommended)</label><input id="sz_f" type="file" accept="image/*"/><img id="sz_i" alt="" style="display:none;margin-top:8px;max-width:120px;border-radius:10px"/>
+  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="sz_send" data-n="${esc(z.dataset.sz)}">Send for review</button></div>`);
+  const s=e.target.closest("#sz_send");if(!s)return;
+  const pack=($("#sz_p").value||"").trim();if(!pack)return toast("Enter the pack size or tablet count");
+  s.disabled=true;s.textContent="Sending…";
+  try{let image="";const f=$("#sz_f").files[0];if(f)image=await shrink(f);
+    const c=$("#sz_c").value,q=$("#sz_q").value;
+    const j=await api({action:"request_product",token:T,items:[{base_item:s.dataset.n,pack,cost:c===""?null:+c,qty:q===""?null:+q,image}]},URLX);
+    toast(j.exists&&j.exists.length?"That size is already listed. Find it in the list and enter your cost.":j.sent?"Sent for review. SmartyHub will check it before it goes on the site.":"Already sent");
+    PEND.add(s.dataset.n);closeSheet();await loadReqs();if(VIEW==="stock")drawStock()}
+  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent="Send for review"}});
+
+/* ---------- bulk upload ---------- */
 function parseCSV(t){const rows=[];let r=[],c="",q=false;t=String(t).replace(/^\uFEFF/,"");
   for(let i=0;i<t.length;i++){const ch=t[i];
     if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
@@ -127,7 +345,6 @@ function parseCSV(t){const rows=[];let r=[],c="",q=false;t=String(t).replace(/^\
     else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()!==""))rows.push(r);r=[]}
     else c+=ch}
   r.push(c);if(r.some(x=>x.trim()!==""))rows.push(r);return rows}
-const norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 function colMap(h){const m={n:-1,cost:-1,stock:-1,qty:-1};
   h.forEach((x,i)=>{x=norm(x);
     if(m.qty<0&&/(qty|quantity)/.test(x))m.qty=i;
@@ -135,91 +352,50 @@ function colMap(h){const m={n:-1,cost:-1,stock:-1,qty:-1};
     else if(m.cost<0&&/(cost|price|amount)/.test(x))m.cost=i;
     else if(m.stock<0&&/(stock|available)/.test(x))m.stock=i});return m}
 function loadSheet(text){
-  const rows=parseCSV(text);if(rows.length<1){UPMSG='<p class="mu" style="margin-top:10px">That file looks empty.</p>';return}
-  let m=colMap(rows[0]),data=rows.slice(1);
-  if(m.n<0){m={n:0,cost:1,stock:2,qty:3};data=rows}
-  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];NOSIZE=[];
+  const rows=parseCSV(text);if(rows.length<1){UPMSG='<p class="mu">That file looks empty.</p>';return}
+  let m=colMap(rows[0]),data=rows.slice(1);if(m.n<0){m={n:0,cost:1,stock:2,qty:3};data=rows}
+  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];const NOSIZE=[];
   for(const r of data){const nm=String(r[m.n]||"").trim();if(!nm)continue;const it=by.get(norm(nm));
     if(!it){if(!UNM.includes(nm))UNM.push(nm);continue}
-    if(PACKOK&&!it.pack&&!it.set){if(!NOSIZE.includes(nm))NOSIZE.push(nm);continue}
+    if(noSize(it)){if(!NOSIZE.includes(nm))NOSIZE.push(nm);continue}
     if(m.cost>=0){const v=String(r[m.cost]||"").replace(/[^0-9.]/g,"");if(v!=="")it.cost=+v}
     if(m.stock>=0){const v=norm(r[m.stock]);if(v!=="")it.in_stock=!/^(n|no|0|out|false|nil|none)$/.test(v)}
     if(m.qty>=0){const v=String(r[m.qty]||"").replace(/[^0-9]/g,"");if(v!=="")it.qty=+v}
     it.set=true;DIRTY[it.n]=1;ok++}
-  UPMSG=`<p style="margin-top:10px"><b>${ok}</b> product${ok===1?"":"s"} loaded from your file. Check them below, then tap <b>Save changes</b>.</p>`+(NOSIZE.length?`<p class="mu" style="margin-top:8px">${NOSIZE.length} have no pack size yet and were skipped: ${esc(NOSIZE.slice(0,6).join(", "))}${NOSIZE.length>6?"…":""}. Use "Add my pack size" on each one first.</p>`:"")
-    +(UNM.length?`<p class="mu" style="margin-top:8px">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="pri sec" id="rq_un" style="margin-top:8px">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
+  UPMSG=`<p><b>${ok}</b> product${ok===1?"":"s"} loaded from your file. Open <b>My stock</b> to check them, then tap <b>Save changes</b>.</p>`
+    +(NOSIZE.length?`<p class="mu">${NOSIZE.length} not listed yet and skipped: ${esc(NOSIZE.slice(0,6).join(", "))}${NOSIZE.length>6?"…":""}. Add their pack size in My stock; SmartyHub approves it first.</p>`:"")+(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
 function downloadTemplate(){
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const rowsT=STK.filter(x=>!PACKOK||x.pack||x.set);if(!rowsT.length)return toast("No sized products yet. Add your pack sizes first.");
-  const lines=["Product,Your cost,In stock,Quantity"].concat(rowsT.map(x=>[q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
+  const lines=["Category,Product,Your cost,In stock,Quantity"].concat(STK.filter(x=>!noSize(x)).sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"}));a.download="smartyhub-stock.csv";document.body.appendChild(a);a.click();a.remove()}
-function bulkHtml(){
-  const label={new:"Waiting",added:"Added ✓",declined:"Not added"};
-  return `<div class="card"><b>Fill in many items at once</b><p class="mu" style="margin:6px 0 10px">Download the template, fill in your cost and stock in Excel or Google Sheets, save it as CSV and upload it. Product names must match the template.</p><div class="row" style="gap:8px"><button class="pri sec" id="tpl" style="flex:1">Download template</button><button class="pri sec" id="upb" style="flex:1">Upload CSV</button></div><input type="file" id="csvf" accept=".csv,text/csv,text/plain" style="display:none"/>${UPMSG}</div>
-  <div class="card"><b>Can't find a product?</b><p class="mu" style="margin:6px 0 10px">Ask SmartyHub to add it to the catalog. When it is added it appears in your list.</p>
-  ${RQOPEN?`<label>Product name (with strength and pack size)</label><input id="rq_n" placeholder="e.g. Vitamin D3 2000IU, 60 capsules"/><label>Pack size or tablet count</label><input id="rq_k" placeholder="e.g. 60 tablets, 500ml"/><label>Brand (optional)</label><input id="rq_b"/><label>Photo (optional)</label><input id="rq_f" type="file" accept="image/*"/><label>Note (optional)</label><input id="rq_t"/><button class="pri" id="rq_send" style="margin-top:10px">Send request</button>`:`<button class="pri sec" id="rq_open">Request a product</button>`}
-  ${REQ.length?'<div style="margin-top:12px">'+REQ.slice(0,10).map(r=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--bd)"><span>${esc(r.name)}</span><span class="mu">${label[r.status]||r.status}</span></div>`).join("")+'</div>':""}</div>`}
-async function loadReqs(){
-  try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}
-  PACKOK=false;try{const p=await api({action:"pack_map",token:T},URLX);if(p&&p.packs){PACKS=p.packs;PACKOK=true;if(STK)STK.forEach(x=>{x.pack=PACKS[x.n]||""})}}catch(e){if(e.message==="auth")throw e}}
-function bindBulk(){
-  const t=$("#tpl");if(t)t.onclick=downloadTemplate;
-  const u=$("#upb"),f=$("#csvf");if(u&&f){u.onclick=()=>f.click();f.onchange=async()=>{const file=f.files[0];if(!file)return;if(file.size>1e6)return toast("That file is too big. Keep it under 1 MB.");loadSheet(await file.text());drawStock()}}
-  const o=$("#rq_open");if(o)o.onclick=()=>{RQOPEN=true;drawStock()};
-  const un=$("#rq_un");if(un)un.onclick=async()=>{un.disabled=true;try{const j=await api({action:"request_product",token:T,items:UNM.slice(0,20).map(n=>({name:n}))},URLX);toast(j.sent?"Request sent to SmartyHub":"Already requested");UNM=[];UPMSG="";await loadReqs();drawStock()}catch(e){if(e.message!=="auth")toast(e.message);un.disabled=false}};
-  const s=$("#rq_send");if(s)s.onclick=async()=>{const n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
-    try{const ph=$("#rq_f").files[0],image=ph?await shrink(ph):"";const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value,image},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");RQOPEN=false;await loadReqs();drawStock()}catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
-let SZ=null,NOSIZE=[],PACKS={},PACKOK=false;
-function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);
-  img.onload=()=>{let w=1000,q=.72,out="";const run=()=>{const s=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q)};
-    run();while(out.length*.75>450000&&w>400){w-=200;q=Math.max(.5,q-.05);run()}URL.revokeObjectURL(u);res(out)};
-  img.onerror=()=>rej(new Error("Could not read that photo"));img.src=u})}
-function itemCard(x){
-  const tpl=PACKOK&&!x.pack&&!x.set;
-  const head=`<div class="row"><div><b>${esc(x.n)}</b><div class="mu">${esc(x.b||x.cat||"")}${x.pack?" · "+esc(x.pack):""}${tpl?" · no size yet":x.set?"":" · not set yet"}</div></div>${tpl?"":`<label style="display:flex;gap:6px;align-items:center;margin:0;width:auto"><input type="checkbox" data-n="${esc(x.n)}" data-f="in_stock" ${x.in_stock?"checked":""} style="width:auto"/> In stock</label>`}</div>`;
-  let body;
-  if(tpl)body=SZ===x.n
-    ?`<label>Pack size or tablet count</label><input id="sz_p" placeholder="e.g. 60 tablets, 2lb (907g), 500ml" maxlength="40"/><div class="row" style="gap:8px"><div style="flex:1"><label>Your cost (₦)</label><input id="sz_c" type="number" min="0" inputmode="decimal"/></div><div style="flex:1"><label>Quantity (optional)</label><input id="sz_q" type="number" min="0" inputmode="numeric"/></div></div><label>Photo of the product (recommended)</label><input id="sz_f" type="file" accept="image/*"/><img id="sz_i" alt="" style="display:none;margin-top:8px;max-width:120px;border-radius:10px"/><button class="pri" id="sz_send" data-n="${esc(x.n)}" style="margin-top:10px">Send for review</button><button class="pri sec" id="sz_cancel" style="margin-top:8px">Cancel</button>`
-    :`<p class="mu" style="margin:8px 0">Add the pack size you carry. SmartyHub checks it and lists it before it goes on the site.</p><button class="pri sec" data-sz="${esc(x.n)}">Add my pack size</button>`;
-  else body=`<div class="row" style="gap:8px;margin-top:8px;align-items:flex-end"><div style="flex:1"><label>Your cost (₦)</label><input type="number" min="0" inputmode="decimal" data-n="${esc(x.n)}" data-f="cost" value="${x.cost??""}"/></div><div style="flex:1"><label>Quantity (optional)</label><input type="number" min="0" inputmode="numeric" data-n="${esc(x.n)}" data-f="qty" value="${x.qty??""}"/></div></div>`;
-  return `<div class="card" data-s="${esc((x.n+" "+x.b+" "+x.cat+" "+(x.pack||"")).toLowerCase())}">${head}${body}</div>`}
-document.addEventListener("change",e=>{const f=e.target;if(f&&f.id==="sz_f"&&f.files[0]){const i=$("#sz_i");i.src=URL.createObjectURL(f.files[0]);i.style.display="block"}});
-document.addEventListener("click",async e=>{
-  const z=e.target.closest("[data-sz]");if(z){SZ=z.dataset.sz;drawStock();return}
-  if(e.target.closest("#sz_cancel")){SZ=null;drawStock();return}
-  const s=e.target.closest("#sz_send");if(!s)return;
-  const pack=($("#sz_p").value||"").trim();if(!pack)return toast("Enter the pack size or tablet count");
-  s.disabled=true;s.textContent="Sending…";
-  try{let image="";const f=$("#sz_f").files[0];if(f)image=await shrink(f);
-    const c=$("#sz_c").value,q=$("#sz_q").value;
-    const j=await api({action:"request_product",token:T,items:[{base_item:s.dataset.n,pack,cost:c===""?null:+c,qty:q===""?null:+q,image}]},URLX);
-    toast(j.exists&&j.exists.length?"That size is already listed. Search for it below and enter your cost.":j.sent?"Sent for review. SmartyHub will check it before it goes on the site.":"Already sent");
-    SZ=null;await loadReqs();drawStock()}
-  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent="Send for review"}});
-function tabsHtml(){return ROLE==="suppliers"?`<div class="stabs"><button class="stab ${VIEW==="orders"?"on":""}" data-v="orders">Orders</button><button class="stab ${VIEW==="stock"?"on":""}" data-v="stock">My stock</button></div>`:""}
-function bindTabs(){document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;if(VIEW==="stock")stockView();else{busy=false;load(true)}})}
-async function stockView(){
-  $("#app").innerHTML=tabsHtml()+'<p class="mu" style="text-align:center;padding:30px 0">Loading your stock…</p>';bindTabs();
-  try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};UPMSG="";UNM=[];await loadReqs();drawStock()}
-  catch(e){if(e.message!=="auth"){$("#app").innerHTML=tabsHtml()+`<div class="card err">${esc(e.message)}</div>`;bindTabs()}}}
-function drawStock(){
+async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
+async function bulkView(){
+  $("#app").innerHTML='<p class="empty">Loading…</p>';if(!await ensureStock()||VIEW!=="bulk")return;
   const nd=Object.keys(DIRTY).length;
-  $("#app").innerHTML=tabsHtml()+`<div class="card"><b>Your stock and cost</b><p class="mu" style="margin:6px 0 10px">Tell us what you can supply. Orders go to the cheapest pharmacy that has everything, so keep stock and cost up to date. Customers never see your cost. An item with no cost is not offered.</p><input id="sq" placeholder="Search items"/><button class="pri" id="ssave" style="margin-top:10px" ${nd?"":"disabled"}>Save changes${nd?" ("+nd+")":""}</button></div>`+bulkHtml()
-  +(STK.map(itemCard).join("")||'<div class="card mu">No supplements have been added to the catalog yet.</div>');
-  bindTabs();bindBulk();$("#sq").oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll("[data-s]").forEach(c=>c.style.display=c.dataset.s.includes(q)?"":"none")}}
-["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.n||!STK)return;const it=STK.find(x=>x.n===t.dataset.n);if(!it)return;
-  it[t.dataset.f]=t.type==="checkbox"?t.checked:(t.value===""?null:+t.value);it.set=true;DIRTY[it.n]=1;
-  const b=$("#ssave");if(b){b.disabled=false;b.textContent="Save changes ("+Object.keys(DIRTY).length+")"}}));
-document.addEventListener("click",async e=>{
-  const s=e.target.closest("#ssave");if(!s||!STK)return;
-  const rows=Object.keys(DIRTY).map(n=>{const x=STK.find(y=>y.n===n);return{n,in_stock:x.in_stock,qty:x.qty,cost:x.cost}});
-  if(!rows.length)return;s.disabled=true;s.textContent="Saving…";
-  try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,rows:rows.slice(i,i+100)});
-    const noCost=rows.some(r=>r.in_stock&&r.cost==null);DIRTY={};drawStock();toast(noCost?"Saved. Items with no cost are not offered until you add a cost.":"Saved")}
-  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent="Save changes ("+rows.length+")"}});
-function start(){$("#app").innerHTML='<p class="mu" style="text-align:center;padding:40px 0">Loading…</p>';load(true);clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},20000)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&T)load()});
-if(!C.url||!C.key)$("#app").innerHTML='<div class="card err">This page is not connected yet.</div>';else T?start():loginView();
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Fill in many items at once</b><p class="mu">Download the template with the products you are listed for, grouped by category. Fill in your cost and stock in Excel or Google Sheets, save it as CSV and upload it. Product names must match the template.</p>
+  <div class="two"><button class="btn" id="tpl">Download template</button><button class="btn o" id="upb">Upload CSV</button></div><input type="file" id="csvf" accept=".csv,text/csv,text/plain" hidden/>
+  <div id="upm" style="margin-top:12px">${UPMSG}</div>${nd?`<button class="btn f" id="goto" style="margin-top:12px">Review ${nd} change${nd===1?"":"s"} in My stock</button>`:""}</div></div>`;
+  $("#tpl").onclick=downloadTemplate;const f=$("#csvf");$("#upb").onclick=()=>f.click();
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;if(file.size>1e6)return toast("That file is too big. Keep it under 1 MB.");loadSheet(await file.text());bulkView()};
+  const g=$("#goto");if(g)g.onclick=()=>go("stock");
+  const un=$("#rq_un");if(un)un.onclick=async()=>{un.disabled=true;try{const j=await api({action:"request_product",token:T,items:UNM.slice(0,20).map(n=>({name:n}))},URLX);toast(j.sent?"Request sent to SmartyHub":"Already requested");UNM=[];UPMSG="";await loadReqs();bulkView()}catch(e){if(e.message!=="auth")toast(e.message);un.disabled=false}}}
+
+/* ---------- request a product ---------- */
+async function requestView(){
+  const label={new:"Waiting",added:"Added ✓",declined:"Not added"};
+  try{await loadReqs()}catch(e){return}
+  if(VIEW!=="request")return;
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Can't find a product?</b><p class="mu">Ask SmartyHub to add it to the catalog. When it is added it appears in your list.</p>
+  <label class="l">Product name (with strength and pack size)</label><input id="rq_n" placeholder="e.g. Vitamin D3 2000IU, 60 capsules"/>
+  <label class="l">Pack size or tablet count</label><input id="rq_k" placeholder="e.g. 60 tablets, 500ml"/>
+  <label class="l">Brand (optional)</label><input id="rq_b"/><label class="l">Photo (optional)</label><input id="rq_f" type="file" accept="image/*"/>
+  <label class="l">Note (optional)</label><input id="rq_t"/><button class="btn f" id="rq_send" style="margin-top:16px">Send request</button></div>
+  ${REQ.length?`<div class="card"><b>Your requests</b>${REQ.slice(0,10).map(r=>`<div class="rq"><span>${esc(r.name)}</span><span class="mu">${label[r.status]||esc(r.status)}</span></div>`).join("")}</div>`:""}</div>`;
+  $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
+    try{const ph=$("#rq_f").files[0],image=ph?await shrink(ph):"";const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value,image},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");requestView()}
+    catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
+
+if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else T?start():loginView();
 </script>
 </body>
 </html>

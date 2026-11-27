@@ -125,6 +125,7 @@ let SUPP=[
  {id:"p13",n:"Tea Tree Essential Oil*",g:"Essential Oils",p:3600,dose:"Dilute before use",r:4.5,rv:39,ing:["Tea tree"],i:"droplets",d:"Fresh, clean-scented oil for home and skin care routines."}
 ];
 let GOALS=["All","Immunity","Bone & Joint","Heart & Brain","Daily Vitamins","Organic Powders","Essential Oils"];
+const PETRX=/\bpets?\b/i;let MENUSUPP=false;
 let INGS=[...new Set(SUPP.flatMap(x=>x.ing))].sort();
 
 /* Delivery zones: managed in admin (Delivery & Partners). fee:null = confirmed on WhatsApp. */
@@ -242,7 +243,7 @@ ${suppStory()}`}
 function drawSupp(){
   const q=S.q.toLowerCase();
   const L=SUPP.filter(x=>!x.hide&&(S.goal==="All"||x.g===S.goal)&&x.p<=S.max&&x.r>=S.min&&[...S.ing].every(i=>x.ing.includes(i))&&(x.n+(x.b||"")+x.ing.join()).toLowerCase().includes(q));
-  $("#count").textContent=`${L.length} product${L.length===1?"":"s"}`;
+  $("#count").textContent=`${L.length} product${L.length===1?"":"s"}${S.goal!=="All"?" in "+S.goal:""}`;
   const V=pg(L);
   $("#grid").innerHTML=L.length?V.map(x=>`
   <article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${x.n} details" class="rise flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-neutral-100 bg-white shadow-[0_10px_30px_-18px_rgba(0,0,0,.25)] transition hover:shadow-[0_14px_34px_-14px_rgba(46,125,50,.35)]">
@@ -667,17 +668,21 @@ function openAccount(){const u=AU.user;if(!u)return;
 
 function openMenu(o){
   const m=$("#menu");m.classList.toggle("-translate-x-full",!o);
-  if(o){drawMenu();$("#ov").classList.remove("hidden")}
+  if(o){MENUSUPP=S.eco==="supp";drawMenu();$("#ov").classList.remove("hidden")}
   else if($("#drawer").classList.contains("translate-x-full")&&$("#modal").classList.contains("hidden"))$("#ov").classList.add("hidden");
   document.body.style.overflow=o?"hidden":"";const b=document.querySelector("[data-a=menu]");if(b)b.setAttribute("aria-expanded",!!o);
 }
+function suppMenu(){
+  const m=new Map();SUPP.filter(x=>!x.hide&&x.g&&!PETRX.test(x.g)).forEach(x=>m.set(x.g,(m.get(x.g)||0)+1));
+  const cats=GOALS.slice(1).filter(g=>m.has(g)),open=MENUSUPP,on=S.eco==="supp",row=(v,t,n,sel)=>`<button data-a="mncat" data-v="${escH(v)}" class="pill flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm ${sel?"bg-green-50 font-bold text-g1":"font-semibold text-neutral-700 hover:bg-neutral-50"}"><span class="min-w-0">${escH(t)}</span><span class="shrink-0 text-xs font-normal text-neutral-400">${n}</span></button>`;
+  return `<div><button data-a="mnsupp" aria-expanded="${open}" class="pill flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-semibold hover:bg-neutral-50"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-50 text-g2">${svgI(IC.leaf)}</span><span class="min-w-0 flex-1"><span class="block">Supplements</span><span class="block text-xs font-normal text-neutral-500">${cats.length} categories</span></span><span class="shrink-0 transition-transform ${open?"rotate-90":""}">${svgI('<path d="m9 18 6-6-6-6"/>',"h-5 w-5 text-neutral-400")}</span></button>${open?`<div class="ml-7 mt-1 space-y-0.5 border-l border-neutral-100 pl-3">${row("All","All supplements",SUPP.filter(x=>!x.hide&&!PETRX.test(x.g||"")).length,on&&S.goal==="All")}${cats.map(c=>row(c,c,m.get(c),on&&S.goal===c)).join("")}</div>`:""}</div>`}
 function drawMenu(){
   drawHdr();const m=$("#menu");if(!m)return;const u=AU.user;
   const L=(v,ic,t,sub)=>`<button data-a="mn" data-v="${v}" class="pill flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-semibold hover:bg-neutral-50"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-50 text-g2">${svgI(IC[ic])}</span><span class="min-w-0"><span class="block">${t}</span>${sub?`<span class="block text-xs font-normal text-neutral-500">${sub}</span>`:""}</span></button>`;
   m.innerHTML=`<div class="flex items-center justify-between border-b border-neutral-100 px-5 py-4"><p class="font-serif text-xl font-bold">Menu</p><button data-a="menux" class="rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close menu">${svgI(IC.x)}</button></div>
   <div class="flex-1 overflow-y-auto px-3 py-4">
     <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p></div></div>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
-    ${L("eats","food","Breakfast &amp; Eats")}${L("supp","leaf","Supplements")}
+    ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
     ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery &amp; hours","Free delivery, areas and times")}${L("menus","img","Printed menus")}
     <div class="my-3 border-t border-neutral-100"></div>
     ${L("wa","chat","Chat on WhatsApp")}${L("ig","insta","Instagram")}
@@ -847,6 +852,9 @@ document.addEventListener("click",e=>{
   else if(a==="checkout")checkout();
   else if(a==="menu")openMenu(true);
   else if(a==="menux")openMenu(false);
+  else if(a==="mnsupp"){MENUSUPP=!MENUSUPP;drawMenu()}
+  else if(a==="mncat"){openMenu(false);S.eco="supp";S.q="";S.goal=v;S.max=PMAX;S.min=0;S.ing.clear();const qi=$("#q");if(qi)qi.value="";history.replaceState(null,"","#supp");render();
+    setTimeout(()=>{const g=$("#grid");if(g)scrollTo({top:Math.max(0,g.getBoundingClientRect().top+scrollY-150),behavior:"smooth"})},80)}
   else if(a==="mn"){openMenu(false);
     if(v==="eats"||v==="supp"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
     else if(v==="orders")openOrders();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
@@ -914,7 +922,7 @@ async function loadCatalog(){
     if(!c){const r=await fetch("catalog.json",{cache:"no-cache"});if(r.ok)c=await r.json()}
   }catch(e){}
   if(c&&Array.isArray(c.eats)&&Array.isArray(c.supps)){
-    EATS=c.eats.map(x=>x&&x.cat?{...x,cat:rc(x.cat)}:x);SUPP=c.supps;
+    EATS=c.eats.map(x=>x&&x.cat?{...x,cat:rc(x.cat)}:x);SUPP=c.supps.filter(x=>!(x&&PETRX.test(x.g||"")));
     // supplements that pharmacies manage: show "Sold out" when no pharmacy has stock
     try{const C2=SBC();if(C2){const rs=await fetch(C2.url+"/rest/v1/rpc/supp_status",{method:"POST",headers:{apikey:C2.key,Authorization:"Bearer "+C2.key,"Content-Type":"application/json"},body:"{}"});const ss=await rs.json().catch(()=>null);
       if(rs.ok&&ss&&Array.isArray(ss.managed)){const mg=new Set(ss.managed),av=new Set(ss.available||[]);SUPP=SUPP.map(x=>mg.has(x.n)&&!av.has(x.n)?{...x,out:true}:x)}}}catch(e){}
@@ -922,6 +930,7 @@ async function loadCatalog(){
     PMAX=Math.max(8000,Math.ceil(Math.max(0,...SUPP.map(x=>+x.p||0))/1000)*1000);if(S.max===8000)S.max=PMAX;
     if(c.eatCats)ECATS=["All",...new Set(c.eatCats.map(rc))];
     if(c.suppCats)GOALS=["All",...c.suppCats];
+    {const have=new Set(SUPP.filter(x=>!x.hide&&x.g).map(x=>x.g));GOALS=["All",...new Set([...GOALS.slice(1).filter(g=>have.has(g)),...have])].filter(g=>g==="All"||!PETRX.test(g))}
     if(c.hero&&c.hero.length)HERO_SLIDES=c.hero;
     if(Array.isArray(c.eatStory))ESTORY=c.eatStory.filter(x=>x&&(x.title||x.text||x.img));
     if(Array.isArray(c.eatFlyers))EFLYERS=c.eatFlyers.filter(x=>x&&x.img);

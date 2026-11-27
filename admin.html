@@ -2,26 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="robots" content="noindex,nofollow"/>
 <title>SmartyHub Admin</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
 <script>tailwind.config={theme:{extend:{colors:{g1:'#1B5E20',g2:'#2E7D32',g3:'#4CAF50'}}}}</script>
-<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}input,select,textarea{width:100%;border:1px solid #e5e5e5;border-radius:.75rem;padding:.6rem .75rem;font-size:.95rem;background:#fff}label{display:block;font-size:.75rem;font-weight:700;color:#525252;margin:.9rem 0 .25rem}.btn{border-radius:9999px;padding:.55rem 1rem;font-weight:700;font-size:.85rem}.noscroll::-webkit-scrollbar{display:none}@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}.drawer{animation:up .22s ease-out}.scrim{animation:fade .2s}.blk{border:1px solid #e5e5e5;border-radius:1rem;padding:.25rem 1rem 1rem;margin-top:.9rem;background:#fafafa}.blk h3{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2E7D32;margin-top:.9rem}.blk label:first-of-type{margin-top:.5rem}</style>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}input,select,textarea{width:100%;border:1px solid #e5e5e5;border-radius:.75rem;padding:.6rem .75rem;font-size:.95rem;background:#fff}label{display:block;font-size:.75rem;font-weight:700;color:#525252;margin:.9rem 0 .25rem}.btn{border-radius:9999px;padding:.55rem 1rem;font-weight:700;font-size:.85rem}.noscroll::-webkit-scrollbar{display:none}@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}.drawer{animation:up .22s ease-out}.scrim{animation:fade .2s}.blk{border:1px solid #e5e5e5;border-radius:1rem;padding:.25rem 1rem 1rem;margin-top:.9rem;background:#fafafa}.blk h3{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2E7D32;margin-top:.9rem}.blk label:first-of-type{margin-top:.5rem}.side{position:fixed;inset:0 auto 0 0;width:260px;background:#12331a;color:#e7efe8;display:none;flex-direction:column;padding:18px 12px calc(18px + env(safe-area-inset-bottom));z-index:50;overflow:auto}
+body.in.nav .side{display:flex}.scr{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:45;display:none}body.nav .scr{display:block}
+.nb{display:block;width:100%;text-align:left;padding:.7rem .8rem;border-radius:.7rem;color:#cfe0d2;font-weight:600;font-size:.92rem;min-height:44px}.nb:hover{background:rgba(255,255,255,.07)}.nb.on{background:rgba(255,255,255,.15);color:#fff}
+.side-b{width:100%;text-align:left;padding:.6rem .8rem;border-radius:.7rem;color:#cfe0d2;font-weight:600;font-size:.9rem}a.side-b{display:block}.side-b:hover{background:rgba(255,255,255,.07)}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;padding-top:calc(.5rem + env(safe-area-inset-top));background:rgba(255,255,255,.96);border-bottom:1px solid #e5e5e5;backdrop-filter:blur(8px)}
+.burger{display:none;place-items:center;width:44px;height:44px;border-radius:.7rem}body.in .burger{display:grid}.burger:hover{background:#f4f4f4}
+.chipc{flex:none;padding:.45rem .9rem;border-radius:9999px;border:1px solid #d4d4d4;background:#fff;font-weight:600;font-size:.8rem;white-space:nowrap}.chipc.on{background:#2E7D32;border-color:#2E7D32;color:#fff}
+@media(min-width:1024px){body.in .side{display:flex}body.in .shell{margin-left:260px}.burger,.scr{display:none!important}.top{padding:.8rem 2rem}#main{padding-left:2rem;padding-right:2rem}}
+</style>
 </head>
 <body class="bg-neutral-50 text-neutral-900">
 
-<header class="sticky top-0 z-30 border-b border-neutral-200 bg-white/95 backdrop-blur">
-  <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
-    <h1 class="text-lg font-extrabold text-g1">SmartyHub Admin</h1>
-    <div class="flex gap-2"><a href="./" target="_blank" class="btn border border-neutral-300">View site</a><button id="so" class="btn hidden bg-neutral-800 text-white" onclick="signOut()">Sign out</button></div>
-  </div>
-  <nav id="tabs" class="noscroll mx-auto flex max-w-3xl gap-2 overflow-x-auto px-4 pb-3"></nav>
-</header>
-
-<main id="main" class="mx-auto max-w-3xl px-4 pb-24 pt-4"></main>
+<div id="scr" class="scr" onclick="navOpen(false)"></div>
+<aside id="side" class="side" aria-label="Main menu">
+  <div class="px-3 pb-4 text-lg font-extrabold text-white">SmartyHub Admin</div>
+  <nav id="tabs" class="flex flex-col gap-1"></nav>
+  <div class="mt-auto space-y-1 border-t border-white/10 pt-3"><a href="./" target="_blank" class="side-b">View site</a><button id="so" class="side-b hidden" onclick="signOut()">Sign out</button></div>
+</aside>
+<div class="shell">
+<header class="top"><button class="burger" onclick="navOpen(true)" aria-label="Open menu"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 id="pt" class="text-lg font-extrabold text-g1">SmartyHub Admin</h1></header>
+<main id="main" class="mx-auto max-w-6xl px-4 pb-24 pt-4"></main>
+</div>
 <div id="sheet"></div>
 <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2 translate-y-20 rounded-full bg-black px-5 py-3 text-sm font-semibold text-white opacity-0 transition-all duration-300"></div>
 
@@ -52,7 +61,7 @@ async function init(){
   data.session?boot():loginView();
 }
 function loginView(){
-  $("#tabs").innerHTML="";$("#so").classList.add("hidden");
+  $("#tabs").innerHTML="";document.body.classList.remove("in","nav");$("#so").classList.add("hidden");
   $("#main").innerHTML=`<form onsubmit="event.preventDefault();login(this)" class="mx-auto mt-6 max-w-sm rounded-2xl bg-white p-5 shadow-sm"><h2 class="text-lg font-extrabold">Admin sign in</h2>
   <label>Email</label><input name="e" type="email" required autocomplete="username"/><label>Password</label><div style="position:relative"><input name="p" type="password" required autocomplete="current-password" style="padding-right:48px"/><button type="button" aria-label="Show password" onclick="const i=this.previousElementSibling,h=i.type==='password';i.type=h?'text':'password';this.setAttribute('aria-label',h?'Hide password':'Show password');this.children[0].style.display=h?'none':'';this.children[1].style.display=h?'':'none'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;padding:8px;cursor:pointer;color:#6b7280;line-height:0;width:auto"><span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span style="display:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg></span></button></div>
   <button class="btn mt-4 w-full bg-g2 py-3 text-white">Sign in</button>
@@ -68,7 +77,7 @@ async function forgot(f){
   toast(error?error.message:"Reset link sent. Check your email.");
 }
 function recoveryView(){
-  $("#tabs").innerHTML="";$("#so").classList.add("hidden");
+  $("#tabs").innerHTML="";document.body.classList.remove("in","nav");$("#so").classList.add("hidden");
   $("#main").innerHTML=`<form onsubmit="event.preventDefault();setPw(this)" class="mx-auto mt-6 max-w-sm rounded-2xl bg-white p-5 shadow-sm"><h2 class="text-lg font-extrabold">Set a new password</h2>
   <label>New password (at least 8 characters)</label><input name="p1" type="password" minlength="8" required autocomplete="new-password"/>
   <label>Confirm new password</label><input name="p2" type="password" minlength="8" required autocomplete="new-password"/>
@@ -87,7 +96,7 @@ async function forgot(f){
   toast(error?error.message:"If that email is registered, a reset link has been sent. Open it on this device.");
 }
 function pwView(rec){
-  $("#tabs").innerHTML="";$("#so").classList.toggle("hidden",!!rec);
+  $("#tabs").innerHTML="";document.body.classList.remove("in","nav");$("#so").classList.toggle("hidden",!!rec);
   $("#main").innerHTML=`<form onsubmit="event.preventDefault();setPw(this)" class="mx-auto mt-6 max-w-sm rounded-2xl bg-white p-5 shadow-sm"><h2 class="text-lg font-extrabold">${rec?"Set a new password":"Change password"}</h2>
   <label>New password (at least 8 characters)</label><input name="a" type="password" minlength="8" required autocomplete="new-password"/>
   <label>Repeat new password</label><input name="b" type="password" minlength="8" required autocomplete="new-password"/>
@@ -101,6 +110,7 @@ async function setPw(f){
   history.replaceState(null,"",location.pathname);toast("Password saved");boot();
 }
 async function boot(){
+  document.body.classList.add("in");
   $("#so").classList.remove("hidden");$("#main").innerHTML='<p class="py-16 text-center text-neutral-500">Loading…</p>';
   await load();draw();reqCount();if(tab==="orders")ordersLoad();
 }
@@ -116,21 +126,29 @@ async function setting(key,value){const {error}=await sb.from("settings").upsert
 /* ---------- screens ---------- */
 const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
 function draw(){
-  $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="btn shrink-0 ${tab===k?"bg-g2 text-white":"bg-white border border-neutral-300"}">${l}</button>`).join("");
+  $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
   $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():listView(tab);
 }
-function go(t){tab=t;q="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
+function navOpen(o){document.body.classList.toggle("nav",o)}
+let qc="";
+function setQc(c){qc=c;draw()}
+function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
   return `<div class="flex gap-2"><input placeholder="Search items" value="${esc(q)}" oninput="q=this.value;$('#lst').innerHTML=rows('${k}')"/><button class="btn shrink-0 bg-g2 text-white" onclick="edit('${k}')">+ Add</button></div>
   ${k==="supps"?'<div id="reqblock" class="mt-3"></div>':""}
   <div class="mt-2 flex flex-wrap gap-2"><label class="btn m-0 cursor-pointer border border-neutral-300 bg-white" style="margin:0">Import CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvImport('${k}',this)"/></label><button class="btn border border-neutral-300 bg-white" onclick="csvTemplate('${k}')">CSV template</button><button class="btn border border-neutral-300 bg-white" onclick="csvExport('${k}')">Export CSV</button></div>
+  ${chipsHtml(k)}
   <p class="mt-3 text-xs text-neutral-500">${D[k].length} items. Tap an item to edit price, details, photos or stock.</p>
-  <div id="lst" class="mt-3 space-y-3">${rows(k)}</div>`;
+  <div id="lst" class="mt-3 grid gap-3 md:grid-cols-2">${rows(k)}</div>`;
 }
+function chipsHtml(k){
+  const m=new Map();D[k].forEach(x=>{const c=x.cat||x.g||"Other";m.set(c,(m.get(c)||0)+1)});
+  const cs=[...m].sort((a,b)=>a[0].localeCompare(b[0]));
+  return `<div class="noscroll mt-3 flex gap-2 overflow-x-auto pb-1"><button class="chipc ${qc?"":"on"}" onclick="setQc('')">All (${D[k].length})</button>${cs.map(([c,n])=>`<button class="chipc ${qc===c?"on":""}" data-c="${esc(c)}" onclick="setQc(this.dataset.c)">${esc(c)} (${n})</button>`).join("")}</div>`}
 function rows(k){
-  const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
+  const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase())&&(!qc||(x.cat||x.g||"Other")===qc));
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
   return L.map(x=>{const [s,c]=status(x);return `<button onclick="edit('${k}','${x.id}')" class="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm">
     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-green-50 text-xs text-g2">${x.img?`<img src="${esc(x.img)}" class="h-full w-full object-cover" onerror="this.remove()"/>`:"No photo"}</div>
