@@ -107,6 +107,10 @@ a{color:var(--g)}
 .sw i::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
 .sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:20px}.sw input:focus-visible+i{outline:2px solid var(--g);outline-offset:2px}
 @media(max-width:759px){.lh{display:none}.prow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
+.th{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--bd);flex:none}
+.mn{display:flex;gap:12px;align-items:center;min-width:0}
+select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
+@media(min-width:760px){.mh,.mrow{grid-template-columns:minmax(0,1fr) 130px 120px}}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .bar.on{display:flex}@media(min-width:900px){.bar{left:260px;padding-left:28px;padding-right:28px}}
 
@@ -129,6 +133,7 @@ a{color:var(--g)}
     <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
     <nav class="nav" id="nav">
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="menu" data-k><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>My menu</button>
       <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
       <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
       <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
@@ -153,8 +158,8 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product"};
-let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false;
+const TITLES={orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My menu"};
+let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
 async function api(body,u){
@@ -191,9 +196,9 @@ const openNav=o=>document.body.classList.toggle("nav",o);
 $("#burger").onclick=()=>openNav(true);$("#scrim").onclick=()=>openNav(false);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){openNav(false);closeSheet()}});
 $("#nav").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;go(b.dataset.v)};
+const dirtyN=()=>VIEW==="stock"?Object.keys(DIRTY).length:VIEW==="menu"?Object.keys(MDIRTY).length:0;
 function go(v){
-  if(VIEW==="stock"&&Object.keys(DIRTY).length&&v!=="stock"&&!confirm("You have unsaved stock changes. Leave without saving?"))return;
-  if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
+  if(v!==VIEW&&dirtyN()){if(!confirm("You have unsaved changes. Leave without saving?"))return;if(VIEW==="stock"){DIRTY={};STK=null}else{MDIRTY={};MENU=null}}
   VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
 function paint(){
   document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
@@ -202,9 +207,10 @@ function paint(){
   if(VIEW==="orders")drawOrders();
   else if(VIEW==="stock")stockView();
   else if(VIEW==="bulk")bulkView();
+  else if(VIEW==="menu")menuView();
   else requestView()}
 function start(){
-  $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);
+  $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);document.querySelectorAll("[data-k]").forEach(b=>b.hidden=PH);
   document.body.classList.add("in");VIEW="orders";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
   load(true);clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},20000)}
 
@@ -252,10 +258,9 @@ document.addEventListener("click",async e=>{
   catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;busy=false;load()}});
 
 /* ---------- stock by category ---------- */
-const catOf=x=>x.cat||"Other",noSize=x=>PACKOK&&!x.pack&&!x.set;
+const catOf=x=>x.cat||"Other";
 async function loadReqs(){
-  try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}
-  PACKOK=false;try{const p=await api({action:"pack_map",token:T},URLX);if(p&&p.packs){PACKS=p.packs;PACKOK=true;if(STK)STK.forEach(x=>{x.pack=PACKS[x.n]||""})}}catch(e){if(e.message==="auth")throw e}}
+  try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}}
 async function stockView(){
   if(STK){drawStock();return}
   $("#app").innerHTML='<p class="empty">Loading your products…</p>';
@@ -267,27 +272,25 @@ function drawStock(){
   const cl=catList();if(CAT!=="all"&&!cl.some(c=>c[0]===CAT))CAT="all";
   $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${catBtns(cl,"cat")}</aside><section>
   <div class="chips m"><button class="chip on" id="catopen" style="background:var(--card);color:var(--tx)"><span style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Categories</span></button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${CAT===c?"on":""}" data-cat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
-  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option><option value="nosize">Not listed yet</option></select></div>
+  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option></select></div>
   <div class="cnt"><b id="ct"></b><span class="mu" id="cs"></span></div>
   <div class="lh"><span>Product</span><span>Your cost (₦)</span><span>Quantity</span><span>Availability</span></div><div id="rows"></div></section></div>`;
   $("#sf").value=FLT;drawRows();bar()}
 function match(x){
   if(CAT!=="all"&&catOf(x)!==CAT)return false;
   if(Q&&!norm(x.n+" "+x.b+" "+catOf(x)+" "+(x.pack||"")).includes(norm(Q)))return false;
-  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;if(FLT==="nosize")return noSize(x);return true}
+  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;return true}
 function offer(x){return!x.in_stock?'<span class="tag">Not offered</span>':(x.cost==null||x.cost===""?'<span class="tag w">Needs cost</span>':'<span class="tag g">Offered</span>')}
-const PEND=new Set(),pending=x=>PEND.has(x.n)||REQ.some(r=>r.status==="new"&&norm(r.name).includes(norm(x.n)));
 function row(x){
   const n=esc(x.n);
-  if(noSize(x)){const p=pending(x);return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}</span><span class="st">${p?'<span class="tag b">Waiting for SmartyHub approval</span>':'<span class="tag">Not listed yet</span>'}</span></div><div class="ns"><span class="mu">${p?"SmartyHub is checking your pack size. It goes live once approved.":"Add the pack size you carry. SmartyHub approves it before it goes live."}</span>${p?"":`<button class="btn o s" data-sz="${n}">Add pack size</button>`}</div></div>`}
-  return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}${x.pack?(x.b?" · ":"")+esc(x.pack):""}</span><span class="st">${offer(x)}</span>${noSize(x)?` <span class="tag w">No size yet</span> <button class="btn o s" data-sz="${n}">Set size</button>`:""}</div>
+  return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}${x.pack?(x.b?" · ":"")+esc(x.pack):""}</span><span class="st">${offer(x)}</span></div>
   <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${n}" data-n="${n}" data-f="cost" value="${x.cost??""}"/></div>
   <div><span class="fl">Quantity</span><input type="number" min="0" inputmode="numeric" aria-label="Quantity for ${n}" data-n="${n}" data-f="qty" value="${x.qty??""}"/></div>
   <label class="sw"><span>In stock</span><input type="checkbox" data-n="${n}" data-f="in_stock" ${x.in_stock?"checked":""}/><i></i></label></div>`}
 function drawRows(){
   const r=STK.filter(match);$("#ct").textContent=CAT==="all"?"All products":CAT;$("#cs").textContent=r.length+" of "+STK.length+" shown";
   $("#rows").innerHTML=r.map(row).join("")||'<div class="card empty">No products match. Try another category or clear the search.</div>'}
-function bar(){const n=Object.keys(DIRTY).length;$("#bar").classList.toggle("on",VIEW==="stock"&&n>0);$("#barn").textContent=n+" unsaved change"+(n===1?"":"s")}
+function bar(){const n=dirtyN();$("#bar").classList.toggle("on",n>0);$("#barn").textContent=n+" unsaved change"+(n===1?"":"s")}
 function setCat(c){CAT=c;closeSheet();drawStock();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{
   const c=e.target.closest("[data-cat]");if(c&&STK)return setCat(c.dataset.cat);
@@ -296,22 +299,23 @@ document.addEventListener("input",e=>{if(e.target.id==="sq"){Q=e.target.value;dr
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="sf"){FLT=t.value;drawRows();return}
-  if(t.id==="sz_f"&&t.files[0]){const i=$("#sz_i");i.src=URL.createObjectURL(t.files[0]);i.style.display="block"}});
+  if(t.id==="m_f"&&t.files[0]){const i=$("#m_i");i.src=URL.createObjectURL(t.files[0]);i.style.display="block"}});
 ["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
   const t=e.target;if(!t||!t.dataset||!t.dataset.n||!STK)return;const it=STK.find(x=>x.n===t.dataset.n);if(!it)return;
   if(ev==="input"&&t.type==="checkbox")return;
   it[t.dataset.f]=t.type==="checkbox"?t.checked:(t.value===""?null:+t.value);it.set=true;DIRTY[it.n]=1;
   const r=t.closest(".prow");if(r)r.querySelector(".st").innerHTML=offer(it);bar()}));
-$("#ssave").onclick=async()=>{
+async function saveStock(){
   const s=$("#ssave"),rows=Object.keys(DIRTY).map(n=>{const x=STK.find(y=>y.n===n);return{n,in_stock:x.in_stock,qty:x.qty,cost:x.cost}});
   if(!rows.length)return;s.disabled=true;s.textContent="Saving…";
   try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,rows:rows.slice(i,i+100)});
     const noCost=rows.some(r=>r.in_stock&&r.cost==null);DIRTY={};if(VIEW==="stock")drawStock();bar();toast(noCost?"Saved. Items with no cost are not offered until you add a cost.":"Saved")}
   catch(err){if(err.message!=="auth")toast(err.message)}
-  s.disabled=false;s.textContent="Save changes"};
-window.addEventListener("beforeunload",e=>{if(Object.keys(DIRTY).length){e.preventDefault();e.returnValue=""}});
+  s.disabled=false;s.textContent="Save changes"}
+$("#ssave").onclick=()=>VIEW==="menu"?saveMenu():saveStock();
+window.addEventListener("beforeunload",e=>{if(Object.keys(DIRTY).length||Object.keys(MDIRTY).length){e.preventDefault();e.returnValue=""}});
 
-/* ---------- sheets + pack size ---------- */
+/* ---------- sheets ---------- */
 function openSheet(h){$("#sheetc").innerHTML=h;$("#sheet").classList.add("on")}
 function closeSheet(){$("#sheet").classList.remove("on")}
 $("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))closeSheet()};
@@ -319,22 +323,7 @@ function shrink(file){return new Promise((res,rej)=>{const img=new Image(),u=URL
   img.onload=()=>{let w=1000,q=.72,out="";const run=()=>{const s=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q)};
     run();while(out.length*.75>450000&&w>400){w-=200;q=Math.max(.5,q-.05);run()}URL.revokeObjectURL(u);res(out)};
   img.onerror=()=>rej(new Error("Could not read that photo"));img.src=u})}
-document.addEventListener("click",async e=>{
-  const z=e.target.closest("[data-sz]");
-  if(z)return openSheet(`<h3>Add your pack size</h3><p class="mu" style="margin:0">${esc(z.dataset.sz)}. SmartyHub approves it before it goes live.</p>
-  <label class="l">Pack size or tablet count</label><input id="sz_p" placeholder="e.g. 60 tablets, 2lb (907g), 500ml" maxlength="40"/>
-  <div class="two"><div><label class="l">Your cost (₦)</label><input id="sz_c" type="number" min="0" inputmode="decimal"/></div><div><label class="l">Quantity (optional)</label><input id="sz_q" type="number" min="0" inputmode="numeric"/></div></div>
-  <label class="l">Photo of the product (recommended)</label><input id="sz_f" type="file" accept="image/*"/><img id="sz_i" alt="" style="display:none;margin-top:8px;max-width:120px;border-radius:10px"/>
-  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="sz_send" data-n="${esc(z.dataset.sz)}">Send for review</button></div>`);
-  const s=e.target.closest("#sz_send");if(!s)return;
-  const pack=($("#sz_p").value||"").trim();if(!pack)return toast("Enter the pack size or tablet count");
-  s.disabled=true;s.textContent="Sending…";
-  try{let image="";const f=$("#sz_f").files[0];if(f)image=await shrink(f);
-    const c=$("#sz_c").value,q=$("#sz_q").value;
-    const j=await api({action:"request_product",token:T,items:[{base_item:s.dataset.n,pack,cost:c===""?null:+c,qty:q===""?null:+q,image}]},URLX);
-    toast(j.exists&&j.exists.length?"That size is already listed. Find it in the list and enter your cost.":j.sent?"Sent for review. SmartyHub will check it before it goes on the site.":"Already sent");
-    PEND.add(s.dataset.n);closeSheet();await loadReqs();if(VIEW==="stock")drawStock()}
-  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent="Send for review"}});
+
 
 /* ---------- bulk upload ---------- */
 function parseCSV(t){const rows=[];let r=[],c="",q=false;t=String(t).replace(/^\uFEFF/,"");
@@ -354,25 +343,24 @@ function colMap(h){const m={n:-1,cost:-1,stock:-1,qty:-1};
 function loadSheet(text){
   const rows=parseCSV(text);if(rows.length<1){UPMSG='<p class="mu">That file looks empty.</p>';return}
   let m=colMap(rows[0]),data=rows.slice(1);if(m.n<0){m={n:0,cost:1,stock:2,qty:3};data=rows}
-  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];const NOSIZE=[];
+  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];
   for(const r of data){const nm=String(r[m.n]||"").trim();if(!nm)continue;const it=by.get(norm(nm));
     if(!it){if(!UNM.includes(nm))UNM.push(nm);continue}
-    if(noSize(it)){if(!NOSIZE.includes(nm))NOSIZE.push(nm);continue}
     if(m.cost>=0){const v=String(r[m.cost]||"").replace(/[^0-9.]/g,"");if(v!=="")it.cost=+v}
     if(m.stock>=0){const v=norm(r[m.stock]);if(v!=="")it.in_stock=!/^(n|no|0|out|false|nil|none)$/.test(v)}
     if(m.qty>=0){const v=String(r[m.qty]||"").replace(/[^0-9]/g,"");if(v!=="")it.qty=+v}
     it.set=true;DIRTY[it.n]=1;ok++}
   UPMSG=`<p><b>${ok}</b> product${ok===1?"":"s"} loaded from your file. Open <b>My stock</b> to check them, then tap <b>Save changes</b>.</p>`
-    +(NOSIZE.length?`<p class="mu">${NOSIZE.length} not listed yet and skipped: ${esc(NOSIZE.slice(0,6).join(", "))}${NOSIZE.length>6?"…":""}. Add their pack size in My stock; SmartyHub approves it first.</p>`:"")+(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
+    +(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
 function downloadTemplate(){
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const lines=["Category,Product,Your cost,In stock,Quantity"].concat(STK.filter(x=>!noSize(x)).sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
+  const lines=["Category,Product,Your cost,In stock,Quantity"].concat(STK.slice().sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"}));a.download="smartyhub-stock.csv";document.body.appendChild(a);a.click();a.remove()}
 async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
 async function bulkView(){
   $("#app").innerHTML='<p class="empty">Loading…</p>';if(!await ensureStock()||VIEW!=="bulk")return;
   const nd=Object.keys(DIRTY).length;
-  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Fill in many items at once</b><p class="mu">Download the template with the products you are listed for, grouped by category. Fill in your cost and stock in Excel or Google Sheets, save it as CSV and upload it. Product names must match the template.</p>
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Fill in many items at once</b><p class="mu">Download the template with all your products, grouped by category. Fill in your cost and stock in Excel or Google Sheets, save it as CSV and upload it. Product names must match the template.</p>
   <div class="two"><button class="btn" id="tpl">Download template</button><button class="btn o" id="upb">Upload CSV</button></div><input type="file" id="csvf" accept=".csv,text/csv,text/plain" hidden/>
   <div id="upm" style="margin-top:12px">${UPMSG}</div>${nd?`<button class="btn f" id="goto" style="margin-top:12px">Review ${nd} change${nd===1?"":"s"} in My stock</button>`:""}</div></div>`;
   $("#tpl").onclick=downloadTemplate;const f=$("#csvf");$("#upb").onclick=()=>f.click();
@@ -394,6 +382,78 @@ async function requestView(){
   $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
     try{const ph=$("#rq_f").files[0],image=ph?await shrink(ph):"";const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value,image},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");requestView()}
     catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
+
+/* ---------- kitchen menu (kitchens only) ---------- */
+const URLK=(C.url||"")+"/functions/v1/kitchen-menu";
+let MENU=null,MCATS=[],MCAT="all",MQ="",MDIRTY={};
+const mCats=()=>{const m=new Map();MENU.forEach(x=>m.set(x.category,(m.get(x.category)||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))};
+async function menuView(){
+  if(MENU){drawMenu();return}
+  $("#app").innerHTML='<p class="empty">Loading your menu…</p>';
+  try{const j=await api({action:"menu_list",token:T},URLK);MENU=j.items||[];MCATS=j.cats||[];MDIRTY={};if(VIEW==="menu")drawMenu()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function mStatus(m){
+  if(m.status==="rejected")return'<span class="tag w">Not approved</span>';
+  if(m.status==="pending")return'<span class="tag b">Waiting for approval</span>';
+  const x=m.pending?'<span class="tag b">Changes waiting</span> ':"";
+  return x+(m.available?'<span class="tag g">Live</span>':'<span class="tag">Sold out</span>')}
+function mCatBtns(cl,cls){return`<button class="${cls} ${MCAT==="all"?"on":""}" data-mcat="all">All dishes <span>${MENU.length}</span></button>`+cl.map(([c,n])=>`<button class="${cls} ${MCAT===c?"on":""}" data-mcat="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join("")}
+function drawMenu(){
+  const cl=mCats();if(MCAT!=="all"&&!cl.some(c=>c[0]===MCAT))MCAT="all";
+  $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${mCatBtns(cl,"cat")}</aside><section>
+  <div class="chips m"><button class="chip" id="mcatopen" style="background:var(--card);color:var(--tx)">Categories</button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${MCAT===c?"on":""}" data-mcat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
+  <div class="tb"><div class="sr"><input type="search" id="mq" placeholder="Search your menu" value="${esc(MQ)}"/></div><button class="btn" id="madd">Add a dish</button></div>
+  <div class="cnt"><b id="mct"></b><span class="mu" id="mcs"></span></div>
+  <div class="lh mh"><span>Dish</span><span>Your cost (₦)</span><span>Availability</span></div><div id="mrows"></div></section></div>`;
+  drawMRows();bar()}
+function mRow(m){
+  const id=esc(m.id);
+  return`<div class="prow mrow" data-r="${id}"><div class="pn mn">${m.image?`<img class="th" src="${esc(m.image)}" alt="" loading="lazy"/>`:'<span class="th"></span>'}<div style="min-width:0">${esc(m.name)}<span class="mu">${esc(m.category)}</span><span class="st">${mStatus(m)}</span>${m.note?`<span class="mu" style="color:var(--r)">${esc(m.note)}</span>`:""}<button class="btn o s" style="margin-top:6px" data-me="${id}">Edit</button></div></div>
+  <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${esc(m.name)}" data-m="${id}" data-f="cost" value="${m.cost??""}"/></div>
+  <label class="sw"><span>Available</span><input type="checkbox" data-m="${id}" data-f="available" ${m.available?"checked":""}/><i></i></label></div>`}
+function drawMRows(){
+  const r=MENU.filter(m=>(MCAT==="all"||m.category===MCAT)&&(!MQ||norm(m.name+" "+m.category).includes(norm(MQ))));
+  $("#mct").textContent=MCAT==="all"?"All dishes":MCAT;$("#mcs").textContent=r.length+" of "+MENU.length+" shown";
+  $("#mrows").innerHTML=r.map(mRow).join("")||'<div class="card empty">No dishes yet. Tap Add a dish to start your menu.</div>'}
+function mEdit(id){
+  const m=id?MENU.find(x=>x.id===id):null,p=m&&m.pending||{};
+  const v={n:p.n||(m&&m.name)||"",c:p.cat||(m&&m.category)||MCATS[0]||"",d:p.d!=null?p.d:(m&&m.description)||"",img:p.img||(m&&m.image)||""};
+  openSheet(`<h3>${m?"Edit dish":"Add a dish"}</h3><p class="mu" style="margin:0">SmartyHub checks new dishes, and changes to the name, photo or description, before they go live. Cost and availability update straight away.</p>
+  <label class="l">Dish name</label><input id="m_n" maxlength="80" value="${esc(v.n)}"/>
+  <label class="l">Category</label><select id="m_c" class="sel">${MCATS.map(c=>`<option ${c===v.c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+  <label class="l">Description (optional)</label><input id="m_d" maxlength="300" value="${esc(v.d)}"/>
+  <label class="l">Your cost (₦)</label><input id="m_p" type="number" min="0" inputmode="decimal" value="${m&&m.cost!=null?m.cost:""}"/>
+  <label class="l">Photo</label><input id="m_f" type="file" accept="image/*"/><img id="m_i" alt="" src="${esc(v.img)}" style="${v.img?"":"display:none;"}margin-top:8px;max-width:140px;border-radius:10px"/>
+  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="m_save" data-id="${m?esc(m.id):""}">${m?"Save changes":"Send for approval"}</button></div>
+  ${m?`<button class="btn d f" style="margin-top:10px" data-mdel="${esc(m.id)}">Remove this dish</button>`:""}`)}
+document.addEventListener("click",async e=>{
+  const mc=e.target.closest("[data-mcat]");if(mc&&MENU){MCAT=mc.dataset.mcat;closeSheet();drawMenu();window.scrollTo(0,0);return}
+  if(e.target.closest("#mcatopen")&&MENU)return openSheet(`<h3>Categories</h3><div class="catlist">${mCatBtns(mCats(),"cat")}</div>`);
+  const ed=e.target.closest("[data-me],#madd");if(ed&&MENU)return mEdit(ed.id==="madd"?null:ed.dataset.me);
+  const dl=e.target.closest("[data-mdel]");
+  if(dl){if(!confirm("Remove this dish from your menu? It disappears from the site."))return;
+    try{await api({action:"menu_delete",token:T,id:dl.dataset.mdel},URLK);toast("Removed");closeSheet();MENU=null;MDIRTY={};menuView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  const s=e.target.closest("#m_save");if(!s)return;
+  const name=$("#m_n").value.trim(),cost=$("#m_p").value,id=s.dataset.id,f=$("#m_f").files[0];
+  if(name.length<2)return toast("Enter the dish name");if(cost===""||+cost<=0)return toast("Enter your cost");if(!id&&!f)return toast("Add a photo of the dish");
+  s.disabled=true;s.textContent="Sending…";
+  try{const image=f?await shrink(f):undefined;
+    const j=await api({action:"menu_save",token:T,id:id||undefined,name,category:$("#m_c").value,description:$("#m_d").value,cost:+cost,image},URLK);
+    toast(j.pending?"Sent to SmartyHub for approval":"Saved");closeSheet();MENU=null;MDIRTY={};menuView()}
+  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent=id?"Save changes":"Send for approval"}});
+document.addEventListener("input",e=>{if(e.target.id==="mq"){MQ=e.target.value;drawMRows()}});
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  const t=e.target;if(!t||!t.dataset||!t.dataset.m||!MENU)return;const it=MENU.find(x=>x.id===t.dataset.m);if(!it)return;
+  if(ev==="input"&&t.type==="checkbox")return;
+  if(t.dataset.f==="cost")it.cost=t.value===""?null:+t.value;else it.available=t.checked;
+  MDIRTY[it.id]=1;bar()}));
+async function saveMenu(){
+  const s=$("#ssave"),ids=Object.keys(MDIRTY);if(!ids.length)return;s.disabled=true;s.textContent="Saving…";
+  try{for(const id of ids){const m=MENU.find(x=>x.id===id);if(m.cost==null||+m.cost<=0){toast("Enter a cost for "+m.name);s.disabled=false;s.textContent="Save changes";return}
+      await api({action:"menu_save",token:T,id,cost:m.cost,available:m.available},URLK)}
+    MDIRTY={};MENU=null;toast("Saved");menuView()}
+  catch(err){if(err.message!=="auth")toast(err.message)}
+  s.disabled=false;s.textContent="Save changes"}
 
 if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else T?start():loginView();
 </script>

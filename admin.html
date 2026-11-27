@@ -254,7 +254,7 @@ function sheet(){
       <label>Name</label><input name="n" required value="${esc(E.n)}"/>
       ${eats?"":`<label>Brand (optional)</label><input name="b" value="${esc(E.b||"")}"/><label>Pack size or tablet count</label><input name="pk" value="${esc(E.pack||"")}" placeholder="e.g. 60 tablets, 2lb (907g), 500ml"/>`}
       <label>${eats?"Category":"Health goal / category"}</label><select name="cat" onchange="pcalc()">${cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("")}</select>
-      <div id="pcalc">${pcBlock()}</div>${EK==="supps"?'<div id="psblock"></div>':""}
+      <div id="pcalc">${pcBlock()}</div>${EK==="supps"?'<div id="psblock"></div>'+phBlock():""}
       <label>Price shown on the site (₦)</label><input name="p" type="number" min="0" step="50" inputmode="numeric" value="${E.p}"/>
       <label>Description</label><textarea name="d" rows="3">${esc(E.d)}</textarea>
       ${eats?"":`<label>Dosage</label><input name="dose" value="${esc(E.dose||"")}" placeholder="1 tablet daily"/>
@@ -276,10 +276,14 @@ function optsEditor(){
     <textarea class="gc mt-2" rows="3" placeholder="One per line: Name | extra price">${esc((g.c||[]).map(c=>c[0]+" | "+c[1]).join("\n"))}</textarea></div>`).join("")}
   <button type="button" class="btn border border-neutral-300" onclick="addGroup()">+ Add choice group</button>`;
 }
+function phBlock(){
+  const sel=new Set(E.ph&&E.ph.length?E.ph:(REQPEND&&REQPEND.supplier?[REQPEND.supplier]:[])),L=D.suppliers||[];
+  return `<div class="blk"><h3>Pharmacies that can list this product</h3><p class="pt-1 text-xs text-neutral-500">Tick the pharmacies that carry it. Leave all unticked and every pharmacy sees it in My stock. Changes show on the pharmacy page within a minute.</p><div class="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-xl bg-white p-2">${L.length?L.map(v=>`<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ph" value="${esc(v.name)}" style="width:auto" ${sel.has(v.name)?"checked":""}/> ${esc(v.name)}</label>`).join(""):'<p class="text-xs text-neutral-500">Add pharmacies under Delivery &amp; Partners first.</p>'}</div></div>`}
 function collect(){
   const f=$("#f");if(!f)return;const eats=EK==="eats",v=n=>f.elements[n]?.value;
   E.n=v("n").trim();E.p=Math.max(0,Math.round(+v("p")||0));E.d=v("d").trim();
   if(eats)E.cat=v("cat");else{E.g=v("cat");E.b=v("b").trim();if(!E.b)delete E.b;E.pack=v("pk").trim();if(!E.pack)delete E.pack;E.dose=v("dose").trim();E.ing=v("ing").split(",").map(s=>s.trim()).filter(Boolean);E.r=Math.min(5,Math.max(0,+v("r")||0));E.rv=Math.max(0,Math.round(+v("rv")||0));E.showr=!!(f.elements.showr&&f.elements.showr.checked);if(!E.showr)delete E.showr}
+  if(!eats&&f.querySelector('input[name="ph"]')){E.ph=[...f.querySelectorAll('input[name="ph"]:checked')].map(i=>i.value);if(!E.ph.length)delete E.ph}
   E.imgs=(E.imgs||[]).filter(Boolean);E.img=E.imgs[0]||"";
   const st=v("st");delete E.hide;delete E.out;delete E.soon;if(st==="hide")E.hide=1;if(st==="out")E.out=1;if(st==="soon")E.soon=1;
   if(eats)E.o=[...f.querySelectorAll("[data-g]")].map(d=>({t:d.querySelector(".gt").value.trim()||"Options",k:d.querySelector(".gk").value,c:d.querySelector(".gc").value.split("\n").map(l=>l.split("|")).map(a=>[a[0].trim(),Math.round(+(a[1]||0))||0]).filter(a=>a[0])})).filter(g=>g.c.length);
@@ -294,6 +298,7 @@ async function saveItem(){
   const {error}=await sb.from("items").upsert({id:E.id,kind:EK==="eats"?"eat":"supp",data:E,sort,updated_at:new Date().toISOString()});
   if(error){toast("Save failed: "+error.message);if(btn){btn.disabled=false;btn.textContent="Save"}return}
   if(EK==="supps"&&EO&&EO!==E.n)await sb.from("supplier_stock").update({item:E.n}).eq("item",EO);
+  if(EK==="supps"&&E.ph&&E.ph.length)await sb.from("supplier_stock").update({in_stock:false}).eq("item",E.n).not("supplier","in","("+E.ph.map(n=>'"'+String(n).replace(/"/g,'\\"')+'"').join(",")+")");
   if(REQPEND&&EK==="supps"){const r=REQPEND;REQPEND=null;
     if(r.cost!=null)await sb.from("supplier_stock").upsert({supplier:r.supplier,item:E.n,in_stock:r.in_stock!==false,qty:r.qty,cost:r.cost,updated_at:new Date().toISOString()},{onConflict:"supplier,item"});
     await sb.from("product_requests").update({status:"approved"}).eq("id",r.id);setTimeout(()=>{reqLoad();reqCount()},400)}
@@ -309,6 +314,7 @@ async function delItem(){
   if(!confirm("Delete this item from the live site?"))return;
   const {error}=await sb.from("items").delete().eq("id",E.id);
   if(error){toast("Delete failed: "+error.message);return}
+  if(EK==="supps"){await sb.from("supplier_stock").delete().eq("item",E.n);await sb.from("supp_price_lock").delete().eq("item",E.n)}
   D[EK]=D[EK].filter(x=>x.id!==E.id);closeSheet();draw();toast("Deleted");
 }
 function gThumbs(){
@@ -345,7 +351,7 @@ function csvParse(t){
   r.push(c);if(r.some(x=>x.trim()!==""))rows.push(r);return rows;
 }
 const csvQ=v=>{v=String(v??"");return /[",;\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-const HDR={id:["id","itemid","sku"],name:["name","item","itemname","title","product","productname"],cat:["category","categories","cat","goal","healthgoal","type"],price:["price","amount","cost","ngn","naira","pricen"],desc:["description","desc","details","about"],imgs:["images","image","photos","photo","imageurls","imageurl","img","pictures","picture"],status:["status","availability","stock"],opts:["options","choices","addons","extras"],brand:["brand","maker"],pack:["packsize","pack","packagesize","size"],dose:["dosage","dose","howtotake"],ing:["ingredients","keyingredients","ingredient"],rating:["rating","stars"],rv:["reviews","numberofreviews","reviewcount"]};
+const HDR={id:["id","itemid","sku"],name:["name","item","itemname","title","product","productname"],cat:["category","categories","cat","goal","healthgoal","type"],price:["price","amount","cost","ngn","naira","pricen"],desc:["description","desc","details","about"],imgs:["images","image","photos","photo","imageurls","imageurl","img","pictures","picture"],status:["status","availability","stock"],opts:["options","choices","addons","extras"],brand:["brand","maker"],pack:["packsize","pack","packagesize","size"],dose:["dosage","dose","howtotake"],ing:["ingredients","keyingredients","ingredient"],rating:["rating","stars"],rv:["reviews","numberofreviews","reviewcount"],ph:["pharmacies","pharmacy","assignedto","assigned"]};
 function csvMap(head){const m={},norm=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,"");
   head.forEach((h,i)=>{const n=norm(h);for(const k in HDR)if(m[k]===undefined&&HDR[k].includes(n))m[k]=i});return m}
 function csvStatus(v){v=String(v||"").toLowerCase().replace(/[^a-z]/g,"");if(!v)return null;
@@ -384,6 +390,7 @@ function csvToItems(k,rows,replace){
       const pk=g("pack");if(pk)e.pack=pk;
       const ds=g("dose");if(ds!==undefined&&(ds!==""||!ex))e.dose=ds;
       const ig=g("ing");if(ig!==undefined&&(ig!==""||!ex))e.ing=ig.split(/[;|,]/).map(x=>x.trim()).filter(Boolean);
+      const ph=g("ph");if(ph!==undefined&&ph!=="")e.ph=ph.split(/[;|]/).map(x=>x.trim()).filter(Boolean);
       const ra=g("rating");if(ra)e.r=Math.min(5,Math.max(0,+ra||0));const rv=g("rv");if(rv)e.rv=Math.max(0,Math.round(+rv||0))}
     if(seen.has(e.id)){res.errors.push("Row "+line+" ("+name+"): same item appears twice, skipped");return}
     seen.add(e.id);ex?res.updated++:res.added++;res.items.push(e)});
@@ -689,7 +696,7 @@ async function pDel(){
 
 /* ---------- finance (private: needs finance-setup.sql) ---------- */
 let FIN=null,FP="30d",FB="paid",FS="dash",FE=null,FPAY=[],FPR=[];
-const FD={gwPct:1.5,gwFlat:100,gwMin:2500,gwCap:2000,packFood:0,packSupp:0,sachet:0,autoFrom:"",target:25,costs:{},rider:{},deliv:{},vendorOf:{},riderOf:{},riderOfSupp:{},zoneVendor:{},kitchenItems:{},riderOfVendor:{}};
+const FD={gwPct:1.5,gwFlat:100,gwMin:2500,gwCap:2000,packFood:0,packSupp:0,sachet:0,opsFee:300,autoFrom:"",target:25,costs:{},rider:{},deliv:{},vendorOf:{},riderOf:{},riderOfSupp:{},zoneVendor:{},kitchenItems:{},riderOfVendor:{}};
 const fcfg=()=>{const c=(FIN&&FIN.cfg)||{};return {...FD,...c,costs:{...(c.costs||{})},rider:{...(c.rider||{})},deliv:{...(c.deliv||{})},vendorOf:{...(c.vendorOf||{})},riderOf:{...(c.riderOf||{})},riderOfSupp:{...(c.riderOfSupp||{})},zoneVendor:{...(c.zoneVendor||{})},kitchenItems:{...(c.kitchenItems||{})},riderOfVendor:{...(c.riderOfVendor||{})}}};
 const R0=n=>fmt(Math.round(n));
 const FPER=[["today","Today"],["7d","7 days"],["30d","30 days"],["month","This month"],["all","All time"]];
@@ -725,14 +732,14 @@ function fcalc(o){
   const auto=has("gateway_ref"),amt=+o.total||0;
   const zr=c.rider[o.zone],noR=!has("rider_cost")&&(zr==null||zr==="");
   const vend=has("vendor_cost")?+F.vendor_cost:vendor,rid=has("rider_cost")?+F.rider_cost:(noR?0:+zr);
-  const pack=has("packaging_cost")?+F.packaging_cost:(sp?+c.packSupp:+c.packFood)+((o.items||[]).some(sachetItem)?+c.sachet:0);
+  const ops=has("ops_cost")?+F.ops_cost:(+c.opsFee||0),pack=has("packaging_cost")?+F.packaging_cost:(sp?+c.packSupp:+c.packFood)+((o.items||[]).some(sachetItem)?+c.sachet:0);
   const gw=has("gateway_fee")?+F.gateway_fee:(auto?gwFee(amt,c):0);
-  return {amt,vend,rid,gw,pack,net:amt-vend-rid-gw-pack,sp,F,auto,miss:has("vendor_cost")?[]:miss,missRider:noR,vSet:!!F.vendor_paid,rSet:!!F.rider_paid,vAuto:auto&&!!F.vendor_paid,rAuto:false};
+  return {amt,vend,rid,ops,gw,pack,net:amt-vend-rid-ops-gw-pack,sp,F,auto,miss:has("vendor_cost")?[]:miss,missRider:noR,vSet:!!F.vendor_paid,rSet:!!F.rider_paid,vAuto:auto&&!!F.vendor_paid,rAuto:false};
 }
 const fset=()=>(FIN.orders||[]).filter(o=>o.status!=="cancelled").map(o=>({o,c:fcalc(o)}));
 const fbasis=()=>{const L=fset();return FB==="paid"?L.filter(x=>x.o.payment_status==="paid"):L};
-function fagg(L){const a={n:L.length,rev:0,vend:0,rid:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
-  L.forEach(({c})=>{a.rev+=c.amt;a.vend+=c.vend;a.rid+=c.rid;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt;t.net+=c.net});return a}
+function fagg(L){const a={n:L.length,rev:0,vend:0,rid:0,ops:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
+  L.forEach(({c})=>{a.rev+=c.amt;a.vend+=c.vend;a.rid+=c.rid;a.ops+=c.ops;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt;t.net+=c.net});return a}
 
 /* ---------- screens ---------- */
 function finView(){
@@ -758,7 +765,7 @@ function finDash(){
   if(a.missR)w+=warn(`<b>${a.missR} order${a.missR>1?"s":""} have no rider pay for their zone.</b> Add it in Settings.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('set')">Open settings</button>`);
   if(pend.length)w+=`<p class="mb-3 text-xs text-neutral-500">${R0(pa)} from ${pend.length} unpaid order${pend.length>1?"s":""} is not counted. Mark them paid in Orders, or switch to All orders.</p>`;
   const ppo=a.n?a.net/a.n:0,aov=a.n?a.rev/a.n:0,mg=a.rev?a.net/a.rev*100:0;
-  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders",a.rid,"#3b82f6"],["Gateway fees",a.gw,"#a855f7"],["Packaging & sachets",a.pack,"#9ca3af"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]];
+  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders",a.rid,"#3b82f6"],["Logistics operations fee",a.ops,"#14b8a6"],["Gateway fees",a.gw,"#a855f7"],["Packaging & sachets",a.pack,"#9ca3af"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]];
   const bar=a.rev>0?`<div class="mt-3 flex h-4 overflow-hidden rounded-full bg-neutral-100">${parts.map(([l,v,col])=>v>0?`<span title="${l}" style="width:${v/a.rev*100}%;background:${col}"></span>`:"").join("")}</div>
   <div class="mt-3 space-y-1.5 text-sm">${parts.map(([l,v,col])=>`<div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:${col}"></span>${l}</span><span><b>${R0(l==="SmartyHub profit"?a.net:v)}</b> <span class="text-xs text-neutral-500">${(((l==="SmartyHub profit"?a.net:v)/a.rev)*100).toFixed(0)}%</span></span></div>`).join("")}</div>`:'<p class="mt-3 text-sm text-neutral-500">No sales in this period yet.</p>';
   const f=a.f,s=a.s;
@@ -847,13 +854,19 @@ function finSettings(){
   
   <div class="blk"><h3>Gateway fee</h3>${n("gwPct","Percentage (%)",c.gwPct)}${n("gwFlat","Flat fee (₦)",c.gwFlat)}${n("gwMin","Flat fee applies from order total (₦)",c.gwMin)}${n("gwCap","Maximum fee per transaction (₦)",c.gwCap)}<p class="mt-1 text-xs text-neutral-500">Defaults match Paystack Nigeria local payments: 1.5% + ₦100, with the ₦100 waived under ₦2,500 and a ₦2,000 cap. Check your own gateway rate.</p></div>
   <div class="blk"><h3>Packaging per order</h3>${n("packFood","Food order packaging (₦)",c.packFood)}${n("packSupp","Supplement order packaging (₦)",c.packSupp)}${n("sachet","Free vitamin sachet cost (₦, shawarma and breakfast only)",c.sachet)}</div>
+  <div class="blk"><h3>Delivery: rider pay and operations fee</h3><p class="text-xs text-neutral-500">Every delivery costs ${fmt((Object.values(c.rider).map(Number).find(v=>v>0)||1000)+(+c.opsFee||0))}: the rider is paid the zone amount below, and SmartyHub Logistics keeps the operations fee. Customers still get free delivery.</p>${n("opsFee","Operations fee kept by SmartyHub Logistics (₦ per delivery)",c.opsFee)}<button type="button" class="btn mt-3 w-full border border-neutral-300 bg-white" onclick="startRiderFee()">Start: ₦1,000 rider pay in every zone + ₦300 operations fee</button></div>
   <div class="blk"><h3>Per zone: kitchen, supplier and rider pay</h3>${(D.zones||[]).map(z=>`<label>${esc(z.name)}: pay per delivery (₦)</label><input name="rz" data-z="${esc(z.name)}" type="number" min="0" step="50" inputmode="numeric" value="${c.rider[z.name]??""}"/><label>${esc(z.name)}: food kitchen</label><select name="zk" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.kitchens||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).food===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select><label>${esc(z.name)}: supplement supplier</label><select name="zs" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.suppliers||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).supp===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select>`).join("")||'<p class="text-xs text-neutral-500">Add delivery zones first under Delivery &amp; Partners.</p>'}</div>
   <div class="blk"><h3>Pricing target</h3>${n("target","Target profit margin (%)",c.target)}</div>
   <button class="btn mt-4 w-full bg-g2 py-3 text-white">Save settings</button></form>`;
 }
+async function startRiderFee(){
+  const zs=(D.zones||[]).map(z=>z.name);if(!zs.length)return toast("Add your delivery zones first (Delivery & Partners)");
+  if(!confirm("Set the rider pay to ₦1,000 in all "+zs.length+" zones and the operations fee to ₦300 per delivery?\n\nSmartyHub Logistics will then be paid ₦1,300 per delivery: ₦1,000 to the rider, ₦300 operations."))return;
+  const c=fcfg();c.rider={...c.rider};zs.forEach(z=>c.rider[z]=1000);c.opsFee=300;
+  if(!await finSaveCfg(c))return;await setting("delivery_split",{rider:1000,ops:300});draw();toast("Rider fee started: ₦1,000 rider + ₦300 operations per delivery")}
 async function finSetSave(f){
   const c=fcfg(),g=k=>{const v=f[k].value.trim();return v===""||isNaN(+v)?FD[k]:Math.max(0,+v)};
-  ["gwPct","gwFlat","gwMin","gwCap","packFood","packSupp","sachet","target"].forEach(k=>c[k]=g(k));
+  ["gwPct","gwFlat","gwMin","gwCap","packFood","packSupp","sachet","opsFee","target"].forEach(k=>c[k]=g(k));
   c.zoneVendor={};f.querySelectorAll('select[name="zk"]').forEach(i=>{const z=i.dataset.z,sp=f.querySelector('select[name="zs"][data-z="'+z.replace(/"/g,"&quot;")+'"]');const o={food:i.value,supp:sp?sp.value:""};if(o.food||o.supp)c.zoneVendor[z]=o});
   c.rider={};f.querySelectorAll('input[name="rz"]').forEach(i=>{if(i.value.trim()!==""&&!isNaN(+i.value))c.rider[i.dataset.z]=Math.max(0,+i.value)});
   if(!await finSaveCfg(c))return;
