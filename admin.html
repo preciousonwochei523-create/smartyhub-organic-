@@ -133,12 +133,12 @@ function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
 function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
-function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
+function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
   return `<div class="flex gap-2"><input placeholder="Search items" value="${esc(q)}" oninput="q=this.value;$('#lst').innerHTML=rows('${k}')"/><button class="btn shrink-0 bg-g2 text-white" onclick="edit('${k}')">+ Add</button></div>
   ${k==="supps"?'<div id="reqblock" class="mt-3"></div>':""}
-  <div class="mt-2 flex flex-wrap gap-2"><label class="btn m-0 cursor-pointer border border-neutral-300 bg-white" style="margin:0">Import CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvImport('${k}',this)"/></label><button class="btn border border-neutral-300 bg-white" onclick="csvTemplate('${k}')">CSV template</button><button class="btn border border-neutral-300 bg-white" onclick="csvExport('${k}')">Export CSV</button></div>
+  <div class="mt-2 flex flex-wrap gap-2"><label class="btn m-0 cursor-pointer border border-neutral-300 bg-white" style="margin:0">Import CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvImport('${k}',this)"/></label><button class="btn border border-neutral-300 bg-white" onclick="csvTemplate('${k}')">CSV template</button><button class="btn border border-neutral-300 bg-white" onclick="csvExport('${k}')">Export CSV</button>${k==="supps"?`<label class="btn m-0 cursor-pointer border border-red-300 bg-white text-red-700" style="margin:0">Replace with my CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvReplace(this)"/></label><button class="btn bg-g2 text-white" onclick="csvReplaceSite()">Load full SmartyHub catalog (250)</button>`:""}</div>
   ${chipsHtml(k)}
   <p class="mt-3 text-xs text-neutral-500">${D[k].length} items. Tap an item to edit price, details, photos or stock.</p>
   <div id="lst" class="mt-3 grid gap-3 md:grid-cols-2">${rows(k)}</div>`;
@@ -152,7 +152,7 @@ function rows(k){
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
   return L.map(x=>{const [s,c]=status(x);return `<button onclick="edit('${k}','${x.id}')" class="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm">
     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-green-50 text-xs text-g2">${x.img?`<img src="${esc(x.img)}" class="h-full w-full object-cover" onerror="this.remove()"/>`:"No photo"}</div>
-    <div class="min-w-0 flex-1"><p class="truncate font-bold">${esc(x.n)}</p><p class="truncate text-xs text-neutral-500">${esc(x.cat||x.g||"")}${x.b?" · "+esc(x.b):""}</p><p class="mt-0.5 font-bold text-g2">${x.soon?"—":fmt(x.p)}</p></div>
+    <div class="min-w-0 flex-1"><p class="truncate font-bold">${esc(x.n)}</p><p class="truncate text-xs text-neutral-500">${esc(x.cat||x.g||"")}${x.b?" · "+esc(x.b):""}${x.pack?" · "+esc(x.pack):""}</p><p class="mt-0.5 font-bold text-g2">${x.soon||(x.g!==undefined&&!(+x.p>0))?"—":fmt(x.p)}</p></div>
     <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${c}">${s}</span></button>`}).join("");
 }
 
@@ -168,7 +168,7 @@ function reqAdd(id){const r=REQS.find(x=>x.id===id);if(!r)return;
   edit("supps");E.n=r.name;E.b=(base&&base.b)||r.brand||"";E.pack=r.pack||"";
   if(base){E.g=base.g;E.ing=(base.ing||[]).slice();E.d=base.d||"";E.dose=base.dose||""}
   if(r.image_url){E.img=r.image_url;E.imgs=[r.image_url]}
-  E.hide=true;REQPEND=r;sheet();psInit()}
+  delete E.hide;REQPEND=r;sheet();psInit()}
 async function reqDismiss(id){const x=await sb.from("product_requests").update({status:"declined"}).eq("id",id);if(x.error)return toast(x.error.message);reqLoad();reqCount()}
 function edit(k,id){
   REQPEND=null;EK=k;isNew=!id;
@@ -209,7 +209,7 @@ async function zcSave(name){const sel=[...document.querySelectorAll('input[name=
   toast(sel.length?"Areas saved":"Saved. This pharmacy covers every area.")}
 async function pcInit(){
   const ok=await finCfgEnsure();PCS=ok?"ok":"setup";
-  if(ok){const c=fcfg(),n=E.n;PC.vc=c.costs[n]??"";PC.dc=c.deliv[n]??"";PC.pm=c.target;PC.rv={...c.riderOfVendor};PC.vds=n?((EK==="eats"?D.kitchens:D.suppliers)||[]).filter(v=>{const cur=c.kitchenItems[v.name];return !Array.isArray(cur)||!cur.length||cur.includes(n)}).map(v=>v.name):[]}
+  if(ok){const c=fcfg(),n=E.n;PC.vc=c.costs[n]??"";PC.dc=c.deliv[n]??"";PC.pm=c.target;PC.rv={...c.riderOfVendor};PC.vds=REQPEND&&REQPEND.supplier?[REQPEND.supplier]:n?((EK==="eats"?D.kitchens:D.suppliers)||[]).filter(v=>{const cur=c.kitchenItems[v.name];return !Array.isArray(cur)||!cur.length||cur.includes(n)}).map(v=>v.name):[]}
   const b=$("#pcalc");if(b){b.innerHTML=pcBlock();pcalc(true)}
   psInit();
 }
@@ -218,7 +218,7 @@ function pcBlock(){
   if(PCS==="setup")return '<div class="blk"><h3>Price calculator</h3><p class="pt-2 text-xs text-neutral-600">To enter private vendor and delivery costs and get an automatic price, finish the one-time setup under Finance first. You can still type the price by hand below.</p></div>';
   return `<div class="blk"><h3>Price calculator <span class="font-normal text-neutral-500">(costs stay private)</span></h3>
   <div class="grid grid-cols-2 gap-3"><div><label>Vendor cost (₦)</label><input name="vc" type="number" min="0" step="any" inputmode="decimal" value="${esc(PC.vc)}" oninput="pcalc()"/></div><div><label>Delivery cost (₦)</label><input name="dc" type="number" min="0" step="any" inputmode="decimal" value="${esc(PC.dc)}" oninput="pcalc()"/></div></div>
-  <label>${EK==="eats"?"Made by (tick every kitchen that makes it)":"Supplied by (tick every supplier that stocks it)"}</label>
+  <label>${EK==="eats"?"Made by (tick every kitchen that makes it)":"Assigned pharmacies (tick every pharmacy that supplies it)"}</label>
   <div class="max-h-40 space-y-1 overflow-y-auto rounded-xl bg-white p-2">${((EK==="eats"?D.kitchens:D.suppliers)||[]).map(v=>`<div class="rounded-lg border border-neutral-200 p-2"><label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="mk" value="${esc(v.name)}" style="width:auto" ${PC.vds.includes(v.name)?"checked":""} onchange="pcv()"/> ${esc(v.name)}</label></div>`).join("")||'<p class="text-xs text-neutral-500">Add a '+(EK==="eats"?"kitchen":"supplier")+' under Delivery &amp; Partners first.</p>'}</div>
   <p class="mt-1 text-xs text-neutral-500">Tick who makes it and pick the rider who picks up from each. Customers in an area can only order this if that area's partner is ticked. The rider is saved on the partner, so it applies to all their items.</p>
   <label>Profit margin you want (%)</label><input name="pm" type="number" min="0" max="90" step="any" inputmode="decimal" value="${esc(PC.pm)}" oninput="pcalc()"/>
@@ -345,7 +345,7 @@ function csvParse(t){
   r.push(c);if(r.some(x=>x.trim()!==""))rows.push(r);return rows;
 }
 const csvQ=v=>{v=String(v??"");return /[",;\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-const HDR={id:["id","itemid","sku"],name:["name","item","itemname","title","product","productname"],cat:["category","categories","cat","goal","healthgoal","type"],price:["price","amount","cost","ngn","naira","pricen"],desc:["description","desc","details","about"],imgs:["images","image","photos","photo","imageurls","imageurl","img","pictures","picture"],status:["status","availability","stock"],opts:["options","choices","addons","extras"],brand:["brand","maker"],dose:["dosage","dose","howtotake"],ing:["ingredients","keyingredients","ingredient"],rating:["rating","stars"],rv:["reviews","numberofreviews","reviewcount"]};
+const HDR={id:["id","itemid","sku"],name:["name","item","itemname","title","product","productname"],cat:["category","categories","cat","goal","healthgoal","type"],price:["price","amount","cost","ngn","naira","pricen"],desc:["description","desc","details","about"],imgs:["images","image","photos","photo","imageurls","imageurl","img","pictures","picture"],status:["status","availability","stock"],opts:["options","choices","addons","extras"],brand:["brand","maker"],pack:["packsize","pack","packagesize","size"],dose:["dosage","dose","howtotake"],ing:["ingredients","keyingredients","ingredient"],rating:["rating","stars"],rv:["reviews","numberofreviews","reviewcount"]};
 function csvMap(head){const m={},norm=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,"");
   head.forEach((h,i)=>{const n=norm(h);for(const k in HDR)if(m[k]===undefined&&HDR[k].includes(n))m[k]=i});return m}
 function csvStatus(v){v=String(v||"").toLowerCase().replace(/[^a-z]/g,"");if(!v)return null;
@@ -357,7 +357,8 @@ function csvOpts(t){return String(t||"").split("||").map(g=>g.trim()).filter(Boo
   return c.length?{t:title,k:kind,c}:null}).filter(Boolean)}
 const optsText=o=>(o||[]).map(g=>g.t+":"+(g.k==="c"?"c":"r")+":"+g.c.map(c=>c[0]+"="+c[1]).join(";")).join("||");
 const nk=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-function csvToItems(k,rows){
+const cleanCat=s=>String(s||"").replace(/^\s*\d+\s*[.)]\s*/,"").trim();
+function csvToItems(k,rows,replace){
   const eats=k==="eats",res={items:[],errors:[],newCats:[],added:0,updated:0};
   if(rows.length<2){res.errors.push("The file has no data rows.");return res}
   const m=csvMap(rows[0]);if(m.name===undefined){res.errors.push("No \"name\" column found in the first row.");return res}
@@ -367,18 +368,20 @@ function csvToItems(k,rows){
     if(!name){res.errors.push("Row "+line+": no name, skipped");return}
     const priceRaw=g("price");let p=priceRaw===undefined?undefined:Math.round(+String(priceRaw).replace(/[^\d.]/g,""));
     if(priceRaw!==undefined&&priceRaw!==""&&(!/\d/.test(priceRaw)||!isFinite(p))){res.errors.push("Row "+line+" ("+name+"): price is not a number, skipped");return}
-    const id=g("id"),ex=D[k].find(x=>(id&&x.id===id)||(!id&&nk(x.n)===nk(name)));
-    if(!ex&&(p===undefined||isNaN(p))){res.errors.push("Row "+line+" ("+name+"): new item needs a price, skipped");return}
+    const id=g("id"),ex=D[k].find(x=>replace?nk(x.n)===nk(name):((id&&x.id===id)||(!id&&nk(x.n)===nk(name))));
+    if(!ex&&eats&&(p===undefined||isNaN(p))){res.errors.push("Row "+line+" ("+name+"): new item needs a price, skipped");return}
+    if(!ex&&!eats&&(p===undefined||isNaN(p)))p=0;
     const e=ex?JSON.parse(JSON.stringify(ex)):(eats?{id:"e"+Date.now().toString(36)+ri,cat:cats[0]||"",n:"",p:0,d:"",img:"",imgs:[],i:"sandwich",o:[]}:{id:"p"+Date.now().toString(36)+ri,g:cats[0]||"",n:"",b:"",p:0,dose:"",r:4.5,rv:0,ing:[],d:"",img:"",imgs:[],i:"leaf"});
-    if(!ex&&id)e.id=id;
+    if(!ex&&id&&!replace)e.id=id;
     e.n=name;if(p!==undefined&&!isNaN(p))e.p=Math.max(0,p);
     const d=g("desc");if(d!==undefined&&(d!==""||!ex))e.d=d;
-    const c=g("cat");if(c){if(eats)e.cat=c;else e.g=c;if(!cats.includes(c)&&!res.newCats.includes(c))res.newCats.push(c)}
+    const c=eats?g("cat"):cleanCat(g("cat"));if(c){if(eats)e.cat=c;else e.g=c;if((replace||!cats.includes(c))&&!res.newCats.includes(c))res.newCats.push(c)}
     const im=g("imgs");if(im){e.imgs=im.split(/[\s|;]+/).filter(u=>/^(https?:\/\/|\/|img\/|data:image)/i.test(u));e.img=e.imgs[0]||""}
     else{if(!Array.isArray(e.imgs))e.imgs=e.img?[e.img]:[]}
     const st=csvStatus(g("status"));if(st){delete e.hide;delete e.out;delete e.soon;if(st==="hide")e.hide=1;if(st==="out")e.out=1;if(st==="soon"&&eats)e.soon=1}
     if(eats){const o=g("opts");if(o!==undefined&&o!=="")e.o=csvOpts(o)}
     else{const b=g("brand");if(b)e.b=b;
+      const pk=g("pack");if(pk)e.pack=pk;
       const ds=g("dose");if(ds!==undefined&&(ds!==""||!ex))e.dose=ds;
       const ig=g("ing");if(ig!==undefined&&(ig!==""||!ex))e.ing=ig.split(/[;|,]/).map(x=>x.trim()).filter(Boolean);
       const ra=g("rating");if(ra)e.r=Math.min(5,Math.max(0,+ra||0));const rv=g("rv");if(rv)e.rv=Math.max(0,Math.round(+rv||0))}
@@ -402,6 +405,27 @@ async function csvImport(k,inp){
     draw();toast("Imported "+res.items.length+" items. Live on the site now.");
   }catch(e){toast("Import failed: "+(e.message||e))}
 }
+async function csvReplaceSite(){try{const r=await fetch("catalog.csv",{cache:"no-cache"});if(!r.ok)throw new Error("catalog.csv not found on the site");await csvReplaceText(await r.text())}catch(e){toast("Could not load catalog: "+(e.message||e))}}
+async function csvReplace(inp){const f=inp.files[0];inp.value="";if(!f)return;csvReplaceText(await f.text())}
+async function csvReplaceText(text){
+  try{
+    const res=csvToItems("supps",csvParse(text),true);
+    if(!res.items.length){alert("Nothing to import.\n\n"+res.errors.slice(0,8).join("\n"));return}
+    const keep=new Set(res.items.map(e=>e.id)),old=D.supps.filter(x=>!keep.has(x.id)),cats=[...new Set(res.items.map(e=>e.g).filter(Boolean))];
+    const msg="Replace the whole supplement catalog?\n\n• "+res.items.length+" products from this file ("+res.updated+" matched an existing product by name and keep their photos and price)\n• "+cats.length+" categories, in the order of the file\n• "+old.length+" current products will be DELETED from the live site\n• Old categories will be removed"+(res.errors.length?"\n\nSkipped ("+res.errors.length+"):\n"+res.errors.slice(0,5).join("\n"):"")+"\n\nA backup file downloads first. Type REPLACE to continue.";
+    if((prompt(msg)||"").trim()!=="REPLACE"){toast("Cancelled. Nothing was changed.");return}
+    backup();toast("Replacing catalog…");
+    let top=0;
+    const rows=res.items.map(e=>({id:e.id,kind:"supp",data:e,sort:2000+(++top),updated_at:new Date().toISOString()}));
+    for(let i=0;i<rows.length;i+=50){const {error}=await sb.from("items").upsert(rows.slice(i,i+50));if(error)throw error}
+    if(!await setting("suppCats",cats))return;
+    const ids=old.map(x=>x.id),names=old.map(x=>x.n);
+    for(let i=0;i<ids.length;i+=100){const {error}=await sb.from("items").delete().in("id",ids.slice(i,i+100));if(error)throw error}
+    for(let i=0;i<names.length;i+=100)await sb.from("supplier_stock").delete().in("item",names.slice(i,i+100));
+    D.supps=res.items;D.suppCats=cats;res.items.forEach(e=>SORT[e.id]=2000);
+    draw();toast("Catalog replaced: "+res.items.length+" products in "+cats.length+" categories.");
+  }catch(e){toast("Replace failed: "+(e.message||e))}
+}
 function csvDownload(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+text],{type:"text/csv;charset=utf-8"}));a.download=name;a.click()}
 const csvLine=a=>a.map(csvQ).join(",");
 function csvTemplate(k){
@@ -409,16 +433,16 @@ function csvTemplate(k){
   const L=eats?[["id","name","category","price","description","images","status","options"],
     ["","Classic Energy",c,800,"Cold-pressed tiger nut, naturally sweet and filling.","https://example.com/a.jpg|https://example.com/b.jpg","available","Size:r:Regular (500ml)=0;Large (750ml)=300||Add-ons:c:Honey=100;Dates=150"],
     ["","Power Start Combo",c,1800,"Toast, eggs and a tiger nut drink.","","available",""]]
-   :[["id","name","brand","category","price","dosage","ingredients","rating","reviews","description","images","status"],
-    ["","Vitamin C + Zinc","Fidson",c,1500,"1 tablet daily","Vitamin C;Zinc",4.6,128,"Immune support and faster recovery.","https://example.com/a.jpg|https://example.com/b.jpg","available"],
-    ["","Omega 3 Fish Oil 1000mg","Nature's Field",c,2800,"1 softgel daily","Omega 3;Fish oil",4.8,212,"Fish oil that supports heart and brain health.","","available"]];
+   :[["category","product_name","pack_size","description","dosage","brand","price"],
+    [c,"Astymin Tonic (Liquid) — 100ml","100ml bottle","Amino acid and multivitamin liquid that combats fatigue and supports immunity.","Adults: 15ml twice daily","",""],
+    [c,"Feroglobin Capsules","30 capsules","Slow-release gentle iron, folic acid and B12 capsules.","Adults: 1 capsule daily with main meal","","(price is optional: pharmacies set their cost and the price follows)"]];
   csvDownload("smartyhub-"+k+"-template.csv",L.map(csvLine).join("\r\n"));
   toast("Template downloaded. Fill it in Excel or Google Sheets, save as CSV, then Import.");
 }
 function csvExport(k){
   const eats=k==="eats",st=x=>x.hide?"hidden":x.soon?"soon":x.out?"out":"available",im=x=>(x.imgs&&x.imgs.length?x.imgs:(x.img?[x.img]:[])).join("|");
   const L=eats?[["id","name","category","price","description","images","status","options"],...D.eats.map(x=>[x.id,x.n,x.cat,x.p,x.d,im(x),st(x),optsText(x.o)])]
-   :[["id","name","brand","category","price","dosage","ingredients","rating","reviews","description","images","status"],...D.supps.map(x=>[x.id,x.n,x.b||"",x.g,x.p,x.dose,(x.ing||[]).join(";"),x.r,x.rv,x.d,im(x),st(x)])];
+   :[["id","category","product_name","pack_size","description","dosage","brand","price","ingredients","rating","reviews","images","status"],...D.supps.map(x=>[x.id,x.g,x.n,x.pack||"",x.d,x.dose,x.b||"",x.p,(x.ing||[]).join(";"),x.r,x.rv,im(x),st(x)])];
   csvDownload("smartyhub-"+k+".csv",L.map(csvLine).join("\r\n"));
 }
 

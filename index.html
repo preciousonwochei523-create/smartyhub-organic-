@@ -109,22 +109,10 @@ let ECATS=["All","Fresh Drinks & Parfait","Breakfast Combos","Shawarma"];
 /* Old category names that saved admin data may still use. They display under the new name. */
 const CAT_RENAME={"Tiger Nut Drinks":"Fresh Drinks & Parfait"};const rc=c=>CAT_RENAME[c]||c;
 /* Sample catalog: prices, ratings and reviews for items marked * are placeholders. Replace with real data. */
-let SUPP=[
- {id:"p1",n:"Vitamin C + Zinc",b:"Fidson",g:"Immunity",p:1500,dose:"1 tablet daily",r:4.6,rv:128,ing:["Vitamin C","Zinc"],i:"shield-check",d:"Immune support and faster recovery for daily use or during illness."},
- {id:"p2",n:"Immune Defence Complex*",g:"Immunity",p:3200,dose:"2 capsules daily",r:4.4,rv:61,ing:["Vitamin C","Vitamin D3","Zinc"],i:"shield-check",d:"Everyday immune support in a single daily routine."},
- {id:"p3",n:"Osteocare",b:"Vitabiotics",g:"Bone & Joint",p:4200,dose:"2 tablets daily",r:4.7,rv:94,ing:["Calcium","Vitamin D3","Magnesium"],i:"bone",d:"Calcium, Vitamin D and Magnesium for bone health."},
- {id:"p4",n:"Glucosamine & Chondroitin*",g:"Bone & Joint",p:5600,dose:"1 tablet daily",r:4.3,rv:47,ing:["Glucosamine","Calcium"],i:"bone",d:"Joint comfort support for active adults."},
- {id:"p5",img:"p5.jpg",n:"Omega 3 Fish Oil 1000mg",b:"Nature's Field",g:"Heart & Brain",p:2800,dose:"1 softgel daily",r:4.8,rv:212,ing:["Omega-3"],i:"heart-pulse",d:"Fish oil that supports heart, brain and joint health."},
- {id:"p6",n:"CoQ10 100mg*",g:"Heart & Brain",p:6900,dose:"1 capsule daily",r:4.5,rv:38,ing:["CoQ10","Omega-3"],i:"brain",d:"Heart and energy support."},
- {id:"p7",img:"p7.jpg",n:"Wellwoman Original",b:"Vitabiotics",g:"Daily Vitamins",p:3500,dose:"1 capsule daily",r:4.7,rv:176,ing:["B Vitamins","Vitamin D3","Zinc","Iron","Selenium"],i:"sun",d:"One-a-day multivitamin made for women. B6 and B12 support the nervous system, zinc and selenium support immunity, and iron with vitamin C supports energy release. Take with your main meal. Contains vitamin K: if you take warfarin, ask your doctor first."},
- {id:"p8",n:"B-Complex",b:"Nature's Field",g:"Daily Vitamins",p:2200,dose:"1 tablet daily",r:4.5,rv:83,ing:["B Vitamins"],i:"zap",d:"Full-spectrum B vitamins for energy metabolism and stress support."},
- {id:"p9",n:"Pregnacare",b:"Vitabiotics",g:"Daily Vitamins",p:4800,dose:"1 tablet daily",r:4.9,rv:140,ing:["Folic acid","Iron","Omega-3"],i:"baby",d:"Complete prenatal nutrition with folic acid, iron and DHA."},
- {id:"p10",n:"Moringa Leaf Powder*",g:"Organic Powders",p:2500,dose:"1 tsp daily",r:4.6,rv:72,ing:["Moringa"],i:"leaf",d:"Organic moringa powder to stir into smoothies or water."},
- {id:"p11",n:"Turmeric & Black Pepper Powder*",g:"Organic Powders",p:2900,dose:"1 tsp daily",r:4.4,rv:55,ing:["Turmeric"],i:"leaf",d:"Organic turmeric blended with black pepper."},
- {id:"p12",n:"Lavender Essential Oil*",g:"Essential Oils",p:3800,dose:"Diffuse 3–5 drops",r:4.6,rv:44,ing:["Lavender"],i:"droplets",d:"Calming aroma for evenings and rest."},
- {id:"p13",n:"Tea Tree Essential Oil*",g:"Essential Oils",p:3600,dose:"Dilute before use",r:4.5,rv:39,ing:["Tea tree"],i:"droplets",d:"Fresh, clean-scented oil for home and skin care routines."}
-];
-let GOALS=["All","Immunity","Bone & Joint","Heart & Brain","Daily Vitamins","Organic Powders","Essential Oils"];
+// Supplements and their categories come live from the admin (Supabase). No demo products are bundled here.
+let SUPP=[];
+const cleanCat=s=>String(s||"").replace(/^\s*\d+\s*[.)]\s*/,"").trim();
+let GOALS=["All"];
 const PETRX=/\bpets?\b/i;let MENUSUPP=false;
 let INGS=[...new Set(SUPP.flatMap(x=>x.ing))].sort();
 
@@ -922,14 +910,15 @@ async function loadCatalog(){
     if(!c){const r=await fetch("catalog.json",{cache:"no-cache"});if(r.ok)c=await r.json()}
   }catch(e){}
   if(c&&Array.isArray(c.eats)&&Array.isArray(c.supps)){
-    EATS=c.eats.map(x=>x&&x.cat?{...x,cat:rc(x.cat)}:x);SUPP=c.supps.filter(x=>!(x&&PETRX.test(x.g||"")));
+    EATS=c.eats.map(x=>x&&x.cat?{...x,cat:rc(x.cat)}:x);SUPP=c.supps.filter(x=>!(x&&PETRX.test(x.g||""))).map(x=>({...x,g:cleanCat(x.g),ing:x.ing||[],r:x.r==null?0:x.r}));
     // supplements that pharmacies manage: show "Sold out" when no pharmacy has stock
     try{const C2=SBC();if(C2){const rs=await fetch(C2.url+"/rest/v1/rpc/supp_status",{method:"POST",headers:{apikey:C2.key,Authorization:"Bearer "+C2.key,"Content-Type":"application/json"},body:"{}"});const ss=await rs.json().catch(()=>null);
       if(rs.ok&&ss&&Array.isArray(ss.managed)){const mg=new Set(ss.managed),av=new Set(ss.available||[]);SUPP=SUPP.map(x=>mg.has(x.n)&&!av.has(x.n)?{...x,out:true}:x)}}}catch(e){}
-    SUPP=SUPP.map(x=>+x.p>0?x:{...x,out:true});
+    // products without a selling price yet (waiting for a pharmacy cost) stay off the site
+    SUPP=SUPP.filter(x=>+x.p>0);
     PMAX=Math.max(8000,Math.ceil(Math.max(0,...SUPP.map(x=>+x.p||0))/1000)*1000);if(S.max===8000)S.max=PMAX;
     if(c.eatCats)ECATS=["All",...new Set(c.eatCats.map(rc))];
-    if(c.suppCats)GOALS=["All",...c.suppCats];
+    if(c.suppCats)GOALS=["All",...new Set(c.suppCats.map(cleanCat))];
     {const have=new Set(SUPP.filter(x=>!x.hide&&x.g).map(x=>x.g));GOALS=["All",...new Set([...GOALS.slice(1).filter(g=>have.has(g)),...have])].filter(g=>g==="All"||!PETRX.test(g))}
     if(c.hero&&c.hero.length)HERO_SLIDES=c.hero;
     if(Array.isArray(c.eatStory))ESTORY=c.eatStory.filter(x=>x&&(x.title||x.text||x.img));

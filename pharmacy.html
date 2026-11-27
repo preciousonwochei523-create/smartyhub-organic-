@@ -257,7 +257,7 @@ document.addEventListener("click",async e=>{
   catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;busy=false;load()}});
 
 /* ---------- stock by category ---------- */
-const catOf=x=>x.cat||"Other",noSize=x=>PACKOK&&!x.pack&&!x.set;
+const cleanCat=s=>String(s||"").replace(/^\s*\d+\s*[.)]\s*/,"").trim(),catOf=x=>cleanCat(x.cat)||"Other";
 async function loadReqs(){
   try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}
   PACKOK=false;try{const p=await api({action:"pack_map",token:T},URLX);if(p&&p.packs){PACKS=p.packs;PACKOK=true;if(STK)STK.forEach(x=>{x.pack=PACKS[x.n]||""})}}catch(e){if(e.message==="auth")throw e}}
@@ -266,25 +266,24 @@ async function stockView(){
   $("#app").innerHTML='<p class="empty">Loading your products…</p>';
   try{const j=await api({action:"stock_list",token:T});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();if(VIEW==="stock")drawStock()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
-function catList(){const m=new Map();STK.forEach(x=>m.set(catOf(x),(m.get(catOf(x))||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))}
+function catList(){const m=new Map(),o=new Map();STK.forEach(x=>{const c=catOf(x),n=parseInt(String(x.cat||"").trim(),10);m.set(c,(m.get(c)||0)+1);if(!isNaN(n)&&!o.has(c))o.set(c,n)});return[...m].sort((a,b)=>(o.has(a[0])?o.get(a[0]):1e3)-(o.has(b[0])?o.get(b[0]):1e3)||a[0].localeCompare(b[0]))}
 function catBtns(cl,cls){return`<button class="${cls} ${CAT==="all"?"on":""}" data-cat="all">All products <span>${STK.length}</span></button>`+cl.map(([c,n])=>`<button class="${cls} ${CAT===c?"on":""}" data-cat="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join("")}
 function drawStock(){
   const cl=catList();if(CAT!=="all"&&!cl.some(c=>c[0]===CAT))CAT="all";
   $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${catBtns(cl,"cat")}</aside><section>
   <div class="chips m"><button class="chip on" id="catopen" style="background:var(--card);color:var(--tx)"><span style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Categories</span></button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${CAT===c?"on":""}" data-cat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
-  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option><option value="nosize">Not listed yet</option></select></div>
+  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option></select></div>
   <div class="cnt"><b id="ct"></b><span class="mu" id="cs"></span></div>
   <div class="lh"><span>Product</span><span>Your cost (₦)</span><span>Quantity</span><span>Availability</span></div><div id="rows"></div></section></div>`;
   $("#sf").value=FLT;drawRows();bar()}
 function match(x){
   if(CAT!=="all"&&catOf(x)!==CAT)return false;
   if(Q&&!norm(x.n+" "+x.b+" "+catOf(x)+" "+(x.pack||"")).includes(norm(Q)))return false;
-  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;if(FLT==="nosize")return noSize(x);return true}
+  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;return true}
 function offer(x){return!x.in_stock?'<span class="tag">Not offered</span>':(x.cost==null||x.cost===""?'<span class="tag w">Needs cost</span>':'<span class="tag g">Offered</span>')}
 const PEND=new Set(),pending=x=>PEND.has(x.n)||REQ.some(r=>r.status==="new"&&norm(r.name).includes(norm(x.n)));
 function row(x){
   const n=esc(x.n);
-  if(noSize(x)){const p=pending(x);return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}</span><span class="st"><span class="tag">Size coming soon</span></span></div><div class="ns"><span class="mu">SmartyHub is setting the size for this product. It appears here for your cost and quantity once ready.</span></div></div>`}
   return`<div class="prow" data-r="${n}"><div class="pn">${x.img?`<img src="${esc(x.img)}" alt="" style="float:left;width:52px;height:52px;object-fit:cover;border-radius:10px;margin:0 10px 4px 0" onerror="this.remove()"/>`:""}${n}<span class="mu">${esc(x.b||"")}${x.pack?(x.b?" · ":"")+esc(x.pack):""}</span><span class="st">${offer(x)}</span></div>
   <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${n}" data-n="${n}" data-f="cost" value="${x.cost??""}"/></div>
   ${BRS.length>1?`<div><span class="fl">Quantity in each branch</span>${BRS.map(b=>`<label class="bq"><span>${esc(b.label)}</span><input type="number" min="0" inputmode="numeric" aria-label="Quantity at ${esc(b.label)} for ${n}" data-n="${n}" data-f="bq" data-b="${esc(b.id)}" value="${(x.bq&&x.bq[b.id])??""}"/></label>`).join("")}</div>`:`<div><span class="fl">Quantity</span><input type="number" min="0" inputmode="numeric" aria-label="Quantity for ${n}" data-n="${n}" data-f="qty" value="${x.qty??""}"/></div>`}
@@ -381,19 +380,18 @@ function colMap(h){const m={n:-1,cost:-1,stock:-1,qty:-1};
 function loadSheet(text){
   const rows=parseCSV(text);if(rows.length<1){UPMSG='<p class="mu">That file looks empty.</p>';return}
   let m=colMap(rows[0]),data=rows.slice(1);if(m.n<0){m={n:0,cost:1,stock:2,qty:3};data=rows}
-  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];const NOSIZE=[];
+  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];
   for(const r of data){const nm=String(r[m.n]||"").trim();if(!nm)continue;const it=by.get(norm(nm));
     if(!it){if(!UNM.includes(nm))UNM.push(nm);continue}
-    if(noSize(it)){if(!NOSIZE.includes(nm))NOSIZE.push(nm);continue}
     if(m.cost>=0){const v=String(r[m.cost]||"").replace(/[^0-9.]/g,"");if(v!=="")it.cost=+v}
     if(m.stock>=0){const v=norm(r[m.stock]);if(v!=="")it.in_stock=!/^(n|no|0|out|false|nil|none)$/.test(v)}
     if(m.qty>=0&&BRS.length<2){const v=String(r[m.qty]||"").replace(/[^0-9]/g,"");if(v!=="")it.qty=+v}
     it.set=true;DIRTY[it.n]=1;ok++}
   UPMSG=`<p><b>${ok}</b> product${ok===1?"":"s"} loaded from your file. Open <b>My stock</b> to check them, then tap <b>Save changes</b>.</p>`+(BRS.length>1?`<p class="mu">You have ${BRS.length} branches, so quantities are not read from the file. Enter them for each branch in My stock.</p>`:"")
-    +(NOSIZE.length?`<p class="mu">${NOSIZE.length} not listed yet and skipped: ${esc(NOSIZE.slice(0,6).join(", "))}${NOSIZE.length>6?"…":""}. SmartyHub is still setting their sizes.</p>`:"")+(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
+    +(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
 function downloadTemplate(){
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const lines=["Category,Product,Your cost,In stock,Quantity"].concat(STK.filter(x=>!noSize(x)).sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
+  const lines=["Category,Product,Pack size,Your cost,In stock,Quantity"].concat(STK.slice().sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),q(x.pack||""),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"}));a.download="smartyhub-stock.csv";document.body.appendChild(a);a.click();a.remove()}
 async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
 async function bulkView(){
