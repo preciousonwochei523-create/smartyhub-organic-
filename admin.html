@@ -112,7 +112,7 @@ async function setPw(f){
 async function boot(){
   document.body.classList.add("in");
   $("#so").classList.remove("hidden");$("#main").innerHTML='<p class="py-16 text-center text-neutral-500">Loading…</p>';
-  await load();draw();reqCount();if(tab==="orders")ordersLoad();
+  await load();draw();reqCount();kmCount();if(tab==="orders")ordersLoad();
 }
 async function load(){
   const [a,b]=await Promise.all([sb.from("items").select("id,kind,data,sort").order("sort"),sb.from("settings").select("key,value")]);
@@ -124,15 +124,15 @@ async function load(){
 async function setting(key,value){const {error}=await sb.from("settings").upsert({key,value});if(error){toast("Save failed: "+error.message);return false}return true}
 
 /* ---------- screens ---------- */
-const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
+const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
 function draw(){
   $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
-  $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():listView(tab);
+  $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():listView(tab);
 }
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
+function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
@@ -143,10 +143,22 @@ function listView(k){
   <p class="mt-3 text-xs text-neutral-500">${D[k].length} items. Tap an item to edit price, details, photos or stock.</p>
   <div id="lst" class="mt-3 grid gap-3 md:grid-cols-2">${rows(k)}</div>`;
 }
+let KMN=0;
+async function delCat(){
+  const c=qc;if(!c)return;const L=D.supps.filter(x=>(x.g||"Other")===c);
+  if(!confirm("Delete the category "+c+" and its "+L.length+" products from the live site and from every pharmacy list? This cannot be undone."))return;
+  const ids=L.map(x=>x.id),names=L.map(x=>x.n);
+  for(let i=0;i<ids.length;i+=100){const {error}=await sb.from("items").delete().in("id",ids.slice(i,i+100));if(error)return toast("Delete failed: "+error.message)}
+  for(let i=0;i<names.length;i+=100)await sb.from("supplier_stock").delete().in("item",names.slice(i,i+100));
+  D.supps=D.supps.filter(x=>(x.g||"Other")!==c);
+  const cats=(D.suppCats||[]).filter(g=>g!==c);if(await setting("suppCats",cats))D.suppCats=cats;
+  qc="";draw();toast("Category deleted")}
 function chipsHtml(k){
   const m=new Map();D[k].forEach(x=>{const c=x.cat||x.g||"Other";m.set(c,(m.get(c)||0)+1)});
   const cs=[...m].sort((a,b)=>a[0].localeCompare(b[0]));
-  return `<div class="noscroll mt-3 flex gap-2 overflow-x-auto pb-1"><button class="chipc ${qc?"":"on"}" onclick="setQc('')">All (${D[k].length})</button>${cs.map(([c,n])=>`<button class="chipc ${qc===c?"on":""}" data-c="${esc(c)}" onclick="setQc(this.dataset.c)">${esc(c)} (${n})</button>`).join("")}</div>`}
+  const ban=k==="eats"&&KMN>0?`<button class="mt-3 w-full rounded-2xl bg-amber-100 p-3 text-left text-sm font-bold text-amber-900" onclick="go('kmenu')">${KMN} kitchen dish${KMN===1?"":"es"} waiting for your approval. Tap to review</button>`:"";
+  const dc=k==="supps"&&qc?`<button class="mt-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700" onclick="delCat()">Delete the category “${esc(qc)}” and its products</button>`:"";
+  return ban+`<div class="noscroll mt-3 flex gap-2 overflow-x-auto pb-1"><button class="chipc ${qc?"":"on"}" onclick="setQc('')">All (${D[k].length})</button>${cs.map(([c,n])=>`<button class="chipc ${qc===c?"on":""}" data-c="${esc(c)}" onclick="setQc(this.dataset.c)">${esc(c)} (${n})</button>`).join("")}</div>`+dc}
 function rows(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase())&&(!qc||(x.cat||x.g||"Other")===qc));
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
@@ -160,6 +172,66 @@ function rows(k){
 let REQS=[],REQPEND=null;
 async function reqFetch(){const {data,error}=await sb.from("product_requests").select("*").eq("status","new").order("created_at",{ascending:false});if(error)return [];
   const have=new Set((D.supps||[]).map(x=>String(x.n).toLowerCase()));return (data||[]).filter(r=>!have.has(String(r.name).toLowerCase()))}
+
+/* ---------- kitchen menus: markup + approvals ---------- */
+let KM=[],KMP=15,KMLOAD=false,KMERR="";
+const kmPrice=(c,p)=>Math.ceil((+c)*(1+(+p)/100)/50)*50;
+async function kmLoad(){
+  const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
+  KMERR=x.error?x.error.message:"";KM=x.data||[];
+  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
+async function kmCount(){try{
+  const {count,error}=await sb.from("kitchen_menu").select("id",{count:"exact",head:true}).or("status.eq.pending,pending.not.is.null");if(error)return;
+  const n=count||0,t=TABS.find(z=>z[0]==="kmenu"),l="Kitchen Menus"+(n?" ("+n+")":"");
+  if(n!==KMN||(t&&t[1]!==l)){KMN=n;if(t)t[1]=l;draw()}}catch(e){}}
+function kmenuView(){
+  if(!KMLOAD)return '<p class="py-16 text-center text-neutral-500">Loading…</p>';
+  if(KMERR)return `<div class="rounded-2xl bg-white p-5 shadow-sm"><h2 class="font-extrabold">Kitchen menus are not set up yet</h2><p class="mt-2 text-sm text-neutral-600">Run kitchen-menu.sql in the Supabase SQL editor and deploy the kitchen-menu function, then reopen this tab.</p><p class="mt-2 text-xs text-neutral-400">${esc(KMERR)}</p></div>`;
+  const pend=KM.filter(r=>r.status==="pending"||r.pending),live=KM.filter(r=>!(r.status==="pending"||r.pending)&&r.status==="approved"),rej=KM.filter(r=>r.status==="rejected");
+  const img=(u,c)=>u?`<img src="${esc(u)}" alt="" class="${c} shrink-0 rounded-xl object-cover"/>`:`<div class="${c} shrink-0 rounded-xl bg-neutral-100"></div>`;
+  const card=r=>{const p=r.pending,n=p?p.n:r.name,c=p?p.cat:r.category,d=p?p.d:r.description,u=p?p.img:r.image;
+    return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex gap-3">${img(u,"h-20 w-20")}<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><b>${esc(n)}</b><span class="rounded-full ${p?"bg-blue-100 text-blue-800":"bg-amber-100 text-amber-800"} px-2 py-0.5 text-xs font-bold">${p?"Change":"New dish"}</span></div>${p&&p.n!==r.name?`<div class="text-xs text-neutral-500">was: ${esc(r.name)}</div>`:""}<div class="text-sm text-neutral-600">${esc(r.kitchen)} · ${esc(c)}</div>${d?`<div class="mt-1 text-sm text-neutral-500">${esc(d)}</div>`:""}<div class="mt-2 text-sm">Kitchen cost <b>${fmt(r.cost)}</b> → customers pay <b>${fmt(kmPrice(r.cost,KMP))}</b></div></div></div>
+    <div class="mt-3 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="kmApprove('${r.id}')">Approve and publish</button><button class="btn border border-neutral-300 bg-white" onclick="kmReject('${r.id}')">Reject</button></div></div>`};
+  const row=r=>`<div class="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">${img(r.image,"h-12 w-12")}<div class="min-w-0 flex-1"><div class="truncate font-semibold">${esc(r.name)}</div><div class="text-xs text-neutral-500">${esc(r.kitchen)} · ${esc(r.category)}</div></div><div class="text-right text-sm"><div>${fmt(kmPrice(r.cost,KMP))}</div><div class="text-xs text-neutral-400">cost ${fmt(r.cost)}</div></div>${r.available?"":'<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">Sold out</span>'}</div>`;
+  return `<div class="space-y-5"><div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food markup</h2><p class="mt-1 text-sm text-neutral-600">Customers pay the kitchen's cost plus this percentage, rounded up to the next ₦50. Delivery is set separately.</p><div class="mt-3 flex max-w-sm gap-2"><input id="kmp" type="number" min="0" max="300" value="${KMP}" class="w-full rounded-xl border border-neutral-300 px-3 py-2"/><span class="self-center font-bold">%</span><button class="btn bg-g2 text-white" onclick="kmSaveMk()">Save and apply</button></div></div>
+  <section><h2 class="mb-2 font-extrabold">Waiting for approval (${pend.length})</h2><div class="grid gap-3 md:grid-cols-2">${pend.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nothing waiting. New dishes and changes from kitchens appear here.</p>'}</div></section>
+  <section><h2 class="mb-2 font-extrabold">Live kitchen dishes (${live.length})</h2><div class="grid gap-2 md:grid-cols-2">${live.map(row).join("")||'<p class="text-sm text-neutral-500">No kitchen dishes are live yet.</p>'}</div></section>
+  ${rej.length?`<section><h2 class="mb-2 font-extrabold">Rejected (${rej.length})</h2><div class="grid gap-2 md:grid-cols-2">${rej.map(row).join("")}</div></section>`:""}</div>`}
+async function kmCfg(oldName,newName,cost){
+  const {data:f}=await sb.from("fin_store").select("value").eq("key","cfg").maybeSingle();if(!f)return;
+  const v=f.value||{};v.costs={...(v.costs||{})};if(oldName&&oldName!==newName)delete v.costs[oldName];v.costs[newName]=+cost;
+  await sb.from("fin_store").update({value:v}).eq("key","cfg")}
+async function kmSaveMk(){
+  const p=+$("#kmp").value;if(!(p>=0&&p<=300))return toast("Enter a markup between 0 and 300");
+  if(!confirm("Set the food markup to "+p+"% and update every kitchen price?"))return;
+  if(!(await setting("food_markup",{pct:p})))return;KMP=p;
+  for(const r of KM){const np=kmPrice(r.cost,p);if(np===+r.price)continue;
+    await sb.from("kitchen_menu").update({price:np}).eq("id",r.id);r.price=np;
+    if(r.item_id){const {data:it}=await sb.from("items").select("data").eq("id",r.item_id).maybeSingle();if(it)await sb.from("items").update({data:{...it.data,p:np}}).eq("id",r.item_id)}}
+  toast("Markup saved and prices updated");await load();draw()}
+async function kmApprove(id){
+  const r=KM.find(x=>x.id===id);if(!r)return;const pr=r.pending,price=kmPrice(r.cost,KMP);
+  const nm=pr?pr.n:r.name,cat=pr?pr.cat:r.category,d=(pr?pr.d:r.description)||"",img=(pr?pr.img:r.image)||"";let itemId=r.item_id;
+  if(!itemId){
+    const {data:mx}=await sb.from("items").select("sort").order("sort",{ascending:false}).limit(1);
+    itemId="k"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+    const data={id:itemId,cat,n:nm,p:price,d,img,imgs:img?[img]:[],i:"sandwich",o:[],kitchen:r.kitchen,out:!r.available};
+    const {error}=await sb.from("items").insert({id:itemId,kind:"eat",data,sort:((mx&&mx[0]&&+mx[0].sort)||0)+1});
+    if(error)return toast("Could not publish: "+error.message);
+  }else{
+    const {data:it}=await sb.from("items").select("data").eq("id",itemId).maybeSingle();
+    const {error}=await sb.from("items").update({data:{...(it?it.data:{}),cat,n:nm,p:price,d,img,imgs:img?[img]:[],kitchen:r.kitchen,out:!r.available}}).eq("id",itemId);
+    if(error)return toast("Could not publish: "+error.message);
+  }
+  await kmCfg(r.name,nm,r.cost);
+  const {error}=await sb.from("kitchen_menu").update({status:"approved",item_id:itemId,name:nm,category:cat,description:d,image:img||null,pending:null,note:null,price,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error)return toast(error.message);
+  toast("Published");await load();await kmLoad()}
+async function kmReject(id){
+  const r=KM.find(x=>x.id===id);if(!r)return;const note=prompt("Reason for the kitchen (they will see this):","");if(note===null)return;
+  const upd=r.item_id?{pending:null,note:note||"Change not approved"}:{status:"rejected",note:note||"Not approved"};
+  const {error}=await sb.from("kitchen_menu").update({...upd,updated_at:new Date().toISOString()}).eq("id",id);
+  if(error)return toast(error.message);toast("Rejected");kmLoad()}
 async function reqCount(){const n=(await reqFetch()).length;const t=TABS.find(x=>x[0]==="supps");if(t){const l="Supplements"+(n?" ("+n+")":"");if(t[1]!==l){t[1]=l;draw()}}}
 async function reqLoad(){const b=$("#reqblock");if(!b)return;REQS=await reqFetch();
   b.innerHTML=REQS.length?`<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3"><h3 class="font-bold">Product requests (${REQS.length})</h3><p class="text-xs text-neutral-600">Pharmacies asked you to add these to the catalog.</p>`+REQS.map(r=>`<div class="mt-2 rounded-xl bg-white p-3 text-sm"><div class="flex gap-3">${r.image_url?`<img src="${esc(r.image_url)}" alt="" class="h-20 w-20 flex-none rounded-lg object-cover"/>`:""}<div><b>${esc(r.name)}</b>${r.pack?`<div class="text-xs">Pack: ${esc(r.pack)}</div>`:""}<div class="text-xs text-neutral-500">From ${esc(r.supplier)} · ${new Date(r.created_at).toLocaleDateString()}${r.cost!=null?" · cost "+fmt(r.cost):""}${r.qty!=null?" · qty "+r.qty:""}${r.note?" · "+esc(r.note):""}</div></div></div><div class="mt-2 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="reqAdd('${r.id}')">Review and add</button><button class="btn flex-1 border border-neutral-300 bg-white" onclick="reqDismiss('${r.id}')">Dismiss</button></div></div>`).join("")+'</div>':""}
@@ -254,7 +326,7 @@ function sheet(){
       <label>Name</label><input name="n" required value="${esc(E.n)}"/>
       ${eats?"":`<label>Brand (optional)</label><input name="b" value="${esc(E.b||"")}"/><label>Pack size or tablet count</label><input name="pk" value="${esc(E.pack||"")}" placeholder="e.g. 60 tablets, 2lb (907g), 500ml"/>`}
       <label>${eats?"Category":"Health goal / category"}</label><select name="cat" onchange="pcalc()">${cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("")}</select>
-      <div id="pcalc">${pcBlock()}</div>${EK==="supps"?'<div id="psblock"></div>'+phBlock():""}
+      ${eats?kitchenSel():""}<div id="pcalc">${pcBlock()}</div>${EK==="supps"?'<div id="psblock"></div>'+phBlock():""}
       <label>Price shown on the site (₦)</label><input name="p" type="number" min="0" step="50" inputmode="numeric" value="${E.p}"/>
       <label>Description</label><textarea name="d" rows="3">${esc(E.d)}</textarea>
       ${eats?"":`<label>Dosage</label><input name="dose" value="${esc(E.dose||"")}" placeholder="1 tablet daily"/>
@@ -276,13 +348,14 @@ function optsEditor(){
     <textarea class="gc mt-2" rows="3" placeholder="One per line: Name | extra price">${esc((g.c||[]).map(c=>c[0]+" | "+c[1]).join("\n"))}</textarea></div>`).join("")}
   <button type="button" class="btn border border-neutral-300" onclick="addGroup()">+ Add choice group</button>`;
 }
+function kitchenSel(){return `<label>Kitchen that prepares it</label><select name="kt"><option value="">Not set</option>${(D.kitchens||[]).map(k=>`<option ${E.kitchen===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select><p class="text-xs text-neutral-500">Customers see "Prepared by" this kitchen on the dish.</p>`}
 function phBlock(){
   const sel=new Set(E.ph&&E.ph.length?E.ph:(REQPEND&&REQPEND.supplier?[REQPEND.supplier]:[])),L=D.suppliers||[];
   return `<div class="blk"><h3>Pharmacies that can list this product</h3><p class="pt-1 text-xs text-neutral-500">Tick the pharmacies that carry it. Leave all unticked and every pharmacy sees it in My stock. Changes show on the pharmacy page within a minute.</p><div class="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-xl bg-white p-2">${L.length?L.map(v=>`<label class="flex items-center gap-2 text-sm"><input type="checkbox" name="ph" value="${esc(v.name)}" style="width:auto" ${sel.has(v.name)?"checked":""}/> ${esc(v.name)}</label>`).join(""):'<p class="text-xs text-neutral-500">Add pharmacies under Delivery &amp; Partners first.</p>'}</div></div>`}
 function collect(){
   const f=$("#f");if(!f)return;const eats=EK==="eats",v=n=>f.elements[n]?.value;
   E.n=v("n").trim();E.p=Math.max(0,Math.round(+v("p")||0));E.d=v("d").trim();
-  if(eats)E.cat=v("cat");else{E.g=v("cat");E.b=v("b").trim();if(!E.b)delete E.b;E.pack=v("pk").trim();if(!E.pack)delete E.pack;E.dose=v("dose").trim();E.ing=v("ing").split(",").map(s=>s.trim()).filter(Boolean);E.r=Math.min(5,Math.max(0,+v("r")||0));E.rv=Math.max(0,Math.round(+v("rv")||0));E.showr=!!(f.elements.showr&&f.elements.showr.checked);if(!E.showr)delete E.showr}
+  if(eats){E.cat=v("cat");const kt=v("kt");if(kt)E.kitchen=kt;else delete E.kitchen}else{E.g=v("cat");E.b=v("b").trim();if(!E.b)delete E.b;E.pack=v("pk").trim();if(!E.pack)delete E.pack;E.dose=v("dose").trim();E.ing=v("ing").split(",").map(s=>s.trim()).filter(Boolean);E.r=Math.min(5,Math.max(0,+v("r")||0));E.rv=Math.max(0,Math.round(+v("rv")||0));E.showr=!!(f.elements.showr&&f.elements.showr.checked);if(!E.showr)delete E.showr}
   if(!eats&&f.querySelector('input[name="ph"]')){E.ph=[...f.querySelectorAll('input[name="ph"]:checked')].map(i=>i.value);if(!E.ph.length)delete E.ph}
   E.imgs=(E.imgs||[]).filter(Boolean);E.img=E.imgs[0]||"";
   const st=v("st");delete E.hide;delete E.out;delete E.soon;if(st==="hide")E.hide=1;if(st==="out")E.out=1;if(st==="soon")E.soon=1;
@@ -590,6 +663,7 @@ async function importFile(inp){try{await seed(JSON.parse(await inp.files[0].text
 /* ---------- orders ---------- */
 let ORD=null,OF="active",TF="all";
 const isSupp=o=>{const N=new Set((D.supps||[]).map(x=>x.n)),L=o.items||[];return L.length>0&&L.every(i=>N.has(i.n))};
+const itemKitchen=o=>{if(isSupp(o))return "";const by=new Map((D.eats||[]).map(x=>[x.n,x.kitchen]));for(const i of o.items||[]){if(by.get(i.n))return by.get(i.n)}return ""};
 const srcOf=o=>isSupp(o)?D.suppliers:D.kitchens;
 const ST=[["new","New"],["preparing","Preparing"],["out","Out for delivery"],["delivered","Delivered"],["cancelled","Cancelled"]];
 const wn=p=>{p=String(p||"").replace(/\D/g,"");return p.startsWith("0")?"234"+p.slice(1):p};
@@ -618,7 +692,7 @@ function ordRows(){
   ${o.note?`<p class="mt-1 text-xs text-neutral-500">Note: ${esc(o.note)}</p>`:""}
   <p class="mt-1 text-xs text-neutral-500">Subtotal ${fmt(o.subtotal)} · Delivery ${fmt(o.delivery_fee)} <button class="underline" onclick="feeSet('${o.id}')">change</button>${o.free_sachet?" · free sachet":""}${o.discount>0?" · coupon "+esc(o.coupon||"")+" −"+fmt(o.discount):""}${o.user_id?" · signed-in customer":""}</p>
   <div class="mt-3 flex flex-wrap gap-1.5">${ST.map(([k,l])=>`<button class="btn ${o.status===k?"bg-g2 text-white":"border border-neutral-300"}" onclick="ordSet('${o.id}',{status:'${k}'})">${l}</button>`).join("")}</div>
-  <div class="mt-2 grid grid-cols-2 gap-2"><div><label class="!mt-1">${isSupp(o)?"Supplier":"Kitchen"}</label><select onchange="ordSet('${o.id}',{kitchen:this.value})">${ordOpts(srcOf(o),o.kitchen)}</select></div><div><label class="!mt-1">Delivery (logistics)</label><p class="mt-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm">${o.logistics_ref?esc(o.logistics_ref)+" · "+(o.rider?esc(o.rider)+(o.rider_phone?" · "+esc(o.rider_phone):""):"awaiting rider"):"Not sent yet"}</p></div></div>
+  <div class="mt-2 grid grid-cols-2 gap-2"><div><label class="!mt-1">${isSupp(o)?"Supplier":"Kitchen"}</label><select onchange="ordSet('${o.id}',{kitchen:this.value})">${ordOpts(srcOf(o),o.kitchen||itemKitchen(o))}</select></div><div><label class="!mt-1">Delivery (logistics)</label><p class="mt-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm">${o.logistics_ref?esc(o.logistics_ref)+" · "+(o.rider?esc(o.rider)+(o.rider_phone?" · "+esc(o.rider_phone):""):"awaiting rider"):"Not sent yet"}</p></div></div>
   <div class="mt-3 flex flex-wrap gap-2"><button class="btn bg-neutral-800 text-white" onclick="sendK('${o.id}')">Send to ${isSupp(o)?"supplier":"kitchen"}</button><button class="btn border border-neutral-300" onclick="retryPay('${o.id}')">Retry payouts</button><button class="btn ${paid?"bg-green-100 text-g1":"border border-neutral-300"}" onclick="ordSet('${o.id}',{payment_status:'${paid?"unpaid":"paid"}'})">${paid?"Paid ✓":"Mark paid"}</button></div></div>`}).join("");
 }
 async function ordSet(id,patch){
