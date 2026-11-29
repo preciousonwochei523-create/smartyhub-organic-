@@ -461,7 +461,7 @@ async function done(d){
   S.cart=[];save();badge();
   const payOk=PAYSHOW&&!!C&&allSaved&&out.every(o=>!o.pend);LASTPAY=payOk?{refs:out.map(o=>o.ref),phone:d.phone,email:(AU.user&&/@/.test(AU.user.email||"")&&!/^\+/.test(AU.user.email||""))?AU.user.email:""}:null;
   const title=multi?(allSaved?"Your 2 orders are received":"Your 2 orders are ready to send"):(allSaved?"Order "+out[0].ref+" received":"Order "+out[0].ref+" is ready to send");
-  const kl=out.map(o=>KCH[o.g.key]?o.g.label+" prepared by "+escH(KCH[o.g.key]):"").filter(Boolean);
+  const kl=out.map(o=>o.g.key==="food"&&KCH[o.g.key]?o.g.label+" prepared by "+escH(KCH[o.g.key]):"").filter(Boolean);
   const rows=multi?`<div class="mt-4 space-y-2 text-left">${out.map(o=>`<div class="flex items-center justify-between rounded-2xl bg-neutral-50 px-4 py-3 text-sm"><span class="font-bold">${o.g.label} · ${o.ref}</span><span class="font-semibold text-g2">${fmt(T(o))}</span></div>`).join("")}</div><div class="mt-3 flex gap-3 rounded-2xl bg-amber-50 p-3 text-left text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p>Your food and supplements are packed at different locations, so they will arrive separately, at different times. We will confirm each delivery time on WhatsApp.</p></div>`:"";
   modal(`<div class="py-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-g2"><i data-lucide="check" class="h-8 w-8"></i></div>
   <h2 class="mt-4 font-serif text-2xl font-bold">${title}</h2>
@@ -721,7 +721,7 @@ function ordHtml(){
   return ORDS.map((o,n)=>{const i=STEPS.findIndex(x=>x[0]===o.status),can=o.status==="cancelled";
     return `<div class="rounded-2xl border border-neutral-200 p-4"><div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${escH(o.ref)} <span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-g1">${(o.items||[]).length&&(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?"Supplements":"Food"}</span></p><p class="text-xs text-neutral-500">${new Date(o.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</p></div><p class="font-extrabold text-g2">${fmt(o.total||0)}</p></div>
     <p class="mt-3 text-sm font-semibold ${can?"text-red-600":"text-g1"}">${STX[o.status]||escH(o.status)}</p>
-    ${o.kitchen?`<p class="text-xs text-neutral-500">Prepared by ${escH(o.kitchen)}</p>`:""}
+    ${o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<p class="text-xs text-neutral-500">Prepared by ${escH(o.kitchen)}</p>`:""}
     ${o.status==="preparing"||o.status==="out"?`<div class="dcode" data-ref="${escH(o.ref)}"></div>`:""}
     ${can?"":`<div class="mt-2 flex gap-1.5">${STEPS.map((s,k)=>`<div class="flex-1 text-center"><span class="block h-2 rounded-full ${k<=i?"bg-g2":"bg-neutral-200"}"></span><span class="mt-1 block text-[10px] ${k<=i?"font-bold text-g1":"text-neutral-400"}">${s[1]}</span></div>`).join("")}</div>`}
     <ul class="mt-3 list-disc pl-5 text-sm text-neutral-600">${(o.items||[]).map(it=>`<li>${it.q} × ${escH(it.n)}${it.o?" ("+escH(it.o)+")":""}</li>`).join("")}</ul>

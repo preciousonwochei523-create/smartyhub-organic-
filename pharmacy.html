@@ -138,6 +138,7 @@ a{color:var(--g)}
     <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
     <nav class="nav" id="nav">
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="branches"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Branch accounts</button>
       <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
       <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
       <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
@@ -163,7 +164,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"My locations"};
+const TITLES={branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"My locations"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false,BRS=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -172,7 +173,7 @@ async function api(body,u){
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&body.action!=="login"&&body.action!=="activate"){logout(j.error);throw new Error("auth")}
   if(!r.ok)throw new Error(j.error||"Something went wrong");return j}
-function logout(msg){T=null;try{localStorage.removeItem(KEY)}catch(e){}clearInterval(timer);seen=null;STK=null;DIRTY={};document.body.classList.remove("in","nav");document.title="SmartyHub Pharmacy";loginView(msg)}
+function logout(msg){ISBR=false;T=null;try{localStorage.removeItem(KEY)}catch(e){}clearInterval(timer);seen=null;STK=null;DIRTY={};document.body.classList.remove("in","nav");document.title="SmartyHub Pharmacy";loginView(msg)}
 $("#out").onclick=()=>logout();
 
 /* ---------- login ---------- */
@@ -206,6 +207,7 @@ function go(v){
   if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
   VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
 function paint(){
+  if(VIEW==="branches"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#bar").classList.remove("on");branchView();return}
   document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
   $("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#sn").textContent=NAME;
   $("#bar").classList.remove("on");
@@ -233,7 +235,7 @@ function card(o,i){
   const items=`<ul>${o.items.map(x=>`<li><b>${esc(x.q)} ×</b> ${esc(x.n)}${x.o?` <span class="mu">(${esc(x.o)})</span>`:""}</li>`).join("")}</ul>`;
   const rb=o.rider?`<div class="note"><b>Rider:</b> ${esc(o.rider)}${o.rider_phone?` · <a href="tel:${esc(o.rider_phone)}">${esc(o.rider_phone)}</a>`:""}</div>`:(o.status==="preparing"?`<div class="note mu">${o.sent?"Looking for a rider…":"Sending to riders…"}</div>`:"");
   const picked=o.status==="out"||o.status==="delivered",pb=o.paid?`<div class="note"><b>Paid ✓</b> ${fmt(o.earn)} sent to your bank account.</div>`:(picked?`<div class="note mu">Your payment is on its way. It can take a few minutes.</div>`:(o.rider?`<div class="note mu">You are paid as soon as the rider confirms pickup.</div>`:""));
-  return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
+  return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}${o.branch&&String(o.branch).toLowerCase()!==String(NAME).toLowerCase()?` <span class="tag">${esc(o.branch)}</span>`:""}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
   ${items}${o.note?`<p class="mu">Note: ${esc(o.note)}</p>`:""}<p class="mu" style="margin:0">Area: ${esc(o.zone||"")}</p>${rb}${pb}
   ${a&&!done?`<button class="btn f" style="margin-top:12px" data-i="${i}" data-a="${a[0]}">${a[1]}</button>`:""}${PH&&o.status==="new"?`<button class="btn d f" style="margin-top:8px" data-i="${i}" data-a="decline">I can't supply this order</button>`:""}</article>`}
 function drawOrders(){
@@ -244,7 +246,7 @@ function drawOrders(){
   <h2 class="sh" style="margin-top:0">Active orders (${act.length})</h2>${act.length?`<div class="ogrid">${act.map(o=>card(o,LIST.indexOf(o))).join("")}</div>`:'<div class="card empty">No active orders right now. New paid orders appear here automatically.</div>'}
   <h2 class="sh">Delivered, last 7 days (${dn.length})</h2>${dn.length?`<div class="ogrid">${dn.slice(0,15).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`}
 function render(d){
-  LIST=d.orders;NAME=d.name;const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
+  LIST=d.orders;NAME=d.name;ISBR=!!d.parent;BRA=d.branch_accounts||[];applyRole();const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
   b.hidden=!n;b.textContent=n;document.title=(n?"("+n+") ":"")+"SmartyHub Pharmacy";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
   if(VIEW==="orders")drawOrders()}
 async function load(first){
@@ -270,7 +272,7 @@ async function loadReqs(){
 async function stockView(){
   if(STK){drawStock();syncStock();return}
   $("#app").innerHTML='<p class="empty">Loading your products…</p>';
-  try{const j=await api({action:"stock_list",token:T});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();if(VIEW==="stock")drawStock()}
+  try{const j=await api({action:"stock_list",token:T,as:AS||undefined});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();if(VIEW==="stock")drawStock()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
 /* ---------- live sync with the admin catalogue ---------- */
 let LASTSYNC=0;
@@ -278,7 +280,7 @@ const catSig=a=>a.map(x=>[x.n,x.b,x.cat,x.pack,x.img,(x.imgs||[]).join("|"),x.do
 async function syncStock(manual){
   if(!STK||!T)return;
   try{
-    const j=await api({action:"stock_list",token:T}),nw=j.items||[],changed=catSig(nw)!==catSig(STK),loc=new Map(STK.map(x=>[x.n,x]));
+    const j=await api({action:"stock_list",token:T,as:AS||undefined}),nw=j.items||[],changed=catSig(nw)!==catSig(STK),loc=new Map(STK.map(x=>[x.n,x]));
     if(j.branches)BRS=j.branches;
     STK=nw.map(x=>DIRTY[x.n]&&loc.has(x.n)?loc.get(x.n):x);
     Object.keys(DIRTY).forEach(n=>{if(!nw.some(x=>x.n===n))delete DIRTY[n]});
@@ -288,6 +290,7 @@ async function syncStock(manual){
     if(manual)toast(changed?"Catalogue updated":"Already up to date");else if(changed)toast("SmartyHub updated the catalogue")}
   catch(e){if(manual&&e.message!=="auth")toast(e.message)}}
 document.addEventListener("click",e=>{if(e.target.closest("#srefresh")){const b=e.target.closest("#srefresh");b.disabled=true;syncStock(true).finally(()=>{b.disabled=false})}});
+document.addEventListener("change",e=>{if(e.target.id==="sas"){if(Object.keys(DIRTY).length&&!confirm("Switch without saving your changes?")){e.target.value=AS;return}AS=e.target.value;STK=null;DIRTY={};stockView()}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&VIEW==="stock")syncStock()});
 setInterval(()=>{if(!document.hidden&&VIEW==="stock"&&Date.now()-LASTSYNC>55000)syncStock()},30000);
 function catList(){const m=new Map(),o=new Map();STK.forEach(x=>{const c=catOf(x),n=parseInt(String(x.cat||"").trim(),10);m.set(c,(m.get(c)||0)+1);if(!isNaN(n)&&!o.has(c))o.set(c,n)});return[...m].sort((a,b)=>(o.has(a[0])?o.get(a[0]):1e3)-(o.has(b[0])?o.get(b[0]):1e3)||a[0].localeCompare(b[0]))}
@@ -296,7 +299,7 @@ function drawStock(){
   const cl=catList();if(CAT!=="all"&&!cl.some(c=>c[0]===CAT))CAT="all";
   $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${catBtns(cl,"cat")}</aside><section>
   <div class="chips m"><button class="chip on" id="catopen" style="background:var(--card);color:var(--tx)"><span style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Categories</span></button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${CAT===c?"on":""}" data-cat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
-  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option></select><button class="btn o" id="srefresh" title="Check for catalogue updates from SmartyHub">Refresh</button></div>
+  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option></select>${BRA.length?`<select id="sas" aria-label="Whose stock"><option value="">My own stock</option>${BRA.map(n=>`<option ${AS===n?"selected":""}>${esc(n)}</option>`).join("")}</select>`:""}<button class="btn o" id="srefresh" title="Check for catalogue updates from SmartyHub">Refresh</button></div>
   <div class="cnt"><b id="ct"></b><span class="mu" id="cs"></span></div>
   <div class="lh"><span>Product</span><span>Your cost (₦)</span><span>Quantity</span><span>Availability</span></div><div id="rows"></div></section></div>`;
   $("#sf").value=FLT;drawRows();bar()}
@@ -335,7 +338,7 @@ document.addEventListener("change",e=>{
 $("#ssave").onclick=async()=>{
   const s=$("#ssave"),rows=Object.keys(DIRTY).map(n=>{const x=STK.find(y=>y.n===n);return Object.assign({n,in_stock:x.in_stock,qty:x.qty,cost:x.cost},BRS.length>1?{bq:x.bq||{}}:{})});
   if(!rows.length)return;s.disabled=true;s.textContent="Saving…";
-  try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,rows:rows.slice(i,i+100)});
+  try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,as:AS||undefined,rows:rows.slice(i,i+100)});
     const noCost=rows.some(r=>r.in_stock&&r.cost==null);DIRTY={};if(VIEW==="stock")drawStock();bar();toast(noCost?"Saved. Items with no cost are not offered until you add a cost.":"Saved")}
   catch(err){if(err.message!=="auth")toast(err.message)}
   s.disabled=false;s.textContent="Save changes"};
@@ -428,7 +431,7 @@ function downloadTemplate(){
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
   const lines=["Category,Product,Pack size,Your cost,In stock,Quantity"].concat(STK.slice().sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),q(x.pack||""),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"}));a.download="smartyhub-stock.csv";document.body.appendChild(a);a.click();a.remove()}
-async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
+async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T,as:AS||undefined});STK=j.items||[];BRS=j.branches||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
 async function bulkView(){
   $("#app").innerHTML='<p class="empty">Loading…</p>';if(!await ensureStock()||VIEW!=="bulk")return;
   const nd=Object.keys(DIRTY).length;
@@ -454,6 +457,73 @@ async function requestView(){
   $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
     try{const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");requestView()}
     catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
+
+/* ---------- branch accounts (main accounts only) ---------- */
+const URLB=(C.url||"")+"/functions/v1/branch-api";
+let AS="",ISBR=false,BRN=null,BZ=[],BANKL=null,BRA=[];
+function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;b.hidden=base||(ISBR&&b.dataset.v!=="orders"&&b.dataset.v!=="places")});if(ISBR&&VIEW!=="orders")go("orders")}
+const waNo=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d.length===10?"234"+d:d};
+async function branchView(){
+  $("#app").innerHTML='<p class="empty">Loading branches…</p>';
+  try{const j=await api({action:"branch_list",token:T},URLB);BRN=j.branches||[];BZ=j.zones||[];if(VIEW==="branches")drawBranches()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function brCard(x){
+  const n=esc(x.name),lg=x.login==="active"?'<span class="tag g">Login active</span>':x.login==="waiting"?'<span class="tag w">Waiting for first login</span>':'<span class="tag">No login</span>',
+    bk=x.bank?`<span class="tag g">Bank: ${esc(x.bank.bank_name||"account")} ••${esc(x.bank.last4)}</span>`:'<span class="tag w">Bank details missing</span>';
+  return`<div class="card"><b>${n}</b><div class="mu">${esc(x.address)} · ${esc(x.phone)}</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${lg}${bk}</div>
+  <div class="mu" style="margin-top:8px">Serves: ${x.zones.length?x.zones.map(esc).join(", "):"no areas yet"}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn o s" data-bre="${n}">Edit</button><button class="btn o s" data-brb="${n}">Bank details</button><button class="btn o s" data-brc="${n}">New activation code</button><button class="btn d s" data-brx="${n}">Remove</button></div></div>`}
+function drawBranches(){
+  $("#app").innerHTML=`<div class="tools" style="max-width:820px"><div class="card"><b>Branch accounts</b><p class="mu">Each branch has its own login, bank account and delivery areas. Orders for a branch's areas go to that branch, and it sees and accepts only its own orders. You see all of them${PH?" and manage each branch's stock under My stock":" and keep one shared menu under My menu"}.</p><button class="btn" id="br_add" style="margin-top:10px">Add a branch</button></div>${BRN.map(brCard).join("")||'<div class="card empty">No branches yet. Add your first branch.</div>'}</div>`}
+function brEdit(name){
+  const x=name?BRN.find(b=>b.name===name):null;
+  openSheet(`<h3>${x?"Edit branch":"Add a branch"}</h3><p class="mu" style="margin:0">Riders collect orders at the branch address.</p>
+  ${x?`<p style="margin:10px 0 0"><b>${esc(x.name)}</b></p>`:`<label class="l">Branch name (e.g. Ikeja)</label><input id="br_l" maxlength="40"/>`}
+  <label class="l">Branch WhatsApp number</label><input id="br_p" type="tel" inputmode="numeric" value="${x?esc(x.phone):""}" placeholder="08012345678"/>
+  <label class="l">Branch address</label><input id="br_a" maxlength="200" value="${x?esc(x.address):""}"/>
+  <label class="l">Delivery areas this branch serves</label>
+  <div style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:8px">${BZ.length?BZ.map(z=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" name="br_z" value="${esc(z)}" style="width:auto" ${x&&x.zones.includes(z)?"checked":""}/> ${esc(z)}</label>`).join(""):'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div>
+  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="br_save" data-n="${x?esc(x.name):""}">${x?"Save changes":"Create branch"}</button></div>`)}
+function brCode(name,phone,code){
+  const url=location.origin+(PH?"/pharmacy":"/vendor"),msg=`Hello! Your ${name} login on SmartyHub is ready. Open ${url}, tap "First time here", then use your phone number and this activation code: ${code}. You will choose your own password. Keep the page open to receive orders.`;
+  openSheet(`<h3>Activation code</h3><p class="mu" style="margin:0">Give this to ${esc(name)}. It is shown only now. They use it once to create their password.</p>
+  <div class="card" style="text-align:center;font-size:28px;font-weight:800;letter-spacing:4px;margin:14px 0">${esc(code)}</div>
+  <a class="btn f" href="https://wa.me/${waNo(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+  <button class="btn o f" style="margin-top:8px" id="br_copy" data-t="${esc(msg)}">Copy message</button><button class="btn o f" style="margin-top:8px" data-close>Done</button>`)}
+async function brBank(name){
+  const x=BRN.find(b=>b.name===name);
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">${esc(name)}. Payouts for this branch's orders go to this account.</p>${x&&x.bank?`<p class="mu">Current: ${esc(x.bank.bank_name)} ••${esc(x.bank.last4)} (${esc(x.bank.account_name)})</p>`:""}<p class="mu" id="bk_w">Loading banks…</p>`);
+  try{if(!BANKL){const j=await api({action:"banks",token:T},URLB);BANKL=j.banks||[]}}catch(e){if(e.message!=="auth")toast(e.message);return}
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">${esc(name)}. Payouts for this branch's orders go to this account.</p>${x&&x.bank?`<p class="mu">Current: ${esc(x.bank.bank_name)} ••${esc(x.bank.last4)} (${esc(x.bank.account_name)})</p>`:""}
+  <label class="l">Bank</label><select id="bk_b" class="sel"><option value="">Choose bank</option>${BANKL.map(b=>`<option value="${esc(b.code)}">${esc(b.name)}</option>`).join("")}</select>
+  <label class="l">Account number</label><input id="bk_n" inputmode="numeric" maxlength="10" placeholder="10 digits"/>
+  <p class="mu" id="bk_r" style="margin:8px 0 0;min-height:20px"></p>
+  <div class="two" style="margin-top:12px"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`)}
+document.addEventListener("click",async e=>{
+  const g=s=>e.target.closest(s);
+  if(g("#br_add")&&BRN)return brEdit(null);
+  let t;
+  if(t=g("[data-bre]"))return brEdit(t.dataset.bre);
+  if(t=g("[data-brb]"))return brBank(t.dataset.brb);
+  if(t=g("[data-brc]")){const n=t.dataset.brc;if(!confirm("Make a new activation code for "+n+"? Their current password stops working until they use it."))return;
+    try{const j=await api({action:"branch_code",token:T,name:n},URLB),x=BRN.find(b=>b.name===n);brCode(n,x&&x.phone,j.code);branchView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  if(t=g("[data-brx]")){const n=t.dataset.brx;if(!confirm("Remove "+n+"? Its login and bank details are deleted."))return;
+    try{await api({action:"branch_remove",token:T,name:n},URLB);toast("Branch removed");branchView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  if(g("#br_copy")){try{await navigator.clipboard.writeText(g("#br_copy").dataset.t);toast("Copied")}catch(x){toast("Copy not available. Use WhatsApp.")}return}
+  if(t=g("#br_save")){
+    const zones=[...document.querySelectorAll('input[name="br_z"]:checked')].map(i=>i.value),n=t.dataset.n;
+    const ph=$("#br_p").value;t.disabled=true;t.textContent="Saving…";
+    try{const j=await api({action:"branch_save",token:T,name:n||undefined,label:n?undefined:($("#br_l").value||""),phone:$("#br_p").value,address:$("#br_a").value,zones},URLB);
+      closeSheet();await branchView();if(j.code)brCode(j.name,ph,j.code);else toast("Saved")}
+    catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent=n?"Save changes":"Create branch"}return}
+  if(g("#bk_v")){const r=$("#bk_r");r.textContent="Checking…";
+    try{const j=await api({action:"bank_resolve",token:T,name:$("#bk_s").dataset.n,bank_code:$("#bk_b").value,account_number:$("#bk_n").value},URLB);r.textContent="Account name: "+j.account_name;$("#bk_s").disabled=false}
+    catch(err){r.textContent=err.message;$("#bk_s").disabled=true}return}
+  if(t=g("#bk_s")){t.disabled=true;t.textContent="Saving…";const sel=$("#bk_b");
+    try{await api({action:"bank_save",token:T,name:t.dataset.n,bank_code:sel.value,bank_name:sel.options[sel.selectedIndex].text,account_number:$("#bk_n").value},URLB);toast("Bank details saved");closeSheet();branchView()}
+    catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent="Save"}return}
+});
+document.addEventListener("input",e=>{if(e.target.id==="bk_n"||e.target.id==="bk_b"){const s=$("#bk_s");if(s)s.disabled=true;const r=$("#bk_r");if(r)r.textContent=""}});
 
 if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else T?start():loginView();
 </script>

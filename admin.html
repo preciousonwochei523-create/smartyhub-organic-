@@ -174,12 +174,12 @@ async function reqFetch(){const {data,error}=await sb.from("product_requests").s
   const have=new Set((D.supps||[]).map(x=>String(x.n).toLowerCase()));return (data||[]).filter(r=>!have.has(String(r.name).toLowerCase()))}
 
 /* ---------- kitchen menus: markup + approvals ---------- */
-let KM=[],KMP=15,KMLOAD=false,KMERR="";
+let KM=[],KMP=20,KMLOAD=false,KMERR="";
 const kmPrice=(c,p)=>Math.ceil((+c)*(1+(+p)/100)/50)*50;
 async function kmLoad(){
   const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
   KMERR=x.error?x.error.message:"";KM=x.data||[];
-  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
+  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:20;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
 async function kmCount(){try{
   const {count,error}=await sb.from("kitchen_menu").select("id",{count:"exact",head:true}).or("status.eq.pending,pending.not.is.null");if(error)return;
   const n=count||0,t=TABS.find(z=>z[0]==="kmenu"),l="Kitchen Menus"+(n?" ("+n+")":"");
@@ -263,7 +263,7 @@ async function psInit(){
   if(!E||!E.n){b.innerHTML="";return}
   const [st,lk,cf]=await Promise.all([sb.from("supplier_stock").select("*").eq("item",E.n).order("cost",{ascending:true}),sb.from("supp_price_lock").select("item").eq("item",E.n),sb.from("supp_settings").select("*").limit(1)]);
   if(st.error){b.innerHTML="";return}
-  const data=st.data||[],locked=(lk.data||[]).length>0,mk=cf.data&&cf.data[0]?+cf.data[0].markup_pct:15,p=+E.p||0;
+  const data=st.data||[],locked=(lk.data||[]).length>0,mk=cf.data&&cf.data[0]?+cf.data[0].markup_pct:20,p=+E.p||0;
   b.innerHTML=`<div class="blk"><h3>Pharmacy stock and cost</h3><p class="pt-1 text-xs text-neutral-500">${locked?"You set this price yourself.":"The price is automatic: the highest cost among pharmacies with stock plus "+mk+"%. Orders go to the cheapest pharmacy, so you keep the difference. It updates whenever a pharmacy changes its cost or stock."} Customers pay ${fmt(p)}.</p><label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="pslock" style="width:auto" ${locked?"checked":""}/> Set this price myself (turn off the automatic price)</label>`
   +(data.length?data.map(r=>{const has=r.in_stock&&(r.qty==null||r.qty>0)&&r.cost!=null;return `<div class="mt-2 flex items-start justify-between gap-2 text-sm"><span>${esc(r.supplier)}${has?"":' <span class="text-neutral-400">(not offered)</span>'}</span><span class="text-right">${r.cost==null?"no cost set":fmt(r.cost)+" · margin "+fmt(p-r.cost)}${r.qty!=null?" · qty "+r.qty:""}</span></div>`}).join(""):'<p class="mt-2 text-xs text-neutral-500">No pharmacy has set stock for this item yet. Until one does, the price you set above is used.</p>')+'</div>';
   const c=$("#pslock");
@@ -757,7 +757,7 @@ async function pSave(){
   if(D[PK].some((x,i)=>i!==PI&&x.name.toLowerCase()===name.toLowerCase()))return toast("That name already exists");
   if(PK==="zones"){const v=f.fee.value.trim();rec={name,fee:v===""?null:Math.max(0,Math.round(+v)||0)}}
   else{const phone=f.phone.value.trim();if(wn(phone).length<11)return toast("Enter a valid WhatsApp number, e.g. 08012345678");
-    rec=(PK==="kitchens"||PK==="suppliers")?{name,phone,address:f.address.value.trim()}:{name,phone,zone:f.zone.value.trim()}}
+    rec=(PK==="kitchens"||PK==="suppliers")?{...(PI>=0?D[PK][PI]:{}),name,phone,address:f.address.value.trim()}:{name,phone,zone:f.zone.value.trim()}}
   PI>=0?arr[PI]=rec:arr.push(rec);
   const btn=f.querySelector("button.flex-1");btn.disabled=true;btn.textContent="Saving…";
   if(await setting(PK,arr)){D[PK]=arr;if(oldName&&oldName!==name){await bankRename(PK,oldName,name);await kiRename(oldName,name);await plRename(PK,oldName,name)}closeSheet();draw();toast("Saved")}else{btn.disabled=false;btn.textContent="Save"}
