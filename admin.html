@@ -174,12 +174,12 @@ async function reqFetch(){const {data,error}=await sb.from("product_requests").s
   const have=new Set((D.supps||[]).map(x=>String(x.n).toLowerCase()));return (data||[]).filter(r=>!have.has(String(r.name).toLowerCase()))}
 
 /* ---------- kitchen menus: markup + approvals ---------- */
-let KM=[],KMP=20,KMLOAD=false,KMERR="";
+let KM=[],KMP=15,KMLOAD=false,KMERR="";
 const kmPrice=(c,p)=>Math.ceil((+c)*(1+(+p)/100)/50)*50;
 async function kmLoad(){
   const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
   KMERR=x.error?x.error.message:"";KM=x.data||[];
-  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:20;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
+  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
 async function kmCount(){try{
   const {count,error}=await sb.from("kitchen_menu").select("id",{count:"exact",head:true}).or("status.eq.pending,pending.not.is.null");if(error)return;
   const n=count||0,t=TABS.find(z=>z[0]==="kmenu"),l="Kitchen Menus"+(n?" ("+n+")":"");
@@ -263,7 +263,7 @@ async function psInit(){
   if(!E||!E.n){b.innerHTML="";return}
   const [st,lk,cf]=await Promise.all([sb.from("supplier_stock").select("*").eq("item",E.n).order("cost",{ascending:true}),sb.from("supp_price_lock").select("item").eq("item",E.n),sb.from("supp_settings").select("*").limit(1)]);
   if(st.error){b.innerHTML="";return}
-  const data=st.data||[],locked=(lk.data||[]).length>0,mk=cf.data&&cf.data[0]?+cf.data[0].markup_pct:20,p=+E.p||0;
+  const data=st.data||[],locked=(lk.data||[]).length>0,mk=cf.data&&cf.data[0]?+cf.data[0].markup_pct:15,p=+E.p||0;
   b.innerHTML=`<div class="blk"><h3>Pharmacy stock and cost</h3><p class="pt-1 text-xs text-neutral-500">${locked?"You set this price yourself.":"The price is automatic: the highest cost among pharmacies with stock plus "+mk+"%. Orders go to the cheapest pharmacy, so you keep the difference. It updates whenever a pharmacy changes its cost or stock."} Customers pay ${fmt(p)}.</p><label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="pslock" style="width:auto" ${locked?"checked":""}/> Set this price myself (turn off the automatic price)</label>`
   +(data.length?data.map(r=>{const has=r.in_stock&&(r.qty==null||r.qty>0)&&r.cost!=null;return `<div class="mt-2 flex items-start justify-between gap-2 text-sm"><span>${esc(r.supplier)}${has?"":' <span class="text-neutral-400">(not offered)</span>'}</span><span class="text-right">${r.cost==null?"no cost set":fmt(r.cost)+" · margin "+fmt(p-r.cost)}${r.qty!=null?" · qty "+r.qty:""}</span></div>`}).join(""):'<p class="mt-2 text-xs text-neutral-500">No pharmacy has set stock for this item yet. Until one does, the price you set above is used.</p>')+'</div>';
   const c=$("#pslock");
@@ -928,16 +928,17 @@ function finSettings(){
   
   <div class="blk"><h3>Gateway fee</h3>${n("gwPct","Percentage (%)",c.gwPct)}${n("gwFlat","Flat fee (₦)",c.gwFlat)}${n("gwMin","Flat fee applies from order total (₦)",c.gwMin)}${n("gwCap","Maximum fee per transaction (₦)",c.gwCap)}<p class="mt-1 text-xs text-neutral-500">Defaults match Paystack Nigeria local payments: 1.5% + ₦100, with the ₦100 waived under ₦2,500 and a ₦2,000 cap. Check your own gateway rate.</p></div>
   <div class="blk"><h3>Packaging per order</h3>${n("packFood","Food order packaging (₦)",c.packFood)}${n("packSupp","Supplement order packaging (₦)",c.packSupp)}${n("sachet","Free vitamin sachet cost (₦, shawarma and breakfast only)",c.sachet)}</div>
-  <div class="blk"><h3>Delivery: rider pay and operations fee</h3><p class="text-xs text-neutral-500">Every delivery costs ${fmt((Object.values(c.rider).map(Number).find(v=>v>0)||1000)+(+c.opsFee||0))}: the rider is paid the zone amount below, and SmartyHub Logistics keeps the operations fee. Customers still get free delivery.</p>${n("opsFee","Operations fee kept by SmartyHub Logistics (₦ per delivery)",c.opsFee)}<button type="button" class="btn mt-3 w-full border border-neutral-300 bg-white" onclick="startRiderFee()">Start: ₦1,000 rider pay in every zone + ₦300 operations fee</button></div>
+  <div class="blk"><h3>Delivery: rider pay and operations fee</h3><p class="text-xs text-neutral-500">Every delivery costs ${fmt((Object.values(c.rider).map(Number).find(v=>v>0)||1000)+(+c.opsFee||0))}: the rider is paid the zone amount below, and SmartyHub Logistics keeps the operations fee. Customers pay the zone fee at checkout (₦1,000 delivery + ₦300 service fee).</p>${n("opsFee","Operations fee kept by SmartyHub Logistics (₦ per delivery)",c.opsFee)}<button type="button" class="btn mt-3 w-full border border-neutral-300 bg-white" onclick="startRiderFee()">Start: ₦1,000 rider pay in every zone + ₦300 operations fee</button></div>
   <div class="blk"><h3>Per zone: kitchen, supplier and rider pay</h3>${(D.zones||[]).map(z=>`<label>${esc(z.name)}: pay per delivery (₦)</label><input name="rz" data-z="${esc(z.name)}" type="number" min="0" step="50" inputmode="numeric" value="${c.rider[z.name]??""}"/><label>${esc(z.name)}: food kitchen</label><select name="zk" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.kitchens||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).food===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select><label>${esc(z.name)}: supplement supplier</label><select name="zs" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.suppliers||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).supp===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select>`).join("")||'<p class="text-xs text-neutral-500">Add delivery zones first under Delivery &amp; Partners.</p>'}</div>
   <div class="blk"><h3>Pricing target</h3>${n("target","Target profit margin (%)",c.target)}</div>
   <button class="btn mt-4 w-full bg-g2 py-3 text-white">Save settings</button></form>`;
 }
 async function startRiderFee(){
   const zs=(D.zones||[]).map(z=>z.name);if(!zs.length)return toast("Add your delivery zones first (Delivery & Partners)");
-  if(!confirm("Set the rider pay to ₦1,000 in all "+zs.length+" zones and the operations fee to ₦300 per delivery?\n\nSmartyHub Logistics will then be paid ₦1,300 per delivery: ₦1,000 to the rider, ₦300 operations."))return;
+  if(!confirm("Set the rider pay to ₦1,000 and the operations fee to ₦300 in all "+zs.length+" zones, and make customers pay ₦1,300 per delivery?\n\nSmartyHub Logistics will then be paid ₦1,300 per delivery: ₦1,000 to the rider, ₦300 operations."))return;
   const c=fcfg();c.rider={...c.rider};zs.forEach(z=>c.rider[z]=1000);c.opsFee=300;
-  if(!await finSaveCfg(c))return;await setting("delivery_split",{rider:1000,ops:300});draw();toast("Rider fee started: ₦1,000 rider + ₦300 operations per delivery")}
+  const zones=D.zones.map(z=>z.fee===null||z.fee===undefined?z:{...z,fee:1300});
+  if(!await finSaveCfg(c))return;if(!(await setting("zones",zones)))return;D.zones=zones;await setting("delivery_split",{rider:1000,ops:300});draw();toast("Started: customers pay ₦1,300 per delivery (₦1,000 delivery + ₦300 service fee)")}
 async function finSetSave(f){
   const c=fcfg(),g=k=>{const v=f[k].value.trim();return v===""||isNaN(+v)?FD[k]:Math.max(0,+v)};
   ["gwPct","gwFlat","gwMin","gwCap","packFood","packSupp","sachet","opsFee","target"].forEach(k=>c[k]=g(k));
