@@ -137,7 +137,7 @@ function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
   return `<div class="flex gap-2"><input placeholder="Search items" value="${esc(q)}" oninput="q=this.value;$('#lst').innerHTML=rows('${k}')"/><button class="btn shrink-0 bg-g2 text-white" onclick="edit('${k}')">+ Add</button></div>
-  ${k==="supps"?'<div id="reqblock" class="mt-3"></div>':""}
+  ${k==="supps"?'<div id="reqblock" class="mt-3"></div>':""}${k==="supps"?'<div id="topblock" class="mt-3">'+topBlock()+'</div>':""}
   <div class="mt-2 flex flex-wrap gap-2"><label class="btn m-0 cursor-pointer border border-neutral-300 bg-white" style="margin:0">Import CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvImport('${k}',this)"/></label><button class="btn border border-neutral-300 bg-white" onclick="csvTemplate('${k}')">CSV template</button><button class="btn border border-neutral-300 bg-white" onclick="csvExport('${k}')">Export CSV</button>${k==="supps"?`<label class="btn m-0 cursor-pointer border border-red-300 bg-white text-red-700" style="margin:0">Replace with my CSV<input type="file" accept=".csv,text/csv,text/plain" class="hidden" onchange="csvReplace(this)"/></label><button class="btn bg-g2 text-white" onclick="csvReplaceSite()">Load full SmartyHub catalog (250)</button>`:""}</div>
   ${chipsHtml(k)}
   <p class="mt-3 text-xs text-neutral-500">${D[k].length} items. Tap an item to edit price, details, photos or stock.</p>
@@ -164,11 +164,66 @@ function rows(k){
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
   return L.map(x=>{const [s,c]=status(x);return `<button onclick="edit('${k}','${x.id}')" class="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm">
     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-green-50 text-xs text-g2">${x.img?`<img src="${esc(x.img)}" class="h-full w-full object-cover" onerror="this.remove()"/>`:"No photo"}</div>
-    <div class="min-w-0 flex-1"><p class="truncate font-bold">${esc(x.n)}</p><p class="truncate text-xs text-neutral-500">${esc(x.cat||x.g||"")}${x.b?" · "+esc(x.b):""}${x.pack?" · "+esc(x.pack):""}</p><p class="mt-0.5 font-bold text-g2">${x.soon||(x.g!==undefined&&!(+x.p>0))?"—":fmt(x.p)}</p></div>
+    <div class="min-w-0 flex-1"><p class="truncate font-bold">${esc(x.n)}${x.top?' <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[10px] font-bold text-amber-800">Top seller</span>':""}</p><p class="truncate text-xs text-neutral-500">${esc(x.cat||x.g||"")}${x.b?" · "+esc(x.b):""}${x.pack?" · "+esc(x.pack):""}</p><p class="mt-0.5 font-bold text-g2">${x.soon||(x.g!==undefined&&!(+x.p>0))?"—":fmt(x.p)}</p></div>
     <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${c}">${s}</span></button>`}).join("");
 }
 
+/* ---------- TOP SELLERS (manual) ----------
+   Stored on each supplement as top:1 and topr:<rank> inside its existing data record.
+   No new tables, settings or columns; every other field on the product is left untouched. */
+let TOPW=null,TOPSAVING=false;
+const TOPMAX=10;
+const topSaved=()=>(D.supps||[]).filter(x=>x.top).sort((a,b)=>(+a.topr||999)-(+b.topr||999)||String(a.n).localeCompare(String(b.n))).map(x=>x.id);
+function topInit(){if(!TOPW)TOPW=topSaved();const ok=new Set((D.supps||[]).map(x=>x.id));TOPW=TOPW.filter(id=>ok.has(id))}
+const topDirty=()=>{const a=topSaved();return a.length!==TOPW.length||a.some((id,i)=>id!==TOPW[i])};
+function topBlock(){
+  topInit();
+  const by=new Map((D.supps||[]).map(x=>[x.id,x])),dirty=topDirty();
+  const elig=(D.supps||[]).filter(x=>!x.hide&&!TOPW.includes(x.id));
+  const rowsH=TOPW.length?TOPW.map((id,i)=>{const x=by.get(id),[s,c]=status(x);return `<div class="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white p-2">
+    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs font-extrabold text-white">${i+1}</span>
+    <div class="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-green-50 text-[10px] text-g2">${x.img?`<img src="${esc(x.img)}" class="h-full w-full object-cover" onerror="this.remove()"/>`:"No photo"}</div>
+    <div class="min-w-0 flex-1"><p class="truncate text-sm font-bold">${esc(x.n)}</p><p class="truncate text-xs text-neutral-500">${x.g!==undefined&&!(+x.p>0)?"No price yet":fmt(x.p)} · <span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold ${c}">${s}</span></p></div>
+    <div class="flex shrink-0 gap-1">
+      <button type="button" class="btn border border-neutral-300 bg-white !px-2.5 ${i===0?"opacity-40":""}" ${i===0?"disabled":""} onclick="topMv(${i},-1)" aria-label="Move up">&uarr;</button>
+      <button type="button" class="btn border border-neutral-300 bg-white !px-2.5 ${i===TOPW.length-1?"opacity-40":""}" ${i===TOPW.length-1?"disabled":""} onclick="topMv(${i},1)" aria-label="Move down">&darr;</button>
+      <button type="button" class="btn border border-red-200 bg-white !px-2.5 text-red-700" onclick="topRm(${i})" aria-label="Remove from top sellers">&times;</button></div></div>`}).join(""):
+    '<p class="rounded-xl bg-white p-3 text-sm text-neutral-500">No top sellers chosen yet. The site is picking them automatically (best rated, most reviewed). Add products below to choose them yourself.</p>';
+  return `<div class="rounded-2xl border border-green-200 bg-green-50/70 p-3">
+    <div class="flex items-start justify-between gap-2"><div><h3 class="font-bold">Top sellers (${TOPW.length}/${TOPMAX})</h3>
+      <p class="text-xs text-neutral-600">These slide across the top of the Supplements page, in this order. Hidden and sold-out products are skipped on the site. Remove them all to go back to automatic picks.</p></div>
+      ${dirty?'<span class="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800">Unsaved</span>':""}</div>
+    <div class="mt-2 space-y-2">${rowsH}</div>
+    <div class="mt-3 flex gap-2"><input id="topq" list="topdl" placeholder="Search a supplement to add" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();topAdd()}"/>
+      <datalist id="topdl">${elig.map(x=>`<option value="${esc(x.n)}"></option>`).join("")}</datalist>
+      <button type="button" class="btn shrink-0 border border-green-300 bg-white font-bold text-g1" onclick="topAdd()">Add</button></div>
+    <div class="mt-3 flex gap-2"><button type="button" id="topsave" class="btn flex-1 bg-g2 text-white ${dirty?"":"opacity-50"}" ${dirty&&!TOPSAVING?"":"disabled"} onclick="topSave()">${TOPSAVING?"Saving…":"Save top sellers"}</button>
+      ${dirty?'<button type="button" class="btn border border-neutral-300 bg-white" onclick="topReset()">Undo changes</button>':""}</div></div>`}
+function topRedraw(){const b=$("#topblock");if(b)b.innerHTML=topBlock()}
+function topMv(i,d){const j=i+d;if(j<0||j>=TOPW.length)return;[TOPW[i],TOPW[j]]=[TOPW[j],TOPW[i]];topRedraw()}
+function topRm(i){TOPW.splice(i,1);topRedraw()}
+function topReset(){TOPW=null;topRedraw()}
+function topAdd(){
+  const i=$("#topq");if(!i)return;const v=i.value.trim().toLowerCase();if(!v)return;
+  if(TOPW.length>=TOPMAX)return toast("You can pick up to "+TOPMAX+" top sellers");
+  const L=(D.supps||[]).filter(x=>!x.hide&&!TOPW.includes(x.id)),nm=p=>String(p.n).toLowerCase(),part=L.filter(p=>nm(p).includes(v)),x=L.find(p=>nm(p)===v)||(part.length===1?part[0]:null);
+  if(!x)return toast("Pick a product from the list (it may already be added or hidden)");
+  TOPW.push(x.id);topRedraw();const n=$("#topq");if(n)n.focus()}
+async function topSave(){
+  if(TOPSAVING||!topDirty())return;TOPSAVING=true;topRedraw();
+  const now=new Date().toISOString(),want=new Map(TOPW.map((id,i)=>[id,i+1])),jobs=[];
+  (D.supps||[]).forEach(x=>{
+    const r=want.get(x.id);
+    if(r){if(!x.top||+x.topr!==r)jobs.push([x.id,{...x,top:1,topr:r}])}
+    else if(x.top||x.topr!==undefined){const d={...x};delete d.top;delete d.topr;jobs.push([x.id,d])}});
+  let fail=null;
+  for(const [id,d] of jobs){const {error}=await sb.from("items").update({data:d,updated_at:now}).eq("id",id);if(error){fail=error;break}const k=D.supps.findIndex(x=>x.id===id);if(k>=0)D.supps[k]=d}
+  TOPSAVING=false;
+  if(fail){toast("Save failed: "+fail.message);TOPW=null;topRedraw();return}
+  TOPW=null;topRedraw();const l=$("#lst");if(l)l.innerHTML=rows("supps");toast("Top sellers saved. Live now.")}
+
 /* ---------- item editor ---------- */
+
 let REQS=[],REQPEND=null;
 async function reqFetch(){const {data,error}=await sb.from("product_requests").select("*").eq("status","new").order("created_at",{ascending:false});if(error)return [];
   const have=new Set((D.supps||[]).map(x=>String(x.n).toLowerCase()));return (data||[]).filter(r=>!have.has(String(r.name).toLowerCase()))}

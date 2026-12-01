@@ -237,31 +237,64 @@ ${ecoSwitch()}
     <div><h2 class="mb-2 text-sm font-bold">Ingredient</h2><div class="flex flex-wrap gap-2">${INGS.map(g=>`<button data-a="ing" data-v="${g}" class="${pillCls(S.ing.has(g))} !px-3 !py-1.5 !text-xs">${g}</button>`).join("")}</div></div>
     <button data-a="reset" class="text-sm font-bold text-g2 underline">Clear filters</button>
   </aside>
-  <div class="min-w-0 flex-1"><p id="count" class="mb-3 text-sm font-semibold text-neutral-500"></p><div id="grid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"></div><div id="pager"></div></div>
+  <div class="min-w-0 flex-1"><div id="tops"></div><p id="count" class="mb-3 text-sm font-semibold text-neutral-500"></p><div id="grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4"></div><div id="pager"></div></div>
 </div>
 ${suppStory()}`}
+
+/* ---------- JUMIA-STYLE SUPPLEMENT CARDS + TOP SELLERS ---------- */
+const PLUS='<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function suppImg(x,cls){const im=imgsOf(x)[0];return im?`<img src="${im}" alt="${escH(x.n)}" loading="lazy" data-ph="${escH(x.b||x.g||"")}" onerror="imgFail(this)" class="${cls}"/>`:PH(x.b||x.g)}
+function suppCard(x){const n=imgsOf(x).length;return `
+  <article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)} details" class="rise flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:shadow-md">
+    <div class="${n?"bg-white":"tile"} relative flex aspect-square w-full items-center justify-center text-g2">${suppImg(x,"h-full w-full object-contain p-2")}
+      ${x.dose?`<span class="absolute left-1.5 top-1.5 line-clamp-2 max-w-[88%] rounded bg-g2 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-white">${x.dose}</span>`:""}
+      ${n>1?`<span class="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">${n} photos</span>`:""}</div>
+    <div class="flex flex-1 flex-col p-2.5">
+      <p class="line-clamp-1 text-[11px] font-semibold text-neutral-500">${x.b||x.g}</p>
+      <h3 class="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-neutral-800">${x.n}</h3>
+      ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-1">${stars(x.r)}<span class="text-[11px] text-neutral-400">(${x.rv})</span></div>`:""}
+      <div class="mt-auto flex items-end justify-between gap-2 pt-2">
+        <p class="min-w-0 truncate text-base font-extrabold">${fmt(x.p)}</p>
+        ${x.out?`<span class="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-bold text-neutral-500">Sold out</span>`:`<button data-a="addp" data-v="${x.id}" aria-label="Add ${escH(x.n)} to cart" class="pill flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-g2 text-white shadow-sm hover:bg-g1">${PLUS}</button>`}
+      </div>
+    </div>
+  </article>`}
+/* top sellers: admin-flagged first (top/best), then by units sold, then by rating x reviews */
+function topManual(){return SUPP.filter(x=>x.top&&!x.hide&&!x.out).sort((a,b)=>(+a.topr||999)-(+b.topr||999)).slice(0,10)}
+function topSellers(){
+  const sc=x=>(x.top||x.best||x.bs?1e9:0)+(+x.sold||+x.sales||0)*1000+(x.showr?(+x.r||0)*(+x.rv||0):0);
+  return SUPP.filter(x=>!x.hide&&!x.out).map((x,i)=>[x,i]).sort((a,b)=>sc(b[0])-sc(a[0])||a[1]-b[1]).map(e=>e[0]).slice(0,10)}
+function topCard(x,i){return `
+  <article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)} details" class="relative w-[9.25rem] shrink-0 snap-start cursor-pointer overflow-hidden rounded-xl border border-neutral-200 bg-white sm:w-44">
+    <span class="absolute left-1.5 top-1.5 z-10 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">#${i+1}</span>
+    <div class="${imgsOf(x).length?"bg-white":"tile"} flex h-28 items-center justify-center text-g2 sm:h-32">${suppImg(x,"h-full w-full object-contain p-2")}</div>
+    <div class="p-2">
+      <h3 class="line-clamp-2 min-h-[2.2rem] text-[12px] font-semibold leading-snug text-neutral-800">${x.n}</h3>
+      <div class="mt-1.5 flex items-center justify-between gap-1"><p class="min-w-0 truncate text-sm font-extrabold">${fmt(x.p)}</p><button data-a="addp" data-v="${x.id}" aria-label="Add ${escH(x.n)} to cart" class="pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-g2 text-white hover:bg-g1">${PLUS}</button></div>
+    </div>
+  </article>`}
+function drawTops(show){
+  const el=$("#tops");if(!el)return;
+  const M=show?topManual():[],L=show?(M.length?M:topSellers()):[];
+  if(L.length<(M.length?1:3)){el.innerHTML="";return}
+  el.innerHTML=`<section class="mb-5 overflow-hidden rounded-2xl border border-green-100 bg-green-50/60" aria-label="Top sellers">
+    <div class="flex items-center justify-between bg-g2 px-3.5 py-2.5 text-white"><h2 class="flex items-center gap-1.5 text-sm font-extrabold sm:text-base"><i data-lucide="flame" class="h-4 w-4"></i>Top sellers</h2>
+      <div class="flex gap-1"><button data-a="tsl" data-v="-1" aria-label="Previous" class="pill rounded-full bg-white/20 p-1 hover:bg-white/30"><i data-lucide="chevron-left" class="h-4 w-4"></i></button><button data-a="tsl" data-v="1" aria-label="Next" class="pill rounded-full bg-white/20 p-1 hover:bg-white/30"><i data-lucide="chevron-right" class="h-4 w-4"></i></button></div></div>
+    <div id="tsr" class="noscroll flex snap-x snap-mandatory gap-2.5 overflow-x-auto scroll-smooth p-3">${L.map(topCard).join("")}</div></section>`}
+function tsMove(d){const r=$("#tsr");if(!r)return;const c=r.firstElementChild;if(!c)return;const w=c.getBoundingClientRect().width+10;
+  if(d>0&&r.scrollLeft+r.clientWidth>=r.scrollWidth-6)r.scrollTo({left:0});else if(d<0&&r.scrollLeft<=4)r.scrollTo({left:r.scrollWidth});else r.scrollBy({left:d*w})}
+let TS_PAUSE=0;
+document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("#tsr"))TS_PAUSE=Date.now()+8000},true);
+document.addEventListener("wheel",e=>{if(e.target.closest&&e.target.closest("#tsr"))TS_PAUSE=Date.now()+8000},{passive:true,capture:true});
+setInterval(()=>{if(Date.now()<TS_PAUSE||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;tsMove(1)},3200);
 
 function drawSupp(){
   const q=S.q.toLowerCase();
   const L=SUPP.filter(x=>!x.hide&&(S.goal==="All"||x.g===S.goal)&&x.p<=S.max&&x.r>=S.min&&[...S.ing].every(i=>x.ing.includes(i))&&(x.n+(x.b||"")+x.ing.join()).toLowerCase().includes(q));
   $("#count").textContent=`${L.length} product${L.length===1?"":"s"}${S.goal!=="All"?" in "+S.goal:""}`;
   const V=pg(L);
-  $("#grid").innerHTML=L.length?V.map(x=>`
-  <article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${x.n} details" class="rise flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-neutral-100 bg-white shadow-[0_10px_30px_-18px_rgba(0,0,0,.25)] transition hover:shadow-[0_14px_34px_-14px_rgba(46,125,50,.35)]">
-    <div class="tile relative flex h-36 items-center justify-center text-g2">${imgsOf(x)[0]?`<img src="${imgsOf(x)[0]}" alt="${x.n}" loading="lazy" data-ph="${escH(x.b||x.g||"")}" onerror="imgFail(this)" class="h-full w-full object-contain p-2"/>`:PH(x.b||x.g)}${imgsOf(x).length>1?`<span class="absolute bottom-2 right-3 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">${imgsOf(x).length} photos</span>`:""}
-      <span class="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-g1 shadow-sm">${x.dose}</span></div>
-    <div class="flex flex-1 flex-col p-4">
-      <p class="text-xs font-semibold text-neutral-500">${x.b||x.g}</p>
-      <h3 class="font-serif text-lg font-bold leading-tight">${x.n}</h3>
-      ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-2">${stars(x.r)}<span class="text-xs text-neutral-400">(${x.rv})</span></div>`:""}
-      <p class="mt-2 text-sm text-neutral-500">${x.d}</p>
-      <p class="mt-3 font-bold">${fmt(x.p)}</p>
-      <div class="mt-3 flex gap-2">
-        ${x.out?`<span class="flex-1 rounded-full bg-neutral-100 py-2.5 text-center text-sm font-bold text-neutral-500">Sold out</span>`:`<button data-a="addp" data-v="${x.id}" class="pill flex-1 rounded-full bg-g2 py-2.5 text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(76,175,80,.9)] hover:bg-g1">Add to cart</button>`}
-        <button data-a="qv" data-v="${x.id}" class="pill rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-bold hover:border-g3">Quick view</button>
-      </div>
-    </div>
-  </article>`).join(""):`<p class="col-span-full py-16 text-center text-neutral-500">Nothing matches these filters. Clear a filter or raise the max price.</p>`;
+  $("#grid").innerHTML=L.length?V.map(suppCard).join(""):`<p class="col-span-full py-16 text-center text-neutral-500">Nothing matches these filters. Clear a filter or raise the max price.</p>`;
+  drawTops(!q&&S.goal==="All"&&!S.ing.size&&S.max>=PMAX&&!S.min);
   ic();
 }
 
@@ -853,6 +886,7 @@ document.addEventListener("click",e=>{
   else if(a==="tf")$("#filters").classList.toggle("hidden");
   else if(a==="custom")customModal(v);
   else if(a==="qv")quickView(v);
+  else if(a==="tsl"){TS_PAUSE=Date.now()+8000;tsMove(+v)}
   else if(a==="addp"){const x=SUPP.find(s=>s.id===v);addItem({k:x.id,n:x.n,p:x.p,q:1});if(t.dataset.c)modal()}
   else if(a==="mq"){const f=$("#cf");f.dataset.q=Math.max(1,+f.dataset.q+ +v);$("#mqn").textContent=f.dataset.q;calc()}
   else if(a==="madd"){const f=$("#cf"),x=EATS.find(s=>s.id===f.dataset.id),o=[...f.querySelectorAll("input:checked")].map(i=>i.value);
