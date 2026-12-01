@@ -126,7 +126,7 @@ const sachetOk=x=>{const e=EATS.find(e=>e.n===x.n);return !!(x.food&&e&&!/drink|
 const gsub=g=>g.items.reduce((a,x)=>a+x.p*x.q,0);
 const split=()=>cartGroups().length>1;
 const couponTarget=()=>cartGroups().reduce((a,b)=>gsub(b)>gsub(a)?b:a);
-const splitNote=()=>`<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p><b>2 separate deliveries.</b> Your food and supplements are packed at different locations, so they will not arrive at the same time. Both deliveries are free.</p></div>`;
+const splitNote=()=>`<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p><b>2 separate deliveries.</b> Your food and supplements are packed at different locations, so they will not arrive at the same time. Each delivery has its own delivery fee.</p></div>`;
 /* All-inclusive pricing: delivery is built into every item price, so customers are never charged a separate delivery fee. */
 let DSPLIT={rider:0,ops:0};
 const feeOf=z=>{const f=ZONES.find(x=>x.name===z);return f&&f.fee!=null&&!isNaN(+f.fee)?+f.fee:0};
@@ -419,12 +419,12 @@ function checkout(){
   modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">Delivery details</h2><button data-a="mclose" class="ml-3 shrink-0 rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button></div>
   <form id="co" class="mt-4 space-y-3">
     ${F("name","Full name","text","name")}${F("phone","Phone number (WhatsApp)","tel","tel")}${F("addr","Delivery address","text","street-address")}${F("landmark","Nearest landmark or bus stop","text","off")}
-    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value)" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${ZONES.map(z=>`<option>${escH(z.name)}</option>`).join("")}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
+    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value);tot()" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${ZONES.map(z=>`<option>${escH(z.name)}</option>`).join("")}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
     <details class="text-sm text-neutral-600"><summary class="cursor-pointer font-semibold text-g2">Delivery areas and hours</summary><div class="mt-2">${deliveryHtml()}</div></details>
     <label class="block text-sm font-semibold">Note for your order (optional)<input name="note" class="mt-1 w-full rounded-2xl border border-neutral-200 px-4 py-3 font-normal outline-none focus:border-g3"/></label>
     <div class="rounded-2xl bg-green-50 p-3"><label for="cpn" class="block text-sm font-semibold">Coupon or promo code</label><div class="mt-1 flex gap-2"><input id="cpn" autocomplete="off" autocapitalize="characters" placeholder="Enter code" class="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-g3"/><button type="button" data-a="cpn" class="pill rounded-xl bg-g2 px-4 text-sm font-bold text-white hover:bg-g1">Apply</button></div><p id="cpm" class="mt-1 text-xs"></p></div>
     ${split()?splitNote():""}
-    <div class="space-y-1 pt-2 text-sm"><div class="flex justify-between"><span>Subtotal</span><span>${fmt(sub())}</span></div><div class="flex justify-between"><span>Delivery</span><span id="fe" class="font-semibold text-g2">Free</span></div><div id="dsr" class="hidden justify-between text-g2"><span id="dsl">Discount</span><span id="dsv"></span></div><div class="flex justify-between text-lg font-bold"><span>Total</span><span id="to">${fmt(sub())}</span></div></div>
+    <div class="space-y-1 pt-2 text-sm"><div class="flex justify-between"><span>Subtotal</span><span>${fmt(sub())}</span></div><div class="flex justify-between"><span>Delivery</span><span id="fe" class="font-semibold text-neutral-500">Choose your area</span></div><div id="dsr" class="hidden justify-between text-g2"><span id="dsl">Discount</span><span id="dsv"></span></div><div class="flex justify-between text-lg font-bold"><span>Total</span><span id="to">${fmt(sub())}</span></div></div>
     <p id="coer" role="alert" class="text-sm font-semibold text-red-600"></p>
     <button id="pb" class="pill w-full rounded-full bg-g2 py-3.5 font-bold text-white shadow-[0_8px_24px_-8px_rgba(76,175,80,.9)] hover:bg-g1 disabled:opacity-60">${ONLINE?"Continue to payment":"Place order"}</button></form>`);
   if(S.pendingCode){$("#cpn").value=S.pendingCode;S.pendingCode=null;cpnApply()}
@@ -810,9 +810,16 @@ function reorder(n){
 }
 
 /* coupons */
+/* delivery is charged per delivery (food and supplements are two deliveries), so the total before payment includes every fee */
+function delTot(){const z=document.querySelector('[name="zone"]'),zone=z?z.value:"",n=Math.max(1,cartGroups().length),f=zone?feeOf(zone):0;return{zone,n,f,total:f*n}}
 function tot(){
-  const dis=CP?CP.discount:0;
-  $("#fe").textContent="Free";$("#to").textContent=fmt(Math.max(0,sub()-dis));
+  const dis=CP?CP.discount:0,d=delTot(),fe=$("#fe");
+  if(fe){
+    if(!d.zone){fe.textContent="Choose your area";fe.className="font-semibold text-neutral-500"}
+    else if(d.f<=0){const zz=ZONES.find(x=>x.name===d.zone);fe.textContent=zz&&zz.fee==null?"Confirmed on WhatsApp":"Free";fe.className="font-semibold text-g2"}
+    else{fe.textContent=d.n>1?fmt(d.total)+" ("+d.n+" × "+fmt(d.f)+")":fmt(d.f);fe.className="font-semibold"}
+  }
+  $("#to").textContent=fmt(Math.max(0,sub()-dis)+d.total);
   const r=$("#dsr");if(r){r.classList.toggle("hidden",!CP);r.classList.toggle("flex",!!CP);if(CP){$("#dsl").textContent="Discount ("+CP.code+")";$("#dsv").textContent="−"+fmt(CP.discount)}}
 }
 async function cpnApply(){
