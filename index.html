@@ -32,6 +32,13 @@ html{scroll-behavior:smooth}
 .pill{transition:background .2s,color .2s,box-shadow .2s,transform .15s}.pill:active{transform:scale(.95)}
 .tile{background:linear-gradient(135deg,#E8F5E9,#C8E6C9)}
 #tsr{contain:paint;overscroll-behavior-x:contain}
+.tile-honey{background:linear-gradient(135deg,#FFF8E1,#FFE9A8)}
+.food-frame{position:relative;overflow:hidden;border-radius:1.75rem;padding:.9rem .75rem .85rem;background:radial-gradient(120% 90% at 100% 0%,#FFE57A 0%,rgba(255,229,122,0) 60%),linear-gradient(160deg,#FFD54F 0%,#FFC62A 55%,#FFB300 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 34px -22px rgba(150,90,0,.7)}
+.food-frame::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.38) 1.6px,transparent 1.8px);background-size:18px 18px;opacity:.55}
+.food-frame::after{content:"";position:absolute;right:-2.5rem;top:-2.5rem;height:8rem;width:8rem;border-radius:9999px;background:rgba(255,255,255,.28);pointer-events:none}
+.food-frame #pager span{color:#4a3500}
+.food-frame #pager button:not(:disabled){box-shadow:0 6px 14px -8px rgba(120,70,0,.6)}
+@media(min-width:640px){.food-frame{padding:1.1rem 1rem 1rem;border-radius:2rem}}
 .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
 input[type=range]{accent-color:#2E7D32}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -189,7 +196,12 @@ ${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered 
 ${ecoSwitch()}
 ${kitchenStrip()}
 <div class="-mx-4 px-4 py-3"><div class="noscroll flex gap-2 overflow-x-auto" role="tablist">${ECATS.filter(c=>c==="All"||!S.kt||EATS.some(x=>x.kitchen===S.kt&&x.cat===c)).map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat)}">${escH(c)}</button>`).join("")}</div></div>
-<div id="grid" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"></div><div id="pager"></div>${eatsStory()}`}
+<section id="efeed" class="food-frame mt-3" aria-label="Menu">
+  <div class="relative z-10 flex items-center justify-between gap-3 px-1 pb-3">
+    <div class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-g2 shadow-sm"><i data-lucide="utensils" class="h-[18px] w-[18px]"></i></span>
+      <div class="min-w-0"><h2 id="eft" class="truncate font-serif text-lg font-extrabold leading-tight text-[#3b2a00]">Fresh from the kitchen</h2><p id="efc" class="text-xs font-semibold text-[#6b4b00]"></p></div></div>
+    <span class="shrink-0 rounded-full bg-white/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-g1">Made to order</span></div>
+  <div id="grid" class="relative z-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div><div id="pager" class="relative z-10"></div></section>${eatsStory()}`}
 
 const PER=8;
 function pg(L){
@@ -204,9 +216,10 @@ function pg(L){
 function drawEats(){
   const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(x.n+x.d).toLowerCase().includes(q));
   const V=pg(L);
+  {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?"Fresh from the kitchen":S.cat;if(c)c.textContent=L.length+" dish"+(L.length===1?"":"es")+(S.kt?" from "+S.kt:"")}
   $("#grid").innerHTML=L.length?V.map(x=>`
-  <article ${x.soon?"":`data-a="custom" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${x.n} details"`} class="rise flex ${x.soon?"":"cursor-pointer"} gap-4 rounded-3xl border border-neutral-100 bg-white p-4 shadow-[0_10px_30px_-18px_rgba(0,0,0,.25)] transition hover:shadow-[0_14px_34px_-14px_rgba(46,125,50,.35)]">
-    <div class="tile relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-2xl text-g2">${imgsOf(x)[0]?`<img src="${imgsOf(x)[0]}" alt="${x.n}" loading="lazy" data-ph="${escH(x.cat||"")}" data-lf="1" onerror="imgFail(this)" class="h-full w-full ${(x.fit||(x.id[0]==='d'?'contain':'cover'))==='contain'?'object-contain':'object-cover'}"/>`:PH(x.cat,1)}${imgsOf(x).length>1?`<span class="absolute bottom-1 right-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">${imgsOf(x).length} photos</span>`:""}</div>
+  <article ${x.soon?"":`data-a="custom" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${x.n} details"`} class="rise flex ${x.soon?"":"cursor-pointer"} gap-3.5 rounded-2xl border border-white bg-white p-3 shadow-[0_8px_20px_-10px_rgba(120,70,0,.55)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-12px_rgba(120,70,0,.6)] sm:gap-4 sm:p-3.5">
+    <div class="tile-honey relative flex h-24 w-24 shrink-0 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-2xl text-g2">${imgsOf(x)[0]?`<img src="${imgsOf(x)[0]}" alt="${x.n}" loading="lazy" data-ph="${escH(x.cat||"")}" data-lf="1" onerror="imgFail(this)" class="h-full w-full ${(x.fit||(x.id[0]==='d'?'contain':'cover'))==='contain'?'object-contain':'object-cover'}"/>`:PH(x.cat,1)}${imgsOf(x).length>1?`<span class="absolute bottom-1 right-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">${imgsOf(x).length} photos</span>`:""}</div>
     <div class="flex min-w-0 flex-1 flex-col">
       <h3 class="font-serif text-lg font-bold leading-tight">${x.n}</h3>
       ${x.kitchen?`<p class="mt-0.5 text-xs font-semibold text-g2">Prepared by ${escH(x.kitchen)}</p>`:""}
@@ -219,7 +232,7 @@ function drawEats(){
         :`<button data-a="custom" data-v="${x.id}" class="pill flex items-center gap-1 rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(76,175,80,.9)] hover:bg-g1" aria-label="Customize and add ${x.n}"><i data-lucide="plus" class="h-4 w-4"></i>Add</button>`}
       </div>
     </div>
-  </article>`).join(""):`<p class="col-span-full py-16 text-center text-neutral-500">No menu items match “${S.q}”. Clear the search to see everything.</p>`;
+  </article>`).join(""):`<p class="col-span-full rounded-2xl bg-white/70 py-12 text-center text-[#6b4b00]">No menu items match “${S.q}”. Clear the search to see everything.</p>`;
   ic();
 }
 
