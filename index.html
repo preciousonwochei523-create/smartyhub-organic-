@@ -31,6 +31,7 @@ html{scroll-behavior:smooth}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}}
 .pill{transition:background .2s,color .2s,box-shadow .2s,transform .15s}.pill:active{transform:scale(.95)}
 .tile{background:linear-gradient(135deg,#E8F5E9,#C8E6C9)}
+#tsr{contain:paint;overscroll-behavior-x:contain}
 .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
 input[type=range]{accent-color:#2E7D32}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -286,7 +287,11 @@ function tsMove(d){const r=$("#tsr");if(!r)return;const c=r.firstElementChild;if
 let TS_PAUSE=0;
 document.addEventListener("pointerdown",e=>{if(e.target.closest&&e.target.closest("#tsr"))TS_PAUSE=Date.now()+8000},true);
 document.addEventListener("wheel",e=>{if(e.target.closest&&e.target.closest("#tsr"))TS_PAUSE=Date.now()+8000},{passive:true,capture:true});
-setInterval(()=>{if(Date.now()<TS_PAUSE||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;tsMove(1)},3200);
+setInterval(()=>{
+  if(Date.now()<TS_PAUSE||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const ov=$("#ov");if(ov&&!ov.classList.contains("hidden"))return; /* a pop-up, menu or cart is open */
+  const r=$("#tsr");if(!r)return;const b=r.getBoundingClientRect();if(b.bottom<0||b.top>innerHeight)return; /* off screen */
+  tsMove(1)},3200);
 
 function drawSupp(){
   const q=S.q.toLowerCase();
