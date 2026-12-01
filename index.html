@@ -32,6 +32,8 @@ html{scroll-behavior:smooth}
 .pill{transition:background .2s,color .2s,box-shadow .2s,transform .15s}.pill:active{transform:scale(.95)}
 .tile{background:linear-gradient(135deg,#E8F5E9,#C8E6C9)}
 #tsr{contain:paint;overscroll-behavior-x:contain}
+.story-honey{background:radial-gradient(90% 60% at 0% 0%,#FFEDB5 0%,rgba(255,237,181,0) 70%),linear-gradient(180deg,#FFF8E3,#FFF0C9);box-shadow:inset 0 0 0 1.5px rgba(255,196,50,.35)}
+.story-honey .tile{background:linear-gradient(135deg,#FFF8E1,#FFE9A8)}
 .tile-honey{background:linear-gradient(135deg,#FFF8E1,#FFE9A8)}
 .food-frame{position:relative;overflow:hidden;border-radius:1.75rem;padding:.9rem .75rem .85rem;background:radial-gradient(120% 90% at 100% 0%,#FFE57A 0%,rgba(255,229,122,0) 60%),linear-gradient(160deg,#FFD54F 0%,#FFC62A 55%,#FFB300 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 34px -22px rgba(150,90,0,.7)}
 .food-frame::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.38) 1.6px,transparent 1.8px);background-size:18px 18px;opacity:.55}
@@ -326,7 +328,7 @@ let ESTORY=[{img:"b4.jpg",title:"Breakfast that works as hard as you",text:"Whea
 let EFLYERS=[{img:"menu-breakfast.jpg",title:"Breakfast menu"},{img:"menu-shawarma.jpg",title:"Shawarma menu"},{img:"menu-promo.jpg",title:"We've evolved"}];
 const storyCard=c=>`<article class="overflow-hidden rounded-3xl bg-white shadow-sm">${c.img?`<div class="tile flex h-44 items-center justify-center"><img src="${escH(c.img)}" alt="" loading="lazy" class="h-full w-full ${c.fit==="contain"?"object-contain":"object-cover"}" onerror="this.remove()"/></div>`:""}<div class="p-5"><h3 class="font-serif text-lg font-bold leading-snug">${escH(c.title||"")}</h3><p class="mt-2 text-sm text-neutral-600">${escH(c.text||"")}</p></div></article>`;
 function eatsStory(){return `
-<section class="mt-16 rounded-[2rem] bg-green-50 px-5 py-10 sm:px-10">
+<section class="story-honey mt-16 rounded-[2rem] px-5 py-10 sm:px-10">
   <p class="text-sm font-bold uppercase tracking-widest text-g2">Our food story</p>
   <h2 class="mt-2 max-w-2xl font-serif text-3xl font-bold leading-tight sm:text-4xl">Real food, made fresh, with nothing to hide.</h2>
   <p class="mt-4 max-w-2xl text-neutral-600">We cook every day with clean, natural ingredients. No preservatives, no artificial additives, no shortcuts. From a tiger nut drink that keeps you going to a shawarma wrapped to order, everything is made to leave you feeling good, not just full.</p>
