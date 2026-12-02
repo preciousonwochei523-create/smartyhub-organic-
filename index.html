@@ -139,6 +139,17 @@ const couponTarget=()=>cartGroups().reduce((a,b)=>gsub(b)>gsub(a)?b:a);
 const splitNote=()=>`<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p><b>2 separate deliveries.</b> Your food and supplements are packed at different locations, so they will not arrive at the same time. Each delivery has its own delivery fee.</p></div>`;
 /* All-inclusive pricing: delivery is built into every item price, so customers are never charged a separate delivery fee. */
 let DSPLIT={rider:0,ops:0};
+/* meals and serving hours (Lagos time) */
+const MEALCH=[["now","Serving now"],["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snacks","Snacks"],["all","All"]];
+const lagMin=()=>{const d=new Date(Date.now()+3600000);return d.getUTCHours()*60+d.getUTCMinutes()};
+const toMin=t=>{const p=String(t||"").split(":");return(+p[0])*60+(+p[1]||0)};
+const t12=t=>{const[h,m]=String(t).split(":").map(Number),x=h>=12?"pm":"am",hh=h%12||12;return hh+(m?":"+String(m).padStart(2,"0"):"")+x};
+function closed(x){if(!x||!x.from||!x.to)return false;const a=toMin(x.from),z=toMin(x.to),n=lagMin();return a<=z?!(n>=a&&n<=z):!(n>=a||n<=z)}
+function mealList(){let m=S.meal||"now";if(m==="now"&&!EATS.some(x=>!x.hide&&!x.soon&&!closed(x)))m="all";return m}
+function mealChips(){const m=S.meal||"now";return`<div class="-mx-4 px-4 pt-3"><div class="noscroll flex gap-2 overflow-x-auto" role="tablist" aria-label="Meal">${MEALCH.map(([k,l])=>`<button role="tab" aria-selected="${k===m}" data-a="meal" data-v="${k}" class="${pillCls(k===m)}">${l}</button>`).join("")}</div></div>`}
+/* delivery areas are "LGA — area" (for example "Alimosho — Egbe-Idimu"): show them grouped by LGA */
+function zoneOpts(){const g=new Map();ZONES.forEach(z=>{const p=String(z.name).split(" — "),k=p.length>1?p[0]:"";if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
+  return[...g].map(([k,zs])=>k?`<optgroup label="${escH(k)}">${zs.map(z=>`<option value="${escH(z.name)}">${escH(String(z.name).split(" — ").slice(1).join(" — "))}</option>`).join("")}</optgroup>`:zs.map(z=>`<option>${escH(z.name)}</option>`).join("")).join("")}
 const feeOf=z=>{const f=ZONES.find(x=>x.name===z);return f&&f.fee!=null&&!isNaN(+f.fee)?+f.fee:0};
 function feeLines(z){const f=feeOf(z);if(!z)return"";if(f<=0)return ZONES.find(x=>x.name===z)&&ZONES.find(x=>x.name===z).fee==null?"Delivery fee for this area is confirmed on WhatsApp.":"Delivery is free to this area.";
   const ops=Math.min(+DSPLIT.ops||0,f);return ops>0?`Delivery ${fmt(f-ops)} + service fee ${fmt(ops)} = <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`:`Delivery <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`}
@@ -197,6 +208,7 @@ function eatsView(){return `
 ${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered to your door.","Fresh drinks, yogurt parfaits, breakfast combos and shawarma, made to order in Lagos. Order from home or the office.",["Made to order","Delivered in Lagos"])}
 ${ecoSwitch()}
 ${kitchenStrip()}
+${mealChips()}
 <div class="-mx-4 px-4 py-3"><div class="noscroll flex gap-2 overflow-x-auto" role="tablist">${ECATS.filter(c=>c==="All"||!S.kt||EATS.some(x=>x.kitchen===S.kt&&x.cat===c)).map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat)}">${escH(c)}</button>`).join("")}</div></div>
 <section id="efeed" class="food-frame mt-3" aria-label="Menu">
   <div class="relative z-10 flex items-center justify-between gap-3 px-1 pb-3">
@@ -207,7 +219,7 @@ ${kitchenStrip()}
 
 const PER=8;
 function pg(L){
-  const k=[S.eco,S.kt,S.cat,S.goal,S.max,S.min,[...S.ing].join(),S.q].join("|");
+  const k=[S.eco,S.kt,S.meal,S.cat,S.goal,S.max,S.min,[...S.ing].join(),S.q].join("|");
   if(k!==S.fk){S.fk=k;S.pg=1}
   const n=Math.max(1,Math.ceil(L.length/PER));
   S.pg=Math.min(Math.max(1,S.pg||1),n);
@@ -216,7 +228,7 @@ function pg(L){
   return L.slice((S.pg-1)*PER,S.pg*PER)
 }
 function drawEats(){
-  const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(x.n+x.d).toLowerCase().includes(q));
+  const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(m=>m==="all"||(m==="now"?!closed(x):x.meal===m))(mealList())&&(x.n+x.d).toLowerCase().includes(q));
   const V=pg(L);
   {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?"Fresh from the kitchen":S.cat;if(c)c.textContent=L.length+" dish"+(L.length===1?"":"es")+(S.kt?" from "+S.kt:"")}
   $("#grid").innerHTML=L.length?V.map(x=>`
@@ -226,11 +238,13 @@ function drawEats(){
       <h3 class="font-serif text-lg font-bold leading-tight">${x.n}</h3>
       ${x.kitchen?`<p class="mt-0.5 text-xs font-semibold text-g2">Prepared by ${escH(x.kitchen)}</p>`:""}
       <p class="mt-1 text-sm text-neutral-500">${x.d}</p>
+      ${x.from&&x.to?`<p class="mt-1 text-xs font-semibold ${closed(x)?"text-amber-700":"text-neutral-500"}">${x.meal?escH(x.meal.charAt(0).toUpperCase()+x.meal.slice(1))+" · ":""}Served ${t12(x.from)} to ${t12(x.to)}</p>`:(x.meal?`<p class="mt-1 text-xs font-semibold text-neutral-500">${escH(x.meal.charAt(0).toUpperCase()+x.meal.slice(1))}</p>`:"")}
       ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-2">${stars(x.r)}<span class="text-xs text-neutral-400">(${x.rv})</span></div>`:""}
       <div class="mt-auto flex items-center justify-between pt-3">
         <span class="font-bold">${x.soon?"":fmt(x.p)}</span>
         ${x.soon?`<span class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-500">Coming soon</span>`
         :x.out?`<span class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-500">Sold out</span>`
+        :closed(x)?`<span class="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">Opens ${t12(x.from)}</span>`
         :`<button data-a="custom" data-v="${x.id}" class="pill flex items-center gap-1 rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(76,175,80,.9)] hover:bg-g1" aria-label="Customize and add ${x.n}"><i data-lucide="plus" class="h-4 w-4"></i>Add</button>`}
       </div>
     </div>
@@ -374,6 +388,7 @@ const count=()=>S.cart.reduce((a,x)=>a+x.q,0), sub=()=>S.cart.reduce((a,x)=>a+x.
 function badge(b){const e=$("#badge"),n=count();e.textContent=n;e.classList.toggle("hidden",!n);if(b){e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}}
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.remove("translate-y-20","opacity-0");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add("translate-y-20","opacity-0"),1800)}
 function addItem(it){
+  {const dish=EATS.find(x=>x.id===String(it.k).split("|")[0]);if(it.food&&dish&&closed(dish)){toast(dish.n+" is served from "+t12(dish.from)+" to "+t12(dish.to));return}}
   if(it.food&&it.kt){const o=S.cart.find(x=>x.food&&x.kt&&x.kt!==it.kt);
     if(o){if(!confirm("Your cart has dishes from "+o.kt+". Each order comes from one kitchen. Start a new food cart with "+it.kt+"?"))return;S.cart=S.cart.filter(x=>!(x.food&&x.kt))}}
   const k=it.k,f=S.cart.find(x=>x.k===k);f?f.q+=it.q:S.cart.push(it);save();badge(1);drawCart();toast(`${it.n} added to cart`)}
@@ -472,7 +487,7 @@ function checkout(){
   modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">Delivery details</h2><button data-a="mclose" class="ml-3 shrink-0 rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button></div>
   <form id="co" class="mt-4 space-y-3">
     ${F("name","Full name","text","name")}${F("phone","Phone number (WhatsApp)","tel","tel")}${F("addr","Delivery address","text","street-address")}${F("landmark","Nearest landmark or bus stop","text","off")}
-    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value);tot()" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${ZONES.map(z=>`<option>${escH(z.name)}</option>`).join("")}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
+    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value);tot()" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${zoneOpts()}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
     <details class="text-sm text-neutral-600"><summary class="cursor-pointer font-semibold text-g2">Delivery areas and hours</summary><div class="mt-2">${deliveryHtml()}</div></details>
     <label class="block text-sm font-semibold">Note for your order (optional)<input name="note" class="mt-1 w-full rounded-2xl border border-neutral-200 px-4 py-3 font-normal outline-none focus:border-g3"/></label>
     <div class="rounded-2xl bg-green-50 p-3"><label for="cpn" class="block text-sm font-semibold">Coupon or promo code</label><div class="mt-1 flex gap-2"><input id="cpn" autocomplete="off" autocapitalize="characters" placeholder="Enter code" class="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-g3"/><button type="button" data-a="cpn" class="pill rounded-xl bg-g2 px-4 text-sm font-bold text-white hover:bg-g1">Apply</button></div><p id="cpm" class="mt-1 text-xs"></p></div>
@@ -890,6 +905,7 @@ async function cpnApply(){
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,v=t.dataset.v;
   if(a==="eco"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
+  else if(a==="meal"){S.meal=v;render()}
   else if(a==="kitchen"){S.kt=v||"";S.cat="All";history.replaceState(null,"",v?"#k="+encodeURIComponent(v):location.pathname+location.search);render();scrollTo({top:0,behavior:"smooth"})}
   else if(a==="cat"){S.cat=v;render()}
   else if(a==="goal"){S.goal=v;render();$("#filters").classList.remove("hidden")}

@@ -110,6 +110,10 @@ a{color:var(--g)}
 .sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:20px}.sw input:focus-visible+i{outline:2px solid var(--g);outline-offset:2px}
 /* stack by the list's own width, not the screen: works in desktop-site mode on phones too */
 @container (max-width:660px){.lh{display:none}.prow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
+.zp{max-height:360px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:8px}
+.lga{padding:6px 0;border-bottom:1px solid var(--bd)}.lga:last-child{border:0}
+.zl{display:flex;gap:8px;align-items:center;min-height:36px}
+.za{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 12px;padding-left:26px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .bar.on{display:flex}@media(min-width:900px){.bar{left:260px;padding-left:28px;padding-right:28px}}
 
@@ -138,6 +142,7 @@ a{color:var(--g)}
     <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
     <nav class="nav" id="nav">
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="coverage"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Delivery areas</button>
       <button data-v="sales"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Branch sales</button>
       <button data-v="mybank"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Bank details</button>
       <button data-v="branches"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Branch accounts</button>
@@ -166,7 +171,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"My locations"};
+const TITLES={coverage:"Delivery areas",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"My locations"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false,BRS=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -219,15 +224,15 @@ function paint(){
   else if(VIEW==="stock")stockView();
   else if(VIEW==="bulk")bulkView();
   else if(VIEW==="places")placesView();
+  else if(VIEW==="coverage")coverageView();
   else requestView()}
 function start(){
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);
-  document.body.classList.add("in");VIEW="orders";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
-  load(true);clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)load()},20000)}
+  document.body.classList.add("in");sndBar();VIEW="orders";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
+  load(true);clearInterval(timer);timer=setInterval(()=>{load()},20000)}
 
 /* ---------- orders ---------- */
 const ago=d=>{const m=Math.max(0,Math.round((Date.now()-new Date(d))/60000));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h ago":Math.floor(m/1440)+" d ago"};
-function beep(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.stop();a.close()},350)}catch(e){}}
 function action(o){if(o.status==="new")return["accept","Accept and call a rider"];if(o.status==="preparing"&&!o.ready)return["ready","Mark ready for pickup"];return null}
 function stat(o){
   if(o.status==="new")return'<span class="tag w">New</span>';
@@ -257,7 +262,7 @@ async function load(first){
   if(busy)return;busy=true;
   try{const d=await api({action:"orders",token:T});
     const fresh=d.orders.filter(o=>o.status==="new").map(o=>o.ref);
-    if(seen!==null&&fresh.some(r=>!seen.has(r)))beep();seen=new Set(fresh);render(d)}
+    updateRing(fresh);seen=new Set(fresh);render(d)}
   catch(e){if(e.message!=="auth"&&first&&VIEW==="orders")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}
   busy=false}
 document.addEventListener("click",async e=>{
@@ -404,6 +409,57 @@ document.addEventListener("click",async e=>{
     closeSheet();toast("Saved");placesView()}
   catch(err){if(err.message!=="auth")toast(err.message);sv.disabled=false;sv.textContent="Save"}});
 
+/* ---------- delivery areas (coverage) + full address ---------- */
+let COV=null;
+const lgaOf=z=>String(z).split(" — ")[0],areaOf=z=>String(z).split(" — ").slice(1).join(" — ")||String(z);
+function zonePicker(all,sel,nm){
+  const g=new Map();(all||[]).forEach(z=>{const k=lgaOf(z);if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
+  const S=new Set(sel||[]);
+  return`<div class="zp">${[...g].map(([lga,zs])=>`<div class="lga"><label class="zl"><input type="checkbox" data-lga style="width:auto" ${zs.every(z=>S.has(z))?"checked":""}/> <b>${esc(lga)}</b></label><div class="za">${zs.map(z=>`<label class="zl"><input type="checkbox" name="${nm}" value="${esc(z)}" style="width:auto" ${S.has(z)?"checked":""}/> ${esc(areaOf(z))}</label>`).join("")}</div></div>`).join("")||'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div>`}
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.matches&&t.matches("input[data-lga]")){t.closest(".lga").querySelectorAll('.za input[type=checkbox]').forEach(i=>{i.checked=t.checked})}
+  else if(t&&t.matches&&t.matches(".za input[type=checkbox]")){const l=t.closest(".lga"),a=[...l.querySelectorAll(".za input")];l.querySelector("input[data-lga]").checked=a.every(i=>i.checked)}});
+async function coverageView(){
+  $("#app").innerHTML='<p class="empty">Loading…</p>';
+  try{COV=await api({action:"coverage_get",token:T});if(VIEW==="coverage")drawCoverage()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function drawCoverage(){
+  $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Where you deliver from</b><p class="mu">Orders are only sent to you for the areas you tick, and riders use your address. The more exact it is, the better the match.</p>
+  <label class="l">Full address of your ${PH?"pharmacy":"kitchen"} (street, area, city)</label><input id="cv_a" maxlength="250" value="${esc(COV.address||"")}" placeholder="e.g. 12 Allen Avenue, Ikeja, Lagos"/>
+  <label class="l">Areas you deliver to (${COV.mine.length} selected)</label>${zonePicker(COV.zones,COV.mine,"cv_z")}
+  <button class="btn f" id="cv_s" style="margin-top:14px">Save</button></div></div>`}
+document.addEventListener("click",async e=>{const b=e.target.closest("#cv_s");if(!b)return;
+  const zones=[...document.querySelectorAll('input[name="cv_z"]:checked')].map(i=>i.value);
+  b.disabled=true;b.textContent="Saving…";
+  try{await api({action:"coverage_save",token:T,zones,address:$("#cv_a").value});toast("Saved. New orders will follow these areas.");COV=null;coverageView()}
+  catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;b.textContent="Save"}});
+
+/* ---------- new-order alert: loud repeating sound, vibration, notification, screen stays on ---------- */
+let AU=null,UNL=false,RING=null,RSEEN=new Set(),WL=null;
+function lockScreen(){try{if("wakeLock"in navigator&&!WL)navigator.wakeLock.request("screen").then(l=>{WL=l;l.addEventListener("release",()=>{WL=null})}).catch(()=>{})}catch(e){}}
+function unlockAudio(){
+  try{if(!AU)AU=new (window.AudioContext||window.webkitAudioContext)();if(AU.state==="suspended")AU.resume();UNL=true;
+    const o=AU.createOscillator(),g=AU.createGain();g.gain.value=.0001;o.connect(g);g.connect(AU.destination);o.start();o.stop(AU.currentTime+.05)}catch(e){}
+  lockScreen();try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+  const bar=$("#sndbar");if(bar)bar.remove()}
+function beep(){
+  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{if(!AU)return;if(AU.state==="suspended")AU.resume();
+    [0,.35,.7].forEach((t,i)=>{const o=AU.createOscillator(),g=AU.createGain(),n=AU.currentTime+t;o.type="square";o.frequency.value=i===1?1175:880;
+      g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.6,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.3);o.connect(g);g.connect(AU.destination);o.start(n);o.stop(n+.32)})}catch(e){}}
+function updateRing(refs){
+  const fresh=refs.filter(r=>!RSEEN.has(r));
+  if(refs.length&&!RING){beep();RING=setInterval(beep,8000)}
+  if(!refs.length&&RING){clearInterval(RING);RING=null}
+  fresh.forEach(r=>RSEEN.add(r));
+  if(fresh.length&&document.hidden){try{if("Notification"in window&&Notification.permission==="granted")new Notification("New order "+fresh[0],{body:"Open SmartyHub to accept it.",tag:"order"})}catch(e){}}}
+function sndBar(){
+  if(UNL||$("#sndbar"))return;const b=document.createElement("button");b.id="sndbar";b.type="button";
+  b.style.cssText="display:block;width:100%;background:#f59e0b;color:#1a1200;font-weight:700;padding:12px 16px;text-align:center;position:sticky;top:0;z-index:29";
+  b.textContent="🔔 Tap here to turn on the new-order sound and keep the screen awake";
+  const top=document.querySelector(".top");top.parentNode.insertBefore(b,top.nextSibling)}
+document.addEventListener("pointerdown",()=>{if(!UNL)unlockAudio()},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){lockScreen();if(T)load()}});
+
 /* ---------- bulk upload ---------- */
 function parseCSV(t){const rows=[];let r=[],c="",q=false;t=String(t).replace(/^\uFEFF/,"");
   for(let i=0;i<t.length;i++){const ch=t[i];
@@ -465,7 +521,7 @@ async function requestView(){
 /* ---------- branch accounts (main accounts only) ---------- */
 const URLB=(C.url||"")+"/functions/v1/branch-api";
 let AS="",ISBR=false,BRN=null,BZ=[],BANKL=null,BRA=[];
-function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["orders","mybank",PH?"places":"menu"];b.hidden=base||(ISBR?!allow.includes(v):v==="mybank")});if(ISBR&&VIEW!=="orders")go("orders")}
+function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR?!allow.includes(v):v==="mybank")});if(ISBR&&VIEW!=="orders")go("orders")}
 const waNo=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d.length===10?"234"+d:d};
 async function branchView(){
   $("#app").innerHTML='<p class="empty">Loading branches…</p>';
@@ -486,7 +542,7 @@ function brEdit(name){
   <label class="l">Branch WhatsApp number</label><input id="br_p" type="tel" inputmode="numeric" value="${x?esc(x.phone):""}" placeholder="08012345678"/>
   <label class="l">Branch address</label><input id="br_a" maxlength="200" value="${x?esc(x.address):""}"/>
   <label class="l">Delivery areas this branch serves</label>
-  <div style="max-height:200px;overflow:auto;border:1px solid var(--bd);border-radius:10px;padding:8px">${BZ.length?BZ.map(z=>`<label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" name="br_z" value="${esc(z)}" style="width:auto" ${x&&x.zones.includes(z)?"checked":""}/> ${esc(z)}</label>`).join(""):'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div>
+  ${zonePicker(BZ,x?x.zones:[],"br_z")}
   <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="br_save" data-n="${x?esc(x.name):""}">${x?"Save changes":"Create branch"}</button></div>`)}
 function brCode(name,phone,code){
   const url=location.origin+(PH?"/pharmacy":"/vendor"),msg=`Hello! Your ${name} login on SmartyHub is ready. Open ${url}, tap "First time here", then use your phone number and this activation code: ${code}. You will choose your own password. Keep the page open to receive orders.`;
