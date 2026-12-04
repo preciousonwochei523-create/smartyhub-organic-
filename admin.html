@@ -112,7 +112,7 @@ async function setPw(f){
 async function boot(){
   document.body.classList.add("in");
   $("#so").classList.remove("hidden");$("#main").innerHTML='<p class="py-16 text-center text-neutral-500">Loading…</p>';
-  await load();draw();reqCount();kmCount();if(tab==="orders")ordersLoad();
+  await load();draw();reqCount();kmCount();sgCount();if(tab==="orders")ordersLoad();
 }
 async function load(){
   const [a,b]=await Promise.all([sb.from("items").select("id,kind,data,sort").order("sort"),sb.from("settings").select("key,value")]);
@@ -124,15 +124,15 @@ async function load(){
 async function setting(key,value){const {error}=await sb.from("settings").upsert({key,value});if(error){toast("Save failed: "+error.message);return false}return true}
 
 /* ---------- screens ---------- */
-const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
+const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["signups","New Vendors"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
 function draw(){
   $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
-  $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():listView(tab);
+  $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():tab==="signups"?signupsView():listView(tab);
 }
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
+function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups")sgLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
@@ -287,6 +287,38 @@ async function kmReject(id){
   const upd=r.item_id?{pending:null,note:note||"Change not approved"}:{status:"rejected",note:note||"Not approved"};
   const {error}=await sb.from("kitchen_menu").update({...upd,updated_at:new Date().toISOString()}).eq("id",id);
   if(error)return toast(error.message);toast("Rejected");kmLoad()}
+
+/* ---------- new vendors: self sign-ups. The activation code comes to admin, who forwards it on WhatsApp ---------- */
+let SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set();
+async function sgLoad(){
+  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("name,account_number"),sb.from("partner_branches").select("partner_name,lat")]);
+  SGERR=x.error?x.error.message:"";SG=x.data||[];
+  SGBANK=new Set((y.data||[]).filter(r=>r.account_number).map(r=>String(r.name).toLowerCase()));
+  SGPIN=new Set((z.data||[]).filter(r=>r.lat!=null).map(r=>String(r.partner_name).toLowerCase()));
+  SGLOAD=true;if(tab==="signups")draw();sgCount()}
+async function sgCount(){try{const {count,error}=await sb.from("partner_signups").select("id",{count:"exact",head:true}).eq("status","new");if(error)return;
+  const t=TABS.find(q=>q[0]==="signups"),l="New Vendors"+(count?" ("+count+")":"");if(t&&t[1]!==l){t[1]=l;draw()}}catch(e){}}
+const sgWa=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d};
+function sgMsg(r){const site=location.origin+(r.kind==="suppliers"?"/pharmacy":"/vendor");
+  return `Hello ${r.name}! Your SmartyHub ${r.kind==="suppliers"?"pharmacy":"kitchen"} account is ready to activate. Open ${site}, tap "Have a code?", then enter your phone number and this activation code: ${r.code}. After that, log in with the password you chose and add your bank details, address and delivery areas.`}
+function signupsView(){
+  if(!SGLOAD)return '<p class="py-16 text-center text-neutral-500">Loading…</p>';
+  if(SGERR)return `<div class="rounded-2xl bg-white p-5 shadow-sm"><h2 class="font-extrabold">New vendors are not set up yet</h2><p class="mt-2 text-sm text-neutral-600">Run signups.sql in the Supabase SQL editor, deploy the partner-register function, then reopen this tab.</p><p class="mt-2 text-xs text-neutral-400">${esc(SGERR)}</p></div>`;
+  const ent=r=>((D[r.kind==="suppliers"?"suppliers":"kitchens"]||[]).find(x=>String(x.name).toLowerCase()===String(r.name).toLowerCase()))||{};
+  const chip=(ok,t)=>`<span class="rounded-full px-2 py-0.5 text-xs font-bold ${ok?"bg-green-100 text-green-800":"bg-neutral-100 text-neutral-500"}">${ok?"✓":"○"} ${t}</span>`;
+  const card=r=>{const e=ent(r),nm=String(r.name).toLowerCase(),ready=r.status==="activated";
+    return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(r.name)}</b><span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">${r.kind==="suppliers"?"Pharmacy":"Kitchen"}</span><span class="rounded-full px-2 py-0.5 text-xs font-bold ${r.status==="new"?"bg-amber-100 text-amber-800":r.status==="activated"?"bg-green-100 text-green-800":"bg-red-100 text-red-700"}">${r.status==="new"?"Waiting for you":r.status==="activated"?"Activated":"Rejected"}</span></div>
+    <div class="mt-1 text-sm text-neutral-600">${esc(r.phone)}${r.email?" · "+esc(r.email):""} · ${new Date(r.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</div>
+    ${r.status==="new"?`<div class="mt-3 rounded-xl bg-neutral-50 p-3"><div class="text-xs text-neutral-500">Activation code</div><div class="text-2xl font-extrabold tracking-widest">${esc(r.code)}</div></div>
+    <div class="mt-3 flex flex-wrap gap-2"><a class="btn bg-g2 text-white" target="_blank" rel="noopener" href="https://wa.me/${sgWa(r.phone)}?text=${encodeURIComponent(sgMsg(r))}">Send code on WhatsApp</a><button class="btn border border-neutral-300 bg-white" onclick="sgReject('${r.id}')">Reject</button></div>`:""}
+    <div class="mt-3 flex justify-end"><button class="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700" onclick="sgDelete('${r.id}')">Delete vendor</button></div>
+    ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address,"Address")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}${chip(SGPIN.has(nm),"Pickup pin")}</div><p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves in their dashboard. Orders only reach them once all four are done.</p>`:""}</div>`};
+  const open=SG.filter(r=>r.status==="new"),done=SG.filter(r=>r.status!=="new");
+  return `<div class="space-y-5"><section><h2 class="mb-2 font-extrabold">Waiting for you (${open.length})</h2><div class="grid gap-3 md:grid-cols-2">${open.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nobody waiting. New kitchens and pharmacies appear here with their activation code.</p>'}</div></section>
+  <section><h2 class="mb-2 font-extrabold">Activated and past (${done.length})</h2><div class="grid gap-3 md:grid-cols-2">${done.map(card).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section></div>`}
+async function sgReject(id){const r=SG.find(x=>x.id===id);if(!r||!confirm("Reject "+r.name+"? They will not be able to log in."))return;
+  await sb.from("partner_logins").update({status:"blocked"}).eq("id",r.kind+":"+String(r.name).toLowerCase());
+  const {error}=await sb.from("partner_signups").update({status:"rejected"}).eq("id",id);if(error)return toast(error.message);toast("Rejected");sgLoad()}
 async function reqCount(){const n=(await reqFetch()).length;const t=TABS.find(x=>x[0]==="supps");if(t){const l="Supplements"+(n?" ("+n+")":"");if(t[1]!==l){t[1]=l;draw()}}}
 async function reqLoad(){const b=$("#reqblock");if(!b)return;REQS=await reqFetch();
   b.innerHTML=REQS.length?`<div class="rounded-2xl border border-amber-300 bg-amber-50 p-3"><h3 class="font-bold">Product requests (${REQS.length})</h3><p class="text-xs text-neutral-600">Pharmacies asked you to add these to the catalog.</p>`+REQS.map(r=>`<div class="mt-2 rounded-xl bg-white p-3 text-sm"><div class="flex gap-3">${r.image_url?`<img src="${esc(r.image_url)}" alt="" class="h-20 w-20 flex-none rounded-lg object-cover"/>`:""}<div><b>${esc(r.name)}</b>${r.pack?`<div class="text-xs">Pack: ${esc(r.pack)}</div>`:""}<div class="text-xs text-neutral-500">From ${esc(r.supplier)} · ${new Date(r.created_at).toLocaleDateString()}${r.cost!=null?" · cost "+fmt(r.cost):""}${r.qty!=null?" · qty "+r.qty:""}${r.note?" · "+esc(r.note):""}</div></div></div><div class="mt-2 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="reqAdd('${r.id}')">Review and add</button><button class="btn flex-1 border border-neutral-300 bg-white" onclick="reqDismiss('${r.id}')">Dismiss</button></div></div>`).join("")+'</div>':""}
@@ -824,7 +856,21 @@ async function pSave(){
   const btn=f.querySelector("button.flex-1");btn.disabled=true;btn.textContent="Saving…";
   if(await setting(PK,arr)){D[PK]=arr;if(oldName&&oldName!==name){await bankRename(PK,oldName,name);await kiRename(oldName,name);await plRename(PK,oldName,name)}closeSheet();draw();toast("Saved")}else{btn.disabled=false;btn.textContent="Save"}
 }
+async function delVendor(kind,name){
+  if(!confirm("Delete "+name+" and everything that belongs to it: login, bank details, branches, "+(kind==="suppliers"?"stock, delivery areas and pickup locations":"dishes and menu")+"? Past orders are kept. This cannot be undone."))return false;
+  let r=await sb.rpc("admin_delete_vendor",{p_kind:kind,p_name:name,p_force:false});
+  if(r.error){toast("Could not delete: "+r.error.message);return false}
+  if(r.data&&!r.data.ok){
+    if(!/in progress/.test(r.data.message||"")){toast(r.data.message||"Could not delete");return false}
+    if(!confirm(r.data.message+"\n\nDelete anyway?"))return false;
+    r=await sb.rpc("admin_delete_vendor",{p_kind:kind,p_name:name,p_force:true});
+    if(r.error||!(r.data&&r.data.ok)){toast("Could not delete");return false}}
+  const gone=new Set(((r.data&&r.data.removed)||[]).map(n=>String(n).toLowerCase()));
+  D[kind]=(D[kind]||[]).filter(x=>!gone.has(String(x.name).toLowerCase()));
+  return true}
+async function sgDelete(id){const r=SG.find(x=>x.id===id);if(!r)return;if(await delVendor(r.kind,r.name)){toast("Deleted");await sgLoad();draw()}}
 async function pDel(){
+  if(PK==="kitchens"||PK==="suppliers"){const n=D[PK][PI].name;if(await delVendor(PK,n)){closeSheet();try{await load()}catch(e){}draw();toast("Deleted")}return}
   if(!confirm("Delete this "+PT[PK]+"?"))return;
   const arr=D[PK].filter((_,i)=>i!==PI),gone=PK!=="zones"?D[PK][PI].name:null;
   if(await setting(PK,arr)){if(gone){await bankDelete(PK,gone);await plDelete(PK,gone)}D[PK]=arr;closeSheet();draw();toast("Deleted")}

@@ -487,7 +487,7 @@ function checkout(){
   modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">Delivery details</h2><button data-a="mclose" class="ml-3 shrink-0 rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button></div>
   <form id="co" class="mt-4 space-y-3">
     ${F("name","Full name","text","name")}${F("phone","Phone number (WhatsApp)","tel","tel")}${F("addr","Delivery address","text","street-address")}${F("landmark","Nearest landmark or bus stop","text","off")}
-    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value);tot()" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${zoneOpts()}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
+    <label class="block text-sm font-semibold">Delivery area<select required name="zone" onchange="dfeeUpd(this.value);tot();precheck(this.value)" class="mt-1 w-full rounded-2xl border border-neutral-200 bg-white px-4 py-3 font-normal outline-none focus:border-g3"><option value="">Select your area</option>${zoneOpts()}</select><span id="dfee" class="mt-1 block text-sm font-normal text-neutral-600"></span></label>
     <details class="text-sm text-neutral-600"><summary class="cursor-pointer font-semibold text-g2">Delivery areas and hours</summary><div class="mt-2">${deliveryHtml()}</div></details>
     <label class="block text-sm font-semibold">Note for your order (optional)<input name="note" class="mt-1 w-full rounded-2xl border border-neutral-200 px-4 py-3 font-normal outline-none focus:border-g3"/></label>
     <div class="rounded-2xl bg-green-50 p-3"><label for="cpn" class="block text-sm font-semibold">Coupon or promo code</label><div class="mt-1 flex gap-2"><input id="cpn" autocomplete="off" autocapitalize="characters" placeholder="Enter code" class="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-g3"/><button type="button" data-a="cpn" class="pill rounded-xl bg-g2 px-4 text-sm font-bold text-white hover:bg-g1">Apply</button></div><p id="cpm" class="mt-1 text-xs"></p></div>
@@ -497,6 +497,22 @@ function checkout(){
     <button id="pb" class="pill w-full rounded-full bg-g2 py-3.5 font-bold text-white shadow-[0_8px_24px_-8px_rgba(76,175,80,.9)] hover:bg-g1 disabled:opacity-60">${ONLINE?"Continue to payment":"Place order"}</button></form>`);
   if(S.pendingCode){$("#cpn").value=S.pendingCode;S.pendingCode=null;cpnApply()}
 }
+/* Availability is checked BEFORE the customer pays: as soon as the area is chosen, and again on "Continue to payment" */
+async function availCheck(zone){
+  const C=SBC();if(!C)return{ok:true,kitchens:{}};
+  const H={apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"};let chk=null;
+  try{const r=await fetch(C.url+"/functions/v1/check-cart",{method:"POST",headers:H,body:JSON.stringify({zone,items:S.cart.map(x=>({n:x.n,q:x.q,p:x.p}))})});chk=await r.json().catch(()=>null)}catch(e){}
+  if(chk&&chk.ok===false)return{ok:false,message:chk.message||"We can't deliver this order to your area yet. Please try another area or dish."};
+  try{const rr=await fetch(C.url+"/rest/v1/rpc/supp_check",{method:"POST",headers:H,body:JSON.stringify({p_zone:zone,p_items:S.cart.map(x=>({n:x.n,q:x.q}))})});const sc=await rr.json().catch(()=>null);
+    if(rr.ok&&sc&&sc.ok===false)return{ok:false,message:sc.message||"Some items are not available in your area right now."}}catch(e){}
+  return{ok:true,kitchens:(chk&&chk.ok===true&&chk.kitchens)||{}}}
+let PRE=0;
+async function precheck(zone){
+  const er=$("#coer"),pb=$("#pb");if(!ONLINE||!er||!pb)return;
+  if(!zone){er.textContent="";pb.disabled=false;return}
+  const my=++PRE;er.textContent="Checking availability in your area…";pb.disabled=true;
+  const av=await availCheck(zone);if(my!==PRE)return;
+  er.textContent=av.ok?"":av.message;pb.disabled=!av.ok}
 let LASTPAY=null,KCH={};
 async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true;const t0=b.textContent;b.textContent="Opening payment…";
   try{const r=await fetch(C.url+"/functions/v1/pay-init",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(LASTPAY)});
@@ -507,11 +523,10 @@ async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true
 async function done(d){
   const groups=cartGroups();if(!groups.length)return;
   KCH={};
-  if(ONLINE){const C0=SBC(),er=$("#coer"),pb0=$("#pb");pb0.disabled=true;pb0.textContent="Checking your area…";let chk=null;
-    try{if(C0){const r=await fetch(C0.url+"/functions/v1/check-cart",{method:"POST",headers:{apikey:C0.key,Authorization:"Bearer "+C0.key,"Content-Type":"application/json"},body:JSON.stringify({zone:d.zone,items:S.cart.map(x=>({n:x.n,q:x.q,p:x.p}))})});chk=await r.json().catch(()=>null)}}catch(e){}
-    KCH=(chk&&chk.ok===true&&chk.kitchens)||{};
-  try{const C1=SBC();if(C1){const rr=await fetch(C1.url+"/rest/v1/rpc/supp_check",{method:"POST",headers:{apikey:C1.key,Authorization:"Bearer "+C1.key,"Content-Type":"application/json"},body:JSON.stringify({p_zone:d.zone,p_items:S.cart.map(x=>({n:x.n,q:x.q}))})});const sc=await rr.json().catch(()=>null);
-    if(rr.ok&&sc&&sc.ok===false){if(er)er.textContent=sc.message||"Some items are not available in your area right now.";pb0.disabled=false;pb0.textContent="Continue to payment";return}}}catch(e){}}
+  if(ONLINE){const er=$("#coer"),pb0=$("#pb");pb0.disabled=true;pb0.textContent="Checking availability…";
+    const av=await availCheck(d.zone);
+    if(!av.ok){if(er)er.textContent=av.message;pb0.disabled=false;pb0.textContent="Continue to payment";return}
+    KCH=av.kitchens||{}}
   const pb=$("#pb");pb.disabled=true;pb.textContent="Placing order…";
   const C=SBC(),multi=groups.length>1,coupon=CP?CP.code:"",tg=couponTarget().key,out=[];
   const newRef=()=>"SHO-"+Math.floor(1000+Math.random()*9000);

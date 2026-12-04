@@ -8,7 +8,7 @@
 <title>SmartyHub Pharmacy</title>
 <script src="/supabase-config.js"></script>
 <style>
-:root{--g:#2E7D32;--g1:#1B5E20;--gl:rgba(46,125,50,.1);--bg:#f4f6f3;--tx:#14181a;--mu:#667085;--bd:#e3e7e2;--card:#fff;--in:#f9faf8;--w:#b45309;--wl:#fef3c7;--r:#b91c1c;--sb:#12331a;--sh:0 1px 2px rgba(16,24,20,.06)}
+:root{color-scheme:light dark;--g:#2E7D32;--g1:#1B5E20;--gl:rgba(46,125,50,.1);--bg:#f4f6f3;--tx:#14181a;--mu:#667085;--bd:#e3e7e2;--card:#fff;--in:#f9faf8;--w:#b45309;--wl:#fef3c7;--r:#b91c1c;--sb:#12331a;--sh:0 1px 2px rgba(16,24,20,.06)}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1210;--tx:#eef1ee;--mu:#98a29b;--bd:#262d29;--card:#171c19;--in:#121614;--gl:rgba(76,175,80,.14);--wl:#3a2c0b;--w:#f2b04c;--r:#f08a8a;--sb:#0a1c0f;--sh:none}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -25,7 +25,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .btn.d{background:var(--card);color:var(--r);border:1px solid var(--bd)}
 .btn.s{padding:7px 12px;min-height:34px;font-size:13px}
 .btn.f{width:100%}
-input[type=text],input[type=tel],input[type=password],input[type=number],input[type=search],input:not([type]){width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
+input[type=text],input[type=tel],input[type=password],input[type=number],input[type=search],input[type=time],input[type=email],input:not([type]){width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
 label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:var(--sh)}
 .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:650;background:var(--bd);color:var(--mu);white-space:nowrap}
@@ -110,10 +110,19 @@ a{color:var(--g)}
 .sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:20px}.sw input:focus-visible+i{outline:2px solid var(--g);outline-offset:2px}
 /* stack by the list's own width, not the screen: works in desktop-site mode on phones too */
 @container (max-width:660px){.lh{display:none}.prow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
-.zp{max-height:360px;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:8px}
-.lga{padding:6px 0;border-bottom:1px solid var(--bd)}.lga:last-child{border:0}
-.zl{display:flex;gap:8px;align-items:center;min-height:36px}
-.za{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 12px;padding-left:26px}
+.zq{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.zq input{flex:1 1 200px}.zqa{display:flex;gap:6px}
+.zp{border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.lga{border-bottom:1px solid var(--bd)}.lga:last-child{border:0}
+.lga summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;min-height:52px}
+.lga summary::-webkit-details-marker{display:none}
+.lga summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:.15s;flex:none}
+.lga[open] summary::before{transform:rotate(45deg)}
+.ln{font-weight:700;flex:1}.lc{color:var(--mu);font-size:13px}.la{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);padding:6px 4px}
+.za{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 16px}
+.zc{position:relative;cursor:pointer}.zc input{position:absolute;opacity:0;pointer-events:none}
+.zc span{display:inline-block;padding:9px 14px;border:1px solid var(--bd);border-radius:999px;font-size:14px;background:var(--in)}
+.zc input:checked+span{background:var(--g);border-color:var(--g);color:#fff}.zc input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.bl{margin-top:6px}.bl button{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--bd);border-top:0;background:var(--card)}.bl button:first-child{border-top:1px solid var(--bd);border-radius:10px 10px 0 0}.bl button:last-child{border-radius:0 0 10px 10px}.bl button:hover{background:var(--in)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
 .bar.on{display:flex}@media(min-width:900px){.bar{left:260px;padding-left:28px;padding-right:28px}}
 
@@ -187,22 +196,36 @@ $("#out").onclick=()=>logout();
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const pw=(n,a)=>`<div class="pw"><input name="${n}" type="password" autocomplete="${a}" minlength="6" required/><button type="button" class="eye" data-eye aria-label="Show password">${EYE}</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=b.previousElementSibling,h=i.type==="password";i.type=h?"text":"password";b.setAttribute("aria-label",h?"Hide password":"Show password")});
-function loginView(msg,mode){
-  const first=(mode||"login")==="first";
-  $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>Your pharmacy, connected to every order.</h1><p>Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.</p></div><span style="opacity:.6;font-size:13px">Pharmacy partner portal</span></section>
-  <section class="lform"><div class="lbox"><div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub Pharmacy</div><div class="seg"><button data-m="login" class="${first?"":"on"}">Log in</button><button data-m="first" class="${first?"on":""}">First time here</button></div>
-  <form id="lf"><label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/>
-  ${first?`<label class="l">Activation code from SmartyHub</label><input name="c" autocapitalize="characters" autocomplete="off" required/><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`:`<label class="l">Password</label>${pw("w","current-password")}`}
-  <p class="err" id="er">${esc(msg||"")}</p><button class="btn f" id="lb">${first?"Create my login":"Log in"}</button></form>
-  <p class="mu" style="margin-top:14px">${first?"SmartyHub sends you an activation code on WhatsApp. You use it once to create your own password.":"Forgot your password? Message SmartyHub and we will send a new activation code."}</p></div></section>`;
+function loginView(msg,mode,note){
+  mode=mode||"login";const K=PH?"pharmacy":"kitchen",URLR=(C.url||"")+"/functions/v1/partner-register";
+  const tab=(m,l)=>`<button data-m="${m}" class="${mode===m?"on":""}">${l}</button>`;
+  const fields=mode==="login"?`<label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Password</label>${pw("w","current-password")}`
+   :mode==="create"?`<label class="l">${PH?"Pharmacy":"Kitchen"} name</label><input name="b" maxlength="60" autocomplete="organization" required/><label class="l">WhatsApp number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Email (optional)</label><input name="e" type="email" autocomplete="email"/><label class="l">Choose a password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`
+   :`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" required/><label class="l">Activation code</label><input name="c" autocapitalize="characters" autocomplete="off" required/><fieldset id="npw" hidden disabled style="border:0;padding:0;margin:0"><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}</fieldset>`;
+  const btn=mode==="login"?"Log in":mode==="create"?"Create account":"Activate";
+  const help=mode==="login"?"Forgot your password? Message SmartyHub and we will send a new activation code."
+   :mode==="create"?"After you sign up, SmartyHub sends you an activation code on WhatsApp. Then you add your bank details, address and delivery areas inside your dashboard."
+   :"Enter the code SmartyHub sent you on WhatsApp. It is used once.";
+  $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>${PH?"Your pharmacy, connected to every order.":"Your kitchen, connected to every order."}</h1><p>${PH?"Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><span style="opacity:.6;font-size:13px">${PH?"Pharmacy":"Kitchen"} partner portal</span></section>
+  <section class="lform"><div class="lbox"><div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><div class="seg">${tab("login","Log in")}${tab("create","Create account")}${tab("code","Have a code?")}</div>
+  <form id="lf">${fields}<p class="err" id="er">${esc(msg||"")}</p>${note?`<p style="color:var(--g);font-weight:600;margin:10px 0 0">${esc(note)}</p>`:""}<button class="btn f" id="lb" style="margin-top:12px">${btn}</button></form>
+  <p class="mu" style="margin-top:14px">${help}</p></div></section>`;
   document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
-  $("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=$("#lb");$("#er").textContent="";
-    if(first&&f.w.value!==f.w2.value){$("#er").textContent="The two passwords do not match.";return}
+  $("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=$("#lb"),er=$("#er");er.textContent="";
+    const pwOn=f.w&&!f.w.disabled;
+    if(pwOn&&mode!=="login"&&f.w.value!==f.w2.value){er.textContent="The two passwords do not match.";return}
     b.disabled=true;b.textContent="Please wait…";
-    try{const j=await api(first?{action:"activate",phone:f.p.value,code:f.c.value,password:f.w.value,want:PAGE_KIND}:{action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});
-      if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");
-      T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start()}
-    catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;$("#er").textContent=m+(/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=first?"Create my login":"Log in"}}}
+    try{
+      if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
+      if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
+        $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
+        $("#goc").onclick=()=>loginView("","code");return}
+      const body={action:"activate",kind:PAGE_KIND,phone:f.p.value,code:f.c.value};if(pwOn)body.password=f.w.value;
+      const j=await api(body,URLR);
+      if(j.need_password){$("#npw").hidden=false;$("#npw").disabled=false;er.textContent="Choose your password to finish.";b.disabled=false;b.textContent="Activate";return}
+      loginView("","login","Your account is active. Log in with your password.")}
+    catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;er.textContent=m+(mode==="login"&&/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=btn}}}
+
 
 /* ---------- shell + nav ---------- */
 const openNav=o=>document.body.classList.toggle("nav",o);
@@ -210,7 +233,7 @@ $("#burger").onclick=()=>openNav(true);$("#scrim").onclick=()=>openNav(false);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){openNav(false);closeSheet()}});
 $("#nav").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;go(b.dataset.v)};
 function go(v){
-  if(v==="mybank"){openNav(false);BRN=BRN||[];brBank(NAME);return}
+  if(v==="mybank"){openNav(false);myBank();return}
   if(VIEW==="stock"&&Object.keys(DIRTY).length&&v!=="stock"&&!confirm("You have unsaved stock changes. Leave without saving?"))return;
   if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
   VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
@@ -415,9 +438,14 @@ const lgaOf=z=>String(z).split(" — ")[0],areaOf=z=>String(z).split(" — ").sl
 function zonePicker(all,sel,nm){
   const g=new Map();(all||[]).forEach(z=>{const k=lgaOf(z);if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
   const S=new Set(sel||[]);
-  return`<div class="zp">${[...g].map(([lga,zs])=>`<div class="lga"><label class="zl"><input type="checkbox" data-lga style="width:auto" ${zs.every(z=>S.has(z))?"checked":""}/> <b>${esc(lga)}</b></label><div class="za">${zs.map(z=>`<label class="zl"><input type="checkbox" name="${nm}" value="${esc(z)}" style="width:auto" ${S.has(z)?"checked":""}/> ${esc(areaOf(z))}</label>`).join("")}</div></div>`).join("")||'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div>`}
-document.addEventListener("change",e=>{const t=e.target;if(t&&t.matches&&t.matches("input[data-lga]")){t.closest(".lga").querySelectorAll('.za input[type=checkbox]').forEach(i=>{i.checked=t.checked})}
-  else if(t&&t.matches&&t.matches(".za input[type=checkbox]")){const l=t.closest(".lga"),a=[...l.querySelectorAll(".za input")];l.querySelector("input[data-lga]").checked=a.every(i=>i.checked)}});
+  return`<div class="zq"><input type="search" id="zq" placeholder="Search an area, e.g. Lekki" autocomplete="off"/><div class="zqa"><button type="button" class="btn o s" data-zall="1">All Lagos</button><button type="button" class="btn o s" data-zall="0">Clear</button></div></div>
+  <div class="zp">${[...g].map(([lga,zs])=>{const n=zs.filter(z=>S.has(z)).length;return`<details class="lga" ${n?"open":""}><summary><span class="ln">${esc(lga)}</span><span class="lc">${n}/${zs.length}</span><label class="la" onclick="event.stopPropagation()"><input type="checkbox" data-lga style="width:auto" ${n===zs.length?"checked":""}/> All</label></summary><div class="za">${zs.map(z=>`<label class="zc"><input type="checkbox" name="${nm}" value="${esc(z)}" ${S.has(z)?"checked":""}/><span>${esc(areaOf(z))}</span></label>`).join("")}</div></details>`}).join("")||'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div>`}
+function zoneCount(root){root.querySelectorAll(".lga").forEach(l=>{const a=[...l.querySelectorAll(".za input")],n=a.filter(i=>i.checked).length;l.querySelector(".lc").textContent=n+"/"+a.length;l.querySelector("input[data-lga]").checked=n===a.length});const c=$("#cv_n");if(c)c.textContent=root.querySelectorAll(".za input:checked").length}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches)return;
+  if(t.matches("input[data-lga]")){t.closest(".lga").querySelectorAll(".za input").forEach(i=>{i.checked=t.checked})}
+  if(t.matches("input[data-lga], .za input")){zoneCount(t.closest(".zp")||document)}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-zall]");if(!b)return;const z=document.querySelector(".zp");if(!z)return;z.querySelectorAll(".za input").forEach(i=>{i.checked=b.dataset.zall==="1"});z.querySelectorAll(".lga").forEach(l=>{l.open=b.dataset.zall==="1"});zoneCount(z)});
+document.addEventListener("input",e=>{if(e.target.id!=="zq")return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll(".zp .lga").forEach(l=>{let any=false;l.querySelectorAll(".zc").forEach(c=>{const m=!q||c.textContent.toLowerCase().includes(q)||l.querySelector(".ln").textContent.toLowerCase().includes(q);c.style.display=m?"":"none";if(m)any=true});l.style.display=any?"":"none";if(q&&any)l.open=true})});
 async function coverageView(){
   $("#app").innerHTML='<p class="empty">Loading…</p>';
   try{COV=await api({action:"coverage_get",token:T});if(VIEW==="coverage")drawCoverage()}
@@ -425,7 +453,7 @@ async function coverageView(){
 function drawCoverage(){
   $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Where you deliver from</b><p class="mu">Orders are only sent to you for the areas you tick, and riders use your address. The more exact it is, the better the match.</p>
   <label class="l">Full address of your ${PH?"pharmacy":"kitchen"} (street, area, city)</label><input id="cv_a" maxlength="250" value="${esc(COV.address||"")}" placeholder="e.g. 12 Allen Avenue, Ikeja, Lagos"/>
-  <label class="l">Areas you deliver to (${COV.mine.length} selected)</label>${zonePicker(COV.zones,COV.mine,"cv_z")}
+  <label class="l">Areas you deliver to (<span id="cv_n">${COV.mine.length}</span> selected)</label>${zonePicker(COV.zones,COV.mine,"cv_z")}
   <button class="btn f" id="cv_s" style="margin-top:14px">Save</button></div></div>`}
 document.addEventListener("click",async e=>{const b=e.target.closest("#cv_s");if(!b)return;
   const zones=[...document.querySelectorAll('input[name="cv_z"]:checked')].map(i=>i.value);
@@ -521,7 +549,7 @@ async function requestView(){
 /* ---------- branch accounts (main accounts only) ---------- */
 const URLB=(C.url||"")+"/functions/v1/branch-api";
 let AS="",ISBR=false,BRN=null,BZ=[],BANKL=null,BRA=[];
-function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR?!allow.includes(v):v==="mybank")});if(ISBR&&VIEW!=="orders")go("orders")}
+function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR&&!allow.includes(v))});if(ISBR&&VIEW!=="orders")go("orders")}
 const waNo=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d.length===10?"234"+d:d};
 async function branchView(){
   $("#app").innerHTML='<p class="empty">Loading branches…</p>';
@@ -550,19 +578,25 @@ function brCode(name,phone,code){
   <div class="card" style="text-align:center;font-size:28px;font-weight:800;letter-spacing:4px;margin:14px 0">${esc(code)}</div>
   <a class="btn f" href="https://wa.me/${waNo(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>
   <button class="btn o f" style="margin-top:8px" id="br_copy" data-t="${esc(msg)}">Copy message</button><button class="btn o f" style="margin-top:8px" data-close>Done</button>`)}
+async function myBank(){try{const j=await api({action:"bank_get",token:T},URLB);BRN=[{name:NAME,bank:j.bank}];brBank(NAME)}catch(e){if(e.message!=="auth")toast(e.message)}}
 async function brBank(name){
-  const x=BRN.find(b=>b.name===name);
-  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">${esc(name)}. Payouts for this branch's orders go to this account.</p>${x&&x.bank?`<p class="mu">Current: ${esc(x.bank.bank_name)} ••${esc(x.bank.last4)} (${esc(x.bank.account_name)})</p>`:""}<p class="mu" id="bk_w">Loading banks…</p>`);
+  const x=(BRN||[]).find(b=>b.name===name);
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">Payouts for ${esc(name)}'s orders go to this account.</p><p class="mu" id="bk_w">Loading banks…</p>`);
   try{if(!BANKL){const j=await api({action:"banks",token:T},URLB);BANKL=j.banks||[]}}catch(e){if(e.message!=="auth")toast(e.message);return}
-  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">${esc(name)}. Payouts for this branch's orders go to this account.</p>${x&&x.bank?`<p class="mu">Current: ${esc(x.bank.bank_name)} ••${esc(x.bank.last4)} (${esc(x.bank.account_name)})</p>`:""}
-  <label class="l">Bank</label><select id="bk_b" class="sel"><option value="">Choose bank</option>${BANKL.map(b=>`<option value="${esc(b.code)}">${esc(b.name)}</option>`).join("")}</select>
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">Payouts for ${esc(name)}'s orders go to this account.</p>
+  ${x&&x.bank?`<div class="card" style="margin:12px 0;padding:12px"><b>${esc(x.bank.bank_name||"Bank account")} ••${esc(x.bank.last4)}</b><div class="mu">${esc(x.bank.account_name)}</div></div>`:""}
+  <label class="l">Bank</label><input id="bk_q" autocomplete="off" placeholder="Search your bank, e.g. GTBank or OPay"/><input type="hidden" id="bk_b"/><div id="bk_l" class="bl"></div>
   <label class="l">Account number</label><input id="bk_n" inputmode="numeric" maxlength="10" placeholder="10 digits"/>
   <p class="mu" id="bk_r" style="margin:8px 0 0;min-height:20px"></p>
-  <div class="two" style="margin-top:12px"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`)}
+  <div class="two" style="margin-top:12px"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`);
+  bankList("")}
+function bankList(q){const l=$("#bk_l");if(!l)return;q=String(q||"").toLowerCase().trim();const r=(BANKL||[]).filter(b=>!q||b.name.toLowerCase().includes(q)).slice(0,6);
+  l.innerHTML=r.map(b=>`<button type="button" data-bank="${esc(b.code)}" data-bn="${esc(b.name)}">${esc(b.name)}</button>`).join("")||'<p class="mu" style="padding:8px">No bank found.</p>'}
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
   if(g("#br_add")&&BRN)return brEdit(null);
   let t;
+  if(t=g("[data-bank]")){const h=$("#bk_b");h.value=t.dataset.bank;h.dataset.name=t.dataset.bn;$("#bk_q").value=t.dataset.bn;$("#bk_l").innerHTML="";const sv=$("#bk_s");if(sv)sv.disabled=true;$("#bk_r").textContent="";return}
   if(t=g("[data-bre]"))return brEdit(t.dataset.bre);
   if(t=g("[data-brb]"))return brBank(t.dataset.brb);
   if(t=g("[data-brc]")){const n=t.dataset.brc;if(!confirm("Make a new activation code for "+n+"? Their current password stops working until they use it."))return;
@@ -580,10 +614,11 @@ document.addEventListener("click",async e=>{
     try{const j=await api({action:"bank_resolve",token:T,name:$("#bk_s").dataset.n,bank_code:$("#bk_b").value,account_number:$("#bk_n").value},URLB);r.textContent="Account name: "+j.account_name;$("#bk_s").disabled=false}
     catch(err){r.textContent=err.message;$("#bk_s").disabled=true}return}
   if(t=g("#bk_s")){t.disabled=true;t.textContent="Saving…";const sel=$("#bk_b");
-    try{await api({action:"bank_save",token:T,name:t.dataset.n,bank_code:sel.value,bank_name:sel.options[sel.selectedIndex].text,account_number:$("#bk_n").value},URLB);toast("Bank details saved");closeSheet();if(!ISBR)branchView()}
+    try{await api({action:"bank_save",token:T,name:t.dataset.n,bank_code:sel.value,bank_name:sel.dataset.name||"",account_number:$("#bk_n").value},URLB);toast("Bank details saved");closeSheet();if(!ISBR)branchView()}
     catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent="Save"}return}
 });
-document.addEventListener("input",e=>{if(e.target.id==="bk_n"||e.target.id==="bk_b"){const s=$("#bk_s");if(s)s.disabled=true;const r=$("#bk_r");if(r)r.textContent=""}});
+document.addEventListener("input",e=>{if(e.target.id==="bk_q"){bankList(e.target.value);const h=$("#bk_b");if(h)h.value="";const s2=$("#bk_s");if(s2)s2.disabled=true}
+  if(e.target.id==="bk_n"||e.target.id==="bk_b"){const s=$("#bk_s");if(s)s.disabled=true;const r=$("#bk_r");if(r)r.textContent=""}});
 
 /* ---------- branch sales (main account) ---------- */
 let SAL=null,SALP="day";
