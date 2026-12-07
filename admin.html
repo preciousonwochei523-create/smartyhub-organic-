@@ -291,10 +291,10 @@ async function kmReject(id){
 /* ---------- new vendors: self sign-ups. The activation code comes to admin, who forwards it on WhatsApp ---------- */
 let SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set();
 async function sgLoad(){
-  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("name,account_number"),sb.from("partner_branches").select("partner_name,lat")]);
+  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("name,account_number"),sb.from("partner_branches").select("partner_name,address")]);
   SGERR=x.error?x.error.message:"";SG=x.data||[];
   SGBANK=new Set((y.data||[]).filter(r=>r.account_number).map(r=>String(r.name).toLowerCase()));
-  SGPIN=new Set((z.data||[]).filter(r=>r.lat!=null).map(r=>String(r.partner_name).toLowerCase()));
+  SGPIN=new Set((z.data||[]).filter(r=>r.address).map(r=>String(r.partner_name).toLowerCase()));
   SGLOAD=true;if(tab==="signups")draw();sgCount()}
 async function sgCount(){try{const {count,error}=await sb.from("partner_signups").select("id",{count:"exact",head:true}).eq("status","new");if(error)return;
   const t=TABS.find(q=>q[0]==="signups"),l="New Vendors"+(count?" ("+count+")":"");if(t&&t[1]!==l){t[1]=l;draw()}}catch(e){}}
@@ -312,7 +312,7 @@ function signupsView(){
     ${r.status==="new"?`<div class="mt-3 rounded-xl bg-neutral-50 p-3"><div class="text-xs text-neutral-500">Activation code</div><div class="text-2xl font-extrabold tracking-widest">${esc(r.code)}</div></div>
     <div class="mt-3 flex flex-wrap gap-2"><a class="btn bg-g2 text-white" target="_blank" rel="noopener" href="https://wa.me/${sgWa(r.phone)}?text=${encodeURIComponent(sgMsg(r))}">Send code on WhatsApp</a><button class="btn border border-neutral-300 bg-white" onclick="sgReject('${r.id}')">Reject</button></div>`:""}
     <div class="mt-3 flex justify-end"><button class="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700" onclick="sgDelete('${r.id}')">Delete vendor</button></div>
-    ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address,"Address")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}${chip(SGPIN.has(nm),"Pickup pin")}</div><p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves in their dashboard. Orders only reach them once all four are done.</p>`:""}</div>`};
+    ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address,"Address")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}${chip(SGPIN.has(nm),"Pickup location")}</div><p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves in their dashboard. Orders only reach them once these are done.</p>`:""}</div>`};
   const open=SG.filter(r=>r.status==="new"),done=SG.filter(r=>r.status!=="new");
   return `<div class="space-y-5"><section><h2 class="mb-2 font-extrabold">Waiting for you (${open.length})</h2><div class="grid gap-3 md:grid-cols-2">${open.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nobody waiting. New kitchens and pharmacies appear here with their activation code.</p>'}</div></section>
   <section><h2 class="mb-2 font-extrabold">Activated and past (${done.length})</h2><div class="grid gap-3 md:grid-cols-2">${done.map(card).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section></div>`}

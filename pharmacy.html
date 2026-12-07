@@ -151,14 +151,13 @@ a{color:var(--g)}
     <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
     <nav class="nav" id="nav">
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
-      <button data-v="coverage"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Delivery areas</button>
       <button data-v="sales"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Branch sales</button>
       <button data-v="mybank"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Bank details</button>
       <button data-v="branches"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Branch accounts</button>
       <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
       <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
       <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
-      <button data-v="places" data-ph><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>My locations</button>
+      <button data-v="places" data-ph><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Locations</button>
     </nav>
     <div class="who"><b id="sn"></b><span id="role"></span> partner<button id="out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button></div>
   </aside>
@@ -180,7 +179,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={coverage:"Delivery areas",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"My locations"};
+const TITLES={sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"Locations"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false,BRS=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -246,8 +245,7 @@ function paint(){
   if(VIEW==="orders")drawOrders();
   else if(VIEW==="stock")stockView();
   else if(VIEW==="bulk")bulkView();
-  else if(VIEW==="places")placesView();
-  else if(VIEW==="coverage")coverageView();
+  else if(VIEW==="places")locationView();
   else requestView()}
 function start(){
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);
@@ -391,49 +389,8 @@ function openSheet(h){$("#sheetc").innerHTML=h;$("#sheet").classList.add("on")}
 function closeSheet(){$("#sheet").classList.remove("on")}
 $("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))closeSheet()};
 
-/* ---------- my locations (pickup branches) ---------- */
-let BR=[];
-async function placesView(){
-  try{const j=await api({action:"branch_list",token:T});BR=j.branches||[]}catch(e){if(e.message!=="auth")toast(e.message);return}
-  if(VIEW!=="places")return;
-  $("#app").innerHTML=`<div class="tools">
-  <div class="card"><b>Where riders pick up</b><p class="mu">Riders close to your branch see new orders and accept them, so every branch needs its full address and a map pin. You can add as many branches as you have.</p></div>
-  ${BR.map(b=>`<div class="card"><b>${esc(b.label)}</b>${b.pin?"":' <span class="tag w">Map pin missing</span>'}<p class="mu">${esc(b.address)}${b.phone?" · "+esc(b.phone):""}</p><div class="two" style="margin-top:10px"><button class="btn o s" data-be="${esc(b.id)}">Edit</button><button class="btn o s" data-bd="${esc(b.id)}">Remove</button></div></div>`).join("")}
-  <button class="btn f" id="bnew">${BR.length?"Add another branch":"Add your first branch"}</button></div>`}
-function branchForm(b){
-  b=b||{};
-  openSheet(`<h3>${b.id?"Edit branch":"Add a branch"}</h3>
-  <label class="l">Branch name</label><input id="br_l" maxlength="60" value="${esc(b.label||"")}" placeholder="e.g. Yaba main shop"/>
-  <label class="l">Full address</label><input id="br_a" maxlength="200" value="${esc(b.address||"")}" placeholder="Street, area, city"/>
-  <label class="l">Phone for the rider (optional)</label><input id="br_p" type="tel" maxlength="20" value="${esc(b.phone||"")}"/>
-  <label class="l">Map pin</label><button class="btn o" id="br_g" type="button">Use my current location</button>
-  <p class="mu" id="br_m" style="margin:6px 0 0">${b.pin?"Pin saved ✓":"Stand at your shop and tap the button so riders can find you."}</p>
-  <input type="hidden" id="br_lat" value="${b.lat??""}"/><input type="hidden" id="br_lng" value="${b.lng??""}"/>
-  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="br_s" data-id="${esc(b.id||"")}">Save</button></div>`)}
-document.addEventListener("click",async e=>{
-  if(e.target.closest("#bnew"))return branchForm();
-  const ed=e.target.closest("[data-be]");if(ed)return branchForm(BR.find(x=>x.id===ed.dataset.be));
-  const dl=e.target.closest("[data-bd]");
-  if(dl){if(!confirm("Remove this branch?"))return;
-    try{await api({action:"branch_delete",token:T,id:dl.dataset.bd});toast("Removed");placesView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
-  if(e.target.closest("#br_g")){
-    if(!navigator.geolocation)return toast("This phone cannot share its location");
-    const m=$("#br_m");m.textContent="Finding your location…";
-    navigator.geolocation.getCurrentPosition(pos=>{$("#br_lat").value=pos.coords.latitude.toFixed(6);$("#br_lng").value=pos.coords.longitude.toFixed(6);
-      m.textContent="Pin saved ✓ (accurate to about "+Math.round(pos.coords.accuracy)+" m)"},
-      ()=>{m.textContent="Could not get your location. Allow location access for this site, then try again."},{enableHighAccuracy:true,timeout:15000});return}
-  const sv=e.target.closest("#br_s");if(!sv)return;
-  const label=$("#br_l").value.trim(),address=$("#br_a").value.trim(),lat=$("#br_lat").value,lng=$("#br_lng").value;
-  if(!label)return toast("Enter the branch name");
-  if(address.length<8)return toast("Enter the full address");
-  if(!lat||!lng)return toast("Tap Use my current location to set the map pin");
-  sv.disabled=true;sv.textContent="Saving…";
-  try{await api({action:"branch_save",token:T,branch:{id:sv.dataset.id||undefined,label,address,phone:$("#br_p").value.trim(),lat:+lat,lng:+lng}});
-    closeSheet();toast("Saved");placesView()}
-  catch(err){if(err.message!=="auth")toast(err.message);sv.disabled=false;sv.textContent="Save"}});
 
 /* ---------- delivery areas (coverage) + full address ---------- */
-let COV=null;
 const lgaOf=z=>String(z).split(" — ")[0],areaOf=z=>String(z).split(" — ").slice(1).join(" — ")||String(z);
 function zonePicker(all,sel,nm){
   const g=new Map();(all||[]).forEach(z=>{const k=lgaOf(z);if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
@@ -446,20 +403,31 @@ document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches)return
   if(t.matches("input[data-lga], .za input")){zoneCount(t.closest(".zp")||document)}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-zall]");if(!b)return;const z=document.querySelector(".zp");if(!z)return;z.querySelectorAll(".za input").forEach(i=>{i.checked=b.dataset.zall==="1"});z.querySelectorAll(".lga").forEach(l=>{l.open=b.dataset.zall==="1"});zoneCount(z)});
 document.addEventListener("input",e=>{if(e.target.id!=="zq")return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll(".zp .lga").forEach(l=>{let any=false;l.querySelectorAll(".zc").forEach(c=>{const m=!q||c.textContent.toLowerCase().includes(q)||l.querySelector(".ln").textContent.toLowerCase().includes(q);c.style.display=m?"":"none";if(m)any=true});l.style.display=any?"":"none";if(q&&any)l.open=true})});
-async function coverageView(){
+/* ---------- Locations: pickup location (branch name, full address, nearest bus stop) + delivery areas ---------- */
+const MAPS=!!window.SHO_MAPS_KEY; /* the map pin appears here as soon as a map key is connected (window.SHO_MAPS_KEY in supabase-config.js) */
+let LOC=null,LATLNG=null;
+async function locationView(){
   $("#app").innerHTML='<p class="empty">Loading…</p>';
-  try{COV=await api({action:"coverage_get",token:T});if(VIEW==="coverage")drawCoverage()}
+  try{LOC=await api({action:"location_get",token:T});LATLNG=null;if(VIEW==="places")drawLocation()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
-function drawCoverage(){
-  $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Where you deliver from</b><p class="mu">Orders are only sent to you for the areas you tick, and riders use your address. The more exact it is, the better the match.</p>
-  <label class="l">Full address of your ${PH?"pharmacy":"kitchen"} (street, area, city)</label><input id="cv_a" maxlength="250" value="${esc(COV.address||"")}" placeholder="e.g. 12 Allen Avenue, Ikeja, Lagos"/>
-  <label class="l">Areas you deliver to (<span id="cv_n">${COV.mine.length}</span> selected)</label>${zonePicker(COV.zones,COV.mine,"cv_z")}
-  <button class="btn f" id="cv_s" style="margin-top:14px">Save</button></div></div>`}
-document.addEventListener("click",async e=>{const b=e.target.closest("#cv_s");if(!b)return;
+function drawLocation(){
+  $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Pickup location</b>
+  <label class="l">Branch name</label><input id="lc_n" maxlength="60" value="${esc(LOC.label)}" placeholder="e.g. Ikeja"/>
+  <label class="l">Full address</label><input id="lc_a" maxlength="200" value="${esc(LOC.address)}" placeholder="e.g. 12 Allen Avenue, Ikeja, Lagos"/>
+  <label class="l">Nearest bus stop</label><input id="lc_b" maxlength="80" value="${esc(LOC.bus_stop)}" placeholder="e.g. Allen Roundabout"/>
+  ${MAPS?`<label class="l">Map pin</label><button class="btn o" id="lc_pin" type="button">Use my current location</button><p class="mu" id="lc_pr" style="margin:6px 0 0">${LOC.pin?"Pin saved ✓":""}</p>`:""}</div>
+  <div class="card"><b>Delivery areas</b> <span class="mu">(<span id="cv_n">${LOC.mine.length}</span> selected)</span>${zonePicker(LOC.zones,LOC.mine,"cv_z")}</div>
+  <button class="btn f" id="lc_s">Save</button></div>`}
+document.addEventListener("click",async e=>{
+  const pin=e.target.closest("#lc_pin");
+  if(pin){if(!navigator.geolocation)return toast("This phone cannot share its location.");pin.disabled=true;pin.textContent="Getting location…";
+    navigator.geolocation.getCurrentPosition(p=>{LATLNG={lat:p.coords.latitude,lng:p.coords.longitude};pin.disabled=false;pin.textContent="Use my current location";$("#lc_pr").textContent="Pin ready ✓ Save to keep it"},()=>{pin.disabled=false;pin.textContent="Use my current location";toast("Allow location access, or save without the pin.")},{enableHighAccuracy:true,timeout:15000});return}
+  const b=e.target.closest("#lc_s");if(!b)return;
   const zones=[...document.querySelectorAll('input[name="cv_z"]:checked')].map(i=>i.value);
   b.disabled=true;b.textContent="Saving…";
-  try{await api({action:"coverage_save",token:T,zones,address:$("#cv_a").value});toast("Saved. New orders will follow these areas.");COV=null;coverageView()}
+  try{await api({action:"location_save",token:T,label:$("#lc_n").value,address:$("#lc_a").value,bus_stop:$("#lc_b").value,zones,...(LATLNG||{})});toast("Saved");locationView()}
   catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;b.textContent="Save"}});
+
 
 /* ---------- new-order alert: loud repeating sound, vibration, notification, screen stays on ---------- */
 let AU=null,UNL=false,RING=null,RSEEN=new Set(),WL=null;
