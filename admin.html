@@ -132,7 +132,7 @@ function draw(){
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups")sgLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
+function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups")sgLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
@@ -758,7 +758,7 @@ const ST=[["new","New"],["preparing","Preparing"],["out","Out for delivery"],["d
 const wn=p=>{p=String(p||"").replace(/\D/g,"");return p.startsWith("0")?"234"+p.slice(1):p};
 const olines=o=>(o.items||[]).map(i=>`${i.q} x ${i.n}${i.o?" ("+i.o+")":""}`);
 function ordersView(){
-  return `<div class="flex flex-wrap items-center gap-2">${[["active","Active"],["delivered","Delivered"],["all","All"]].map(([k,l])=>`<button class="btn ${OF===k?"bg-g2 text-white":"border border-neutral-300 bg-white"}" onclick="OF='${k}';draw()">${l}</button>`).join("")}<button class="btn ml-auto border border-neutral-300 bg-white" onclick="ordersLoad()">Refresh</button></div>
+  return `<div class="flex flex-wrap items-center gap-2">${[["active","Active"],["delivered","Delivered"],["all","All"]].map(([k,l])=>`<button class="btn ${OF===k?"bg-g2 text-white":"border border-neutral-300 bg-white"}" onclick="OF='${k}';draw()">${l}</button>`).join("")}<button class="btn ml-auto border border-neutral-300 bg-white" onclick="ordersLoad()">Refresh</button><button class="btn ${OMODE?"bg-red-600 text-white":"border border-neutral-300 bg-white"}" onclick="ordCleanup()">${OMODE?"Done":"Clean up"}</button></div>
   <div class="mt-2 flex flex-wrap gap-2">${[["all","All orders"],["food","Food"],["supp","Supplements"]].map(([k,l])=>`<button class="btn ${TF===k?"bg-neutral-800 text-white":"border border-neutral-300 bg-white"}" onclick="TF='${k}';draw()">${l}</button>`).join("")}</div><div id="ol" class="mt-3 space-y-3">${ordRows()}</div>`;
 }
 async function ordersLoad(){
@@ -768,12 +768,31 @@ async function ordersLoad(){
 }
 setInterval(()=>{if(sb&&D&&tab==="orders"&&!document.hidden&&!document.activeElement?.matches("select"))ordersLoad()},30000);
 const ordOpts=(a,cur)=>`<option value="">Not assigned</option>`+a.map(x=>`<option ${x.name===cur?"selected":""}>${esc(x.name)}</option>`).join("");
+function ordShown(){return (ORD||[]).filter(o=>(OF==="all"||(OF==="active"?!["delivered","cancelled"].includes(o.status):o.status==="delivered"))&&(TF==="all"||(TF==="supp")===isSupp(o)))}
+let OMODE=false;const OSEL=new Set();
+function ordPick(ref,on){on?OSEL.add(ref):OSEL.delete(ref);ordBar()}
+function ordBar(){let b=$("#ordbar");if(!OMODE||tab!=="orders"){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="ordbar";b.className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-neutral-200 bg-white p-3 shadow-lg lg:left-[260px]";document.body.appendChild(b)}
+  b.innerHTML=`<span class="text-sm font-semibold">${OSEL.size} selected</span><button class="btn ml-auto border border-neutral-300 bg-white" onclick="ordAll()">Select all shown</button><button class="btn bg-red-600 text-white" ${OSEL.size?"":"disabled"} onclick="ordDel([...OSEL])">Delete selected</button>`}
+function ordAll(){ordShown().forEach(o=>OSEL.add(o.ref));const l=$("#ol");if(l)l.innerHTML=ordRows();ordBar()}
+function ordCleanup(){OMODE=!OMODE;OSEL.clear();draw();ordBar()}
+async function ordDel(refs){
+  if(!refs.length)return;
+  if(!confirm("Delete "+refs.length+" order"+(refs.length===1?"":"s")+"? They are removed from your orders, sales and finance records. This cannot be undone."))return;
+  let r=await sb.rpc("admin_delete_orders",{p_refs:refs,p_force:false});
+  if(r.error)return toast("Could not delete: "+r.error.message);
+  if(r.data&&r.data.ok===false)return toast(r.data.message||"Could not delete");
+  const sk=(r.data&&r.data.skipped)||[];let n=(r.data&&r.data.deleted)||0;
+  if(sk.length&&confirm(sk.length+" of them are still in progress ("+sk.slice(0,4).join(", ")+(sk.length>4?"…":"")+"). Delete those too?")){
+    const r2=await sb.rpc("admin_delete_orders",{p_refs:sk,p_force:true});if(r2.error)toast("Could not delete: "+r2.error.message);else n+=((r2.data&&r2.data.deleted)||0)}
+  OSEL.clear();toast(n+" order"+(n===1?"":"s")+" deleted");await ordersLoad();ordBar()}
 function ordRows(){
   if(!ORD)return '<p class="py-10 text-center text-neutral-500">Loading…</p>';
-  const L=ORD.filter(o=>(OF==="all"||(OF==="active"?!["delivered","cancelled"].includes(o.status):o.status==="delivered"))&&(TF==="all"||(TF==="supp")===isSupp(o)));
+  const L=ordShown();
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">No orders here yet.</p>';
   return L.map(o=>{const paid=o.payment_status==="paid",lab=(ST.find(x=>x[0]===o.status)||[,o.status])[1];
-  return `<div class="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
+  return `<div class="rounded-2xl border ${OSEL.has(o.ref)?"border-red-400 bg-red-50":"border-neutral-200 bg-white"} p-4 shadow-sm">
+  ${OMODE?`<label class="mb-2 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" style="width:20px;height:20px" ${OSEL.has(o.ref)?"checked":""} onchange="ordPick('${o.ref}',this.checked);this.closest('div.rounded-2xl').classList.toggle('bg-red-50',this.checked)"/> Select this order</label>`:""}
   <div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${esc(o.ref)} <span class="ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${o.status==="new"?"bg-amber-100 text-amber-800":"bg-green-100 text-g1"}">${esc(lab)}</span> <span class="ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${isSupp(o)?"bg-blue-100 text-blue-800":"bg-orange-100 text-orange-800"}">${isSupp(o)?"Supplements":"Food"}</span></p><p class="text-xs text-neutral-500">${new Date(o.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})} · ${esc(o.zone||"")}</p></div><p class="text-right font-extrabold text-g2">${fmt(o.total)}</p></div>
   <p class="mt-2 text-sm font-semibold">${esc(o.customer_name)} · <a class="text-g2 underline" href="tel:${esc(o.phone)}">${esc(o.phone)}</a></p>
   <p class="text-sm text-neutral-600">${esc(o.address)}${o.landmark?" (near "+esc(o.landmark)+")":""}</p>
@@ -783,7 +802,7 @@ function ordRows(){
   <div class="mt-3 flex flex-wrap gap-1.5">${ST.map(([k,l])=>`<button class="btn ${o.status===k?"bg-g2 text-white":"border border-neutral-300"}" onclick="ordSet('${o.id}',{status:'${k}'})">${l}</button>`).join("")}</div>
   <div class="mt-2 grid grid-cols-2 gap-2"><div><label class="!mt-1">${isSupp(o)?"Supplier":"Kitchen"}</label><select onchange="ordSet('${o.id}',{kitchen:this.value})">${ordOpts(srcOf(o),o.kitchen)}</select></div><div><label class="!mt-1">Delivery (logistics)</label><p class="mt-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm">${o.logistics_ref?esc(o.logistics_ref)+" · "+(o.rider?esc(o.rider)+(o.rider_phone?" · "+esc(o.rider_phone):""):"awaiting rider"):"Not sent yet"}</p></div></div>
   ${paid&&!o.kitchen?`<p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Not assigned yet. ${isSupp(o)?"The system retries every minute.":"Choose the kitchen."}</p>`:""}
-  <div class="mt-3 flex flex-wrap gap-2">${paid&&!o.kitchen&&isSupp(o)?`<button class="btn bg-g2 text-white" onclick="autoAssign('${o.ref}')">Auto-assign now</button>`:""}<button class="btn bg-neutral-800 text-white" onclick="sendK('${o.id}')">Send to ${isSupp(o)?"supplier":"kitchen"}</button><button class="btn border border-neutral-300" onclick="retryPay('${o.id}')">Retry payouts</button><button class="btn ${paid?"bg-green-100 text-g1":"border border-neutral-300"}" onclick="ordSet('${o.id}',{payment_status:'${paid?"unpaid":"paid"}'})">${paid?"Paid ✓":"Mark paid"}</button></div></div>`}).join("");
+  <div class="mt-3 flex flex-wrap gap-2">${paid&&!o.kitchen&&isSupp(o)?`<button class="btn bg-g2 text-white" onclick="autoAssign('${o.ref}')">Auto-assign now</button>`:""}<button class="btn bg-neutral-800 text-white" onclick="sendK('${o.id}')">Send to ${isSupp(o)?"supplier":"kitchen"}</button><button class="btn border border-neutral-300" onclick="retryPay('${o.id}')">Retry payouts</button><button class="btn ${paid?"bg-green-100 text-g1":"border border-neutral-300"}" onclick="ordSet('${o.id}',{payment_status:'${paid?"unpaid":"paid"}'})">${paid?"Paid ✓":"Mark paid"}</button><button class="btn ml-auto border border-red-200 bg-white text-red-700" onclick="ordDel(['${o.ref}'])">Delete</button></div></div>`}).join("");
 }
 async function autoAssign(ref){
   const {data,error}=await sb.rpc("auto_assign_order",{p_ref:ref});

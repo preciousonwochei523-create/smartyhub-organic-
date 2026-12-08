@@ -389,7 +389,7 @@ const MAPS=!!window.SHO_MAPS_KEY; /* the map pin appears here as soon as a map k
 let LOC=null,LATLNG=null;
 async function locationView(){
   $("#app").innerHTML='<p class="empty">Loading…</p>';
-  try{LOC=await api({action:"location_get",token:T});LATLNG=null;if(VIEW==="places")drawLocation()}
+  try{LOC=await api({action:"location_get",token:T});if(!LOC||!Array.isArray(LOC.mine)||!Array.isArray(LOC.zones))throw new Error("The Locations feature is not on your server yet. Deploy the latest partner-api (in the Smartyhub organic project), then reload this page.");LATLNG=null;if(VIEW==="places")drawLocation()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
 function drawLocation(){
   $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Pickup location</b>
