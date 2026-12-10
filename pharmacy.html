@@ -69,6 +69,17 @@ body.nav .side{transform:none}
 .pg{max-width:1180px;margin:0 auto;padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
 @media(min-width:900px){.side{transform:none}.scrim{display:none!important}.main{margin-left:260px}.top .burger{display:none}.top{padding:12px 28px}.pg{padding:24px 28px 110px}}
 
+/* home cards */
+.hp{margin:0 0 14px;font-size:14px}.hg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 10px;min-height:128px;box-shadow:0 1px 3px rgba(0,0,0,.05);text-align:center}
+.hc:hover{border-color:var(--g);box-shadow:0 4px 14px rgba(0,0,0,.08)}.hc:active{transform:scale(.98)}
+.hi{position:relative;width:56px;height:56px;border-radius:16px;background:var(--gl);color:var(--g);display:grid;place-items:center}
+.hi svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hi em{position:absolute;top:-6px;right:-8px;background:#f59e0b;color:#1a1200;border-radius:999px;font-size:12px;font-style:normal;font-weight:700;padding:1px 7px}
+.hl{font-weight:700;font-size:14px}
+.top .hb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:600px){.hg{grid-template-columns:repeat(3,1fr)}}@media(min-width:900px){.hg{grid-template-columns:repeat(4,1fr)}.top .hb{display:grid}}
+
 /* orders */
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
 .stat{padding:14px}.stat span{display:block;color:var(--mu);font-size:12px}.stat b{display:block;font-size:20px;margin-top:4px}
@@ -150,6 +161,7 @@ a{color:var(--g)}
   <aside class="side" id="side" aria-label="Main menu">
     <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
     <nav class="nav" id="nav">
+      <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
       <button data-v="sales"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Branch sales</button>
       <button data-v="mybank"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Bank details</button>
@@ -164,6 +176,7 @@ a{color:var(--g)}
   <div class="main">
     <header class="top">
       <button class="burger" id="burger" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <button class="burger hb" id="homeb" aria-label="Home" title="Home" onclick="go('home')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
       <div><h1 id="pt">Orders</h1><small id="hn"></small></div>
       <span class="live" title="This page checks for new orders every 20 seconds">Live</span>
     </header>
@@ -179,7 +192,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"Locations"};
+const TITLES={home:"Home",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"Locations"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false,BRS=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -236,7 +249,14 @@ function go(v){
   if(VIEW==="stock"&&Object.keys(DIRTY).length&&v!=="stock"&&!confirm("You have unsaved stock changes. Leave without saving?"))return;
   if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
   VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
+function homeView(){
+  const bs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!b.hidden&&b.dataset.v!=="home");
+  $("#bar").classList.remove("on");
+  $("#app").innerHTML='<p class="mu hp">Tap a card to open it. The menu button still works as a shortcut.</p><div class="hg">'+bs.map(b=>{const lab=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim(),nb=b.querySelector("b"),n=nb&&!nb.hidden?nb.textContent:"";return `<button class="hc" data-v="${b.dataset.v}"><span class="hi">${b.querySelector("svg").outerHTML}${n?`<em>${esc(n)}</em>`:""}</span><span class="hl">${esc(lab)}</span></button>`}).join("")+'</div>';
+  $("#app").querySelectorAll(".hc").forEach(c=>c.onclick=()=>go(c.dataset.v))}
 function paint(){
+  $("#homeb").style.display=VIEW==="home"?"none":"";
+  if(VIEW==="home"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES.home;$("#hn").textContent=NAME;$("#sn").textContent=NAME;homeView();return}
   if(VIEW==="sales"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#bar").classList.remove("on");salesView();return}
   if(VIEW==="branches"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#bar").classList.remove("on");branchView();return}
   document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
@@ -249,7 +269,7 @@ function paint(){
   else requestView()}
 function start(){
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);
-  document.body.classList.add("in");sndBar();VIEW="orders";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
+  document.body.classList.add("in");sndBar();VIEW="home";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
   load(true);clearInterval(timer);timer=setInterval(()=>{load()},20000)}
 
 /* ---------- orders ---------- */
@@ -277,7 +297,7 @@ function drawOrders(){
   <h2 class="sh">Delivered, last 7 days (${dn.length})</h2>${dn.length?`<div class="ogrid">${dn.slice(0,15).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`}
 function render(d){
   LIST=d.orders;NAME=d.name;ISBR=!!d.parent;BRA=d.branch_accounts||[];applyRole();const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
-  b.hidden=!n;b.textContent=n;document.title=(n?"("+n+") ":"")+"SmartyHub Pharmacy";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
+  b.hidden=!n;b.textContent=n;if(VIEW==="home")homeView();document.title=(n?"("+n+") ":"")+"SmartyHub Pharmacy";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
   if(VIEW==="orders")drawOrders()}
 async function load(first){
   if(busy)return;busy=true;
@@ -517,7 +537,7 @@ async function requestView(){
 /* ---------- branch accounts (main accounts only) ---------- */
 const URLB=(C.url||"")+"/functions/v1/branch-api";
 let AS="",ISBR=false,BRN=null,BZ=[],BANKL=null,BRA=[];
-function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR&&!allow.includes(v))});if(ISBR&&VIEW!=="orders")go("orders")}
+function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["home","orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR&&!allow.includes(v))});if(ISBR&&VIEW!=="orders"&&VIEW!=="home")go("home")}
 const waNo=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d.length===10?"234"+d:d};
 async function branchView(){
   $("#app").innerHTML='<p class="empty">Loading branches…</p>';

@@ -8,15 +8,16 @@
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="supabase-config.js"></script>
+<script src="logistics-config.js"></script>
 <script>tailwind.config={theme:{extend:{colors:{g1:'#1B5E20',g2:'#2E7D32',g3:'#4CAF50'}}}}</script>
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}input,select,textarea{width:100%;border:1px solid #e5e5e5;border-radius:.75rem;padding:.6rem .75rem;font-size:.95rem;background:#fff}label{display:block;font-size:.75rem;font-weight:700;color:#525252;margin:.9rem 0 .25rem}.btn{border-radius:9999px;padding:.55rem 1rem;font-weight:700;font-size:.85rem}.noscroll::-webkit-scrollbar{display:none}@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}.drawer{animation:up .22s ease-out}.scrim{animation:fade .2s}.blk{border:1px solid #e5e5e5;border-radius:1rem;padding:.25rem 1rem 1rem;margin-top:.9rem;background:#fafafa}.blk h3{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#2E7D32;margin-top:.9rem}.blk label:first-of-type{margin-top:.5rem}.side{position:fixed;inset:0 auto 0 0;width:260px;background:#12331a;color:#e7efe8;display:none;flex-direction:column;padding:18px 12px calc(18px + env(safe-area-inset-bottom));z-index:50;overflow:auto}
 body.in.nav .side{display:flex}.scr{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:45;display:none}body.nav .scr{display:block}
 .nb{display:block;width:100%;text-align:left;padding:.7rem .8rem;border-radius:.7rem;color:#cfe0d2;font-weight:600;font-size:.92rem;min-height:44px}.nb:hover{background:rgba(255,255,255,.07)}.nb.on{background:rgba(255,255,255,.15);color:#fff}
 .side-b{width:100%;text-align:left;padding:.6rem .8rem;border-radius:.7rem;color:#cfe0d2;font-weight:600;font-size:.9rem}a.side-b{display:block}.side-b:hover{background:rgba(255,255,255,.07)}
 .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;padding-top:calc(.5rem + env(safe-area-inset-top));background:rgba(255,255,255,.96);border-bottom:1px solid #e5e5e5;backdrop-filter:blur(8px)}
-.burger{display:none;place-items:center;width:44px;height:44px;border-radius:.7rem}body.in .burger{display:grid}.burger:hover{background:#f4f4f4}
+.hbtn{display:grid!important}.burger{display:none;place-items:center;width:44px;height:44px;border-radius:.7rem}body.in .burger{display:grid}.burger:hover{background:#f4f4f4}
 .chipc{flex:none;padding:.45rem .9rem;border-radius:9999px;border:1px solid #d4d4d4;background:#fff;font-weight:600;font-size:.8rem;white-space:nowrap}.chipc.on{background:#2E7D32;border-color:#2E7D32;color:#fff}
-@media(min-width:1024px){body.in .side{display:flex}body.in .shell{margin-left:260px}.burger,.scr{display:none!important}.top{padding:.8rem 2rem}#main{padding-left:2rem;padding-right:2rem}}
+@media(min-width:1024px){body.in .side{display:flex}body.in .shell{margin-left:260px}.burger,.scr{display:none!important}.hbtn{display:grid!important}.top{padding:.8rem 2rem}#main{padding-left:2rem;padding-right:2rem}}
 </style>
 </head>
 <body class="bg-neutral-50 text-neutral-900">
@@ -28,7 +29,7 @@ body.in.nav .side{display:flex}.scr{position:fixed;inset:0;background:rgba(0,0,0
   <div class="mt-auto space-y-1 border-t border-white/10 pt-3"><a href="./" target="_blank" class="side-b">View site</a><button id="so" class="side-b hidden" onclick="signOut()">Sign out</button></div>
 </aside>
 <div class="shell">
-<header class="top"><button class="burger" onclick="navOpen(true)" aria-label="Open menu"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 id="pt" class="text-lg font-extrabold text-g1">SmartyHub Admin</h1></header>
+<header class="top"><button class="burger" onclick="navOpen(true)" aria-label="Open menu"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><button id="homeb" class="burger hbtn" onclick="go('home')" aria-label="Home" title="Home"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><h1 id="pt" class="text-lg font-extrabold text-g1">SmartyHub Admin</h1></header>
 <main id="main" class="mx-auto max-w-6xl px-4 pb-24 pt-4"></main>
 </div>
 <div id="sheet"></div>
@@ -38,7 +39,7 @@ body.in.nav .side{display:flex}.scr{position:fixed;inset:0;background:rgba(0,0,0
 const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+(+n||0).toLocaleString("en-NG");
 const X='<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
-let D=null, tab="orders", q="", E=null, EK="", isNew=false, sb=null, SORT={};
+let D=null, tab="home", q="", E=null, EK="", isNew=false, sb=null, SORT={};
 const REC=/type=recovery/.test(location.hash), CFG=window.SHO_SB||{}, BUCKET="product-images";
 
 function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;e.style.transform="translate(-50%,0)";clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.opacity=0;e.style.transform="translate(-50%,5rem)"},2600)}
@@ -124,15 +125,18 @@ async function load(){
 async function setting(key,value){const {error}=await sb.from("settings").upsert({key,value});if(error){toast("Save failed: "+error.message);return false}return true}
 
 /* ---------- screens ---------- */
-const TABS=[["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["signups","New Vendors"],["supps","Supplements"],["offers","Offers & Coupons"],["ops","Delivery & Partners"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
+const TABS=[["home","Home"],["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["signups","Partners"],["supps","Supplements"],["offers","Offers & Coupons"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
+const TICON={"orders": "<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0\"/>", "fin": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/>", "cust": "<circle cx=\"9\" cy=\"8\" r=\"4\"/><path d=\"M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6\"/>", "eats": "<path d=\"M4 3v8a3 3 0 0 0 3 3v7M7 3v6M10 3v8a3 3 0 0 1-3 3M17 21V3c-2 2-3 5-3 8s1 4 3 4\"/>", "kmenu": "<path d=\"M4 3h16v18H4zM8 8h8M8 12h8M8 16h5\"/>", "signups": "<path d=\"M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6\"/>", "supps": "<path d=\"m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9\"/>", "offers": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01\"/>", "content": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-5-5L5 21\"/>", "cats": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 17.5h7M17.5 14v7\"/>", "pub": "<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3\"/>"};
+function homeView(){
+  return `<p class="mb-4 text-sm text-neutral-500">Tap a card to open it. The menu button still works as a shortcut.</p><div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">${TABS.filter(t=>t[0]!=="home").map(([k,l])=>{const m=/^(.*?)\s*\((\d+)\)$/.exec(l),name=m?m[1]:l,n=m?m[2]:"";return `<button onclick="go('${k}')" class="flex min-h-[128px] flex-col items-center justify-center gap-3 rounded-[1.25rem] border border-neutral-200 bg-white p-4 text-center shadow-sm transition hover:border-g2 hover:shadow-md active:scale-[.98]"><span class="relative grid h-14 w-14 place-items-center rounded-2xl bg-green-50 text-g2"><svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${TICON[k]||""}</svg>${n?`<span class="absolute -right-2 -top-2 rounded-full bg-amber-400 px-2 py-0.5 text-xs font-extrabold text-amber-950">${n}</span>`:""}</span><span class="text-sm font-bold">${esc(name)}</span></button>`}).join("")}</div>`}
 function draw(){
-  $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
-  $("#main").innerHTML=tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():tab==="signups"?signupsView():listView(tab);
+  $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);{const hb=$("#homeb");if(hb)hb.style.display=tab==="home"?"none":"grid"}$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
+  $("#main").innerHTML=tab==="home"?homeView():tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():tab==="signups"?signupsView():listView(tab);
 }
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups")sgLoad();if(t==="ops")bankLoad();scrollTo(0,0)}
+function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups"){sgLoad();lgLoad()}scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
@@ -289,33 +293,74 @@ async function kmReject(id){
   if(error)return toast(error.message);toast("Rejected");kmLoad()}
 
 /* ---------- new vendors: self sign-ups. The activation code comes to admin, who forwards it on WhatsApp ---------- */
-let SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set();
+let SGBK=[],SGF="all",SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set();
 async function sgLoad(){
-  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("name,account_number"),sb.from("partner_branches").select("partner_name,address")]);
+  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("id,kind,name,bank_name,account_number,account_name"),sb.from("partner_branches").select("partner_name,address")]);
   SGERR=x.error?x.error.message:"";SG=x.data||[];
-  SGBANK=new Set((y.data||[]).filter(r=>r.account_number).map(r=>String(r.name).toLowerCase()));
+  SGBK=y.data||[];SGBANK=new Set((y.data||[]).filter(r=>r.account_number).map(r=>String(r.name).toLowerCase()));
   SGPIN=new Set((z.data||[]).filter(r=>r.address).map(r=>String(r.partner_name).toLowerCase()));
   SGLOAD=true;if(tab==="signups")draw();sgCount()}
 async function sgCount(){try{const {count,error}=await sb.from("partner_signups").select("id",{count:"exact",head:true}).eq("status","new");if(error)return;
-  const t=TABS.find(q=>q[0]==="signups"),l="New Vendors"+(count?" ("+count+")":"");if(t&&t[1]!==l){t[1]=l;draw()}}catch(e){}}
+  const t=TABS.find(q=>q[0]==="signups"),l="Partners"+(count?" ("+count+")":"");if(t&&t[1]!==l){t[1]=l;draw()}}catch(e){}}
 const sgWa=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d};
 function sgMsg(r){const site=location.origin+(r.kind==="suppliers"?"/pharmacy":"/vendor");
   return `Hello ${r.name}! Your SmartyHub ${r.kind==="suppliers"?"pharmacy":"kitchen"} account is ready to activate. Open ${site}, tap "Have a code?", then enter your phone number and this activation code: ${r.code}. After that, log in with the password you chose and add your bank details, address and delivery areas.`}
 function signupsView(){
   if(!SGLOAD)return '<p class="py-16 text-center text-neutral-500">Loading…</p>';
-  if(SGERR)return `<div class="rounded-2xl bg-white p-5 shadow-sm"><h2 class="font-extrabold">New vendors are not set up yet</h2><p class="mt-2 text-sm text-neutral-600">Run signups.sql in the Supabase SQL editor, deploy the partner-register function, then reopen this tab.</p><p class="mt-2 text-xs text-neutral-400">${esc(SGERR)}</p></div>`;
+  if(SGERR)return `<div class="rounded-2xl bg-white p-5 shadow-sm"><h2 class="font-extrabold">Partners are not set up yet</h2><p class="mt-2 text-sm text-neutral-600">Run signups.sql in the Supabase SQL editor, deploy the partner-register function, then reopen this tab.</p><p class="mt-2 text-xs text-neutral-400">${esc(SGERR)}</p></div>`;
   const ent=r=>((D[r.kind==="suppliers"?"suppliers":"kitchens"]||[]).find(x=>String(x.name).toLowerCase()===String(r.name).toLowerCase()))||{};
   const chip=(ok,t)=>`<span class="rounded-full px-2 py-0.5 text-xs font-bold ${ok?"bg-green-100 text-green-800":"bg-neutral-100 text-neutral-500"}">${ok?"✓":"○"} ${t}</span>`;
+  const mk=n=>{n=String(n||"").replace(/\D/g,"");return n.length>6?n.slice(0,2)+"•".repeat(n.length-6)+n.slice(-4):n?"••••":""};
+  const bkl=(kind,name)=>{const b=SGBK.find(x=>x.kind===kind&&String(x.name).toLowerCase()===String(name).toLowerCase());return b&&b.account_number?`<div class="mt-2 text-sm text-neutral-700">🏦 ${esc(b.bank_name||"Bank")} · <b class="tracking-wide">${mk(b.account_number)}</b>${b.account_name?" · "+esc(b.account_name):""}</div>`:'<div class="mt-2 text-sm text-amber-700">🏦 No bank details yet</div>'};
   const card=r=>{const e=ent(r),nm=String(r.name).toLowerCase(),ready=r.status==="activated";
     return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(r.name)}</b><span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">${r.kind==="suppliers"?"Pharmacy":"Kitchen"}</span><span class="rounded-full px-2 py-0.5 text-xs font-bold ${r.status==="new"?"bg-amber-100 text-amber-800":r.status==="activated"?"bg-green-100 text-green-800":"bg-red-100 text-red-700"}">${r.status==="new"?"Waiting for you":r.status==="activated"?"Activated":"Rejected"}</span></div>
     <div class="mt-1 text-sm text-neutral-600">${esc(r.phone)}${r.email?" · "+esc(r.email):""} · ${new Date(r.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</div>
+    ${bkl(r.kind,r.name)}
     ${r.status==="new"?`<div class="mt-3 rounded-xl bg-neutral-50 p-3"><div class="text-xs text-neutral-500">Activation code</div><div class="text-2xl font-extrabold tracking-widest">${esc(r.code)}</div></div>
     <div class="mt-3 flex flex-wrap gap-2"><a class="btn bg-g2 text-white" target="_blank" rel="noopener" href="https://wa.me/${sgWa(r.phone)}?text=${encodeURIComponent(sgMsg(r))}">Send code on WhatsApp</a><button class="btn border border-neutral-300 bg-white" onclick="sgReject('${r.id}')">Reject</button></div>`:""}
     <div class="mt-3 flex justify-end"><button class="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700" onclick="sgDelete('${r.id}')">Delete vendor</button></div>
     ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address,"Address")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}${chip(SGPIN.has(nm),"Pickup location")}</div><p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves in their dashboard. Orders only reach them once these are done.</p>`:""}</div>`};
-  const open=SG.filter(r=>r.status==="new"),done=SG.filter(r=>r.status!=="new");
-  return `<div class="space-y-5"><section><h2 class="mb-2 font-extrabold">Waiting for you (${open.length})</h2><div class="grid gap-3 md:grid-cols-2">${open.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nobody waiting. New kitchens and pharmacies appear here with their activation code.</p>'}</div></section>
-  <section><h2 class="mb-2 font-extrabold">Activated and past (${done.length})</h2><div class="grid gap-3 md:grid-cols-2">${done.map(card).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section></div>`}
+  const SGV=SGF==="all"?SG:SGF==="riders"?[]:SG.filter(r=>r.kind===SGF);
+  const open=SGV.filter(r=>r.status==="new"),done=SGV.filter(r=>r.status!=="new");
+  const logi=[];
+  const nsg={all:SG.length+logi.length,kitchens:SG.filter(r=>r.kind==="kitchens").length,suppliers:SG.filter(r=>r.kind==="suppliers").length,riders:logi.length};
+  const flt=`<div class="noscroll mb-4 flex gap-2 overflow-x-auto">${[["all","All"],["kitchens","Kitchens"],["suppliers","Pharmacies"],["riders","Logistics"]].map(([k,l])=>`<button class="chipc ${SGF===k?"on":""}" onclick="SGF='${k}';draw()">${l}${k==="all"?" ("+SG.length+")":""}</button>`).join("")}</div>`;
+  return flt+`<div class="space-y-5">${SGF==="riders"?"":`<section><h2 class="mb-2 font-extrabold">Waiting for you (${open.length})</h2><div class="grid gap-3 md:grid-cols-2">${open.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nobody waiting. New kitchens, pharmacies and logistics partners appear here when they join.</p>'}</div></section>
+  <section><h2 class="mb-2 font-extrabold">Activated and past (${done.length})</h2><div class="grid gap-3 md:grid-cols-2">${done.map(card).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section>`}
+  ${SGF==="all"||SGF==="riders"?logisticsHtml():""}</div>`}
+/* ---------- logistics partners: read live from the SmartyHub Logistics project ---------- */
+const LC=window.SHL||{},LGCFG=!!(LC.url&&LC.key&&String(LC.key).indexOf("PASTE")<0&&String(LC.url).indexOf("PASTE")<0);
+let LGC=null,LG={ok:false,busy:false,err:"",fleets:[],riders:[]};
+if(LGCFG&&window.supabase)LGC=supabase.createClient(LC.url,LC.key,{auth:{storageKey:"shl-admin-auth",storage:window.sessionStorage}});
+async function lgLoad(){
+  if(!LGC)return;
+  try{const ses=(await LGC.auth.getSession()).data.session;if(!ses){LG.ok=false;if(tab==="signups")draw();return}
+    const p=(await LGC.from("profiles").select("role").eq("user_id",ses.user.id).maybeSingle()).data;
+    if(!p||p.role!=="admin"){await LGC.auth.signOut();LG.ok=false;LG.err="That login is not a logistics admin";if(tab==="signups")draw();return}
+    const [f,r]=await Promise.all([LGC.from("fleets").select("*").order("name"),LGC.from("riders").select("*").order("created_at",{ascending:false})]);
+    LG.err=f.error?f.error.message:r.error?r.error.message:"";LG.fleets=f.data||[];LG.riders=r.data||[];LG.ok=true}
+  catch(e){LG.err=e.message||"Could not reach the logistics project"}
+  if(tab==="signups")draw()}
+async function lgLogin(f){if(!LGC)return;LG.err="";const x=await LGC.auth.signInWithPassword({email:f.em.value.trim(),password:f.pw.value});if(x.error){LG.err="Wrong email or password";return draw()}await lgLoad()}
+async function lgOut(){if(LGC)await LGC.auth.signOut();LG={ok:false,busy:false,err:"",fleets:[],riders:[]};draw()}
+async function lgApprove(id,ok){const x=await LGC.from("riders").update(ok?{approved:true}:{active:false}).eq("id",id);if(x.error)return toast(x.error.message);toast(ok?"Rider approved":"Rider rejected");lgLoad()}
+const lgAcct=o=>o.account_number||o.bank_account||o.bank_account_number||o.acct_no||"";
+const lgMask=n=>{n=String(n||"").replace(/\D/g,"");return n.length>6?n.slice(0,2)+"•".repeat(n.length-6)+n.slice(-4):n?"••••":""};
+function lgBank(o){const n=lgAcct(o);return n?`<div class="mt-2 text-sm text-neutral-700">🏦 ${esc(o.bank_name||o.bank||"Bank")} · <b class="tracking-wide">${lgMask(n)}</b>${o.account_name?" · "+esc(o.account_name):""}</div>`:'<div class="mt-2 text-sm text-neutral-500">🏦 Bank details are kept in the logistics app</div>'}
+function logisticsHtml(){
+  const hd=(n)=>`<div class="mb-2 flex items-center justify-between gap-2"><h2 class="font-extrabold">Logistics partners${n!=null?" ("+n+")":""}</h2>${LG.ok?'<div class="flex gap-2"><button class="btn border border-neutral-300 bg-white" onclick="lgLoad()">Refresh</button><button class="btn border border-neutral-300 bg-white" onclick="lgOut()">Disconnect</button></div>':""}</div>`;
+  if(!LGCFG)return `<section>${hd()}<div class="rounded-2xl bg-white p-5 shadow-sm"><p class="font-bold">Connect the logistics project</p><p class="mt-1 text-sm text-neutral-600">Open <code>logistics-config.js</code> and paste the Project URL and anon key from your logistics app's <code>config.js</code>. Then reopen this tab.</p></div></section>`;
+  if(!LG.ok)return `<section>${hd()}<form onsubmit="event.preventDefault();lgLogin(this)" class="rounded-2xl bg-white p-5 shadow-sm"><p class="font-bold">Sign in to the logistics admin</p><p class="mt-1 text-sm text-neutral-600">Use the same email and password you use on the logistics admin page. This is remembered only until you close the tab.</p><label>Email</label><input name="em" type="email" required autocomplete="email"/><label>Password</label><input name="pw" type="password" required autocomplete="current-password"/>${LG.err?`<p class="mt-2 text-sm text-red-700">${esc(LG.err)}</p>`:""}<button class="btn mt-3 w-full bg-g2 py-3 text-white">Connect</button></form></section>`;
+  const fn=id=>{const f=LG.fleets.find(x=>x.id===id);return f?f.name:"?"};
+  const chip=(t,c)=>`<span class="rounded-full px-2 py-0.5 text-xs font-bold ${c}">${t}</span>`;
+  const fc=f=>{const n=LG.riders.filter(r=>r.fleet_id===f.id);return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(f.name)}</b>${chip("Logistics company","bg-purple-100 text-purple-800")}${chip(f.active===false?"Suspended":"Active",f.active===false?"bg-red-100 text-red-700":"bg-green-100 text-green-800")}</div><div class="mt-1 text-sm text-neutral-600">${n.length} riders · ${n.filter(r=>r.online).length} online · commission ${+f.commission_pct||0}%${f.created_at?" · joined "+String(f.created_at).slice(0,10):""}</div>${lgBank(f)}</div>`};
+  const rc=r=>{const pend=r.approved===false&&r.active!==false,st=r.active===false?chip("Suspended","bg-red-100 text-red-700"):pend?chip("Waiting for approval","bg-amber-100 text-amber-800"):chip("Approved","bg-green-100 text-green-800");
+    return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(r.name)}</b>${chip("Rider","bg-blue-100 text-blue-800")}${st}</div><div class="mt-1 text-sm text-neutral-600"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a> · ${esc(fn(r.fleet_id))} · joined ${String(r.created_at||"").slice(0,10)}</div>${lgBank(r)}${pend?`<div class="mt-3 flex gap-2"><button class="btn bg-g2 text-white" onclick="lgApprove('${r.id}',true)">Approve rider</button><button class="btn border border-neutral-300 bg-white" onclick="lgApprove('${r.id}',false)">Reject</button></div>`:""}</div>`};
+  const pend=LG.riders.filter(r=>r.approved===false&&r.active!==false);
+  return `<section>${hd(LG.fleets.length+LG.riders.length)}${LG.err?`<p class="mb-2 text-sm text-red-700">${esc(LG.err)}</p>`:""}
+  ${pend.length?`<h3 class="mb-2 mt-1 text-sm font-bold text-amber-800">Waiting for approval (${pend.length})</h3><div class="mb-4 grid gap-3 md:grid-cols-2">${pend.map(rc).join("")}</div>`:""}
+  <h3 class="mb-2 text-sm font-bold text-neutral-600">Companies (${LG.fleets.length})</h3><div class="mb-4 grid gap-3 md:grid-cols-2">${LG.fleets.map(fc).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div>
+  <h3 class="mb-2 text-sm font-bold text-neutral-600">Riders (${LG.riders.length-pend.length})</h3><div class="grid gap-3 md:grid-cols-2">${LG.riders.filter(r=>!pend.includes(r)).map(rc).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section>`}
 async function sgReject(id){const r=SG.find(x=>x.id===id);if(!r||!confirm("Reject "+r.name+"? They will not be able to log in."))return;
   await sb.from("partner_logins").update({status:"blocked"}).eq("id",r.kind+":"+String(r.name).toLowerCase());
   const {error}=await sb.from("partner_signups").update({status:"rejected"}).eq("id",id);if(error)return toast(error.message);toast("Rejected");sgLoad()}
@@ -672,13 +717,13 @@ function ctMoves(k,i,n){return `${i?`<button class="${ctBtn}" onclick="ctMove('$
 function contentView(){
   ctInit();
   const F=CT.flyers,S=CT.story;
-  return `<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Menu flyers</h2>
-  <p class="text-xs text-neutral-500">The “The full menu” cards at the bottom of the Breakfast &amp; Eats page. Upload a new picture when a menu or promo changes. Customers tap a card to see it full size.</p>
+  return `<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">What's new banners</h2>
+  <p class="text-xs text-neutral-500">The sliding “What's new” banners at the bottom of the Breakfast &amp; Eats page. Add up to 6 banners; they slide automatically and you can reorder them. Customers tap a banner to see it full size.</p>
   ${F.map((f,i)=>`<div class="mt-3 flex gap-3 rounded-2xl border border-neutral-200 p-3">
     <img src="${esc(f.img)}" class="h-28 w-20 shrink-0 rounded-xl bg-green-50 object-cover object-top" onerror="this.style.opacity=.2"/>
-    <div class="min-w-0 flex-1"><input value="${esc(f.title)}" placeholder="Title, e.g. Breakfast menu" oninput="CT.flyers[${i}].title=this.value"/>
+    <div class="min-w-0 flex-1"><input value="${esc(f.title)}" placeholder="Banner title, e.g. New breakfast menu" oninput="CT.flyers[${i}].title=this.value"/>
     <div class="mt-2 flex flex-wrap gap-2"><label class="btn cursor-pointer border border-neutral-300 bg-white" style="margin:0;display:inline-block">Change image<input type="file" accept="image/*" class="hidden" onchange="ctImg('flyers',${i},this,1600)"/></label>${ctMoves("flyers",i,F.length)}</div></div></div>`).join("")}
-  <label class="btn mt-3 inline-block cursor-pointer bg-g2 text-center !text-white" style="margin-top:.75rem">+ Add a menu flyer<input type="file" accept="image/*" class="hidden" onchange="ctAddFlyer(this)"/></label></div>
+  <label class="btn mt-3 inline-block cursor-pointer bg-g2 text-center !text-white" style="margin-top:.75rem">+ Add a banner (max 6)<input type="file" accept="image/*" class="hidden" onchange="ctAddFlyer(this)"/></label></div>
 
   <div class="mt-5 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Story cards</h2>
   <p class="text-xs text-neutral-500">The cards in “Our food story” on the Breakfast &amp; Eats page: a picture, a headline and a short paragraph for each.</p>
@@ -695,11 +740,11 @@ function contentView(){
   <p class="mt-2 text-xs text-neutral-500">Nothing goes live until you tap Save &amp; publish. If you remove every card, that section is hidden on the site.</p>`;
 }
 async function ctImg(k,i,inp,max){const f=inp.files[0];if(!f)return;toast("Uploading…");try{CT[k][i].img=await upload(f,max);draw();toast("Image ready. Tap Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"check bucket policies"))}}
-async function ctAddFlyer(inp){const f=inp.files[0];if(!f)return;toast("Uploading…");try{CT.flyers.push({img:await upload(f,1600),title:"New menu"});draw();toast("Added. Give it a title, then Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"check bucket policies"))}}
+async function ctAddFlyer(inp){const f=inp.files[0];if(!f)return;if(CT.flyers.length>=6){toast("Maximum 6 banners. Remove one first.");return}toast("Uploading…");try{CT.flyers.push({img:await upload(f,1600),title:"New banner"});draw();toast("Added. Give it a title, then Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"check bucket policies"))}}
 function ctMove(k,i,d){const a=CT[k];[a[i],a[i+d]]=[a[i+d],a[i]];draw()}
 function ctDel(k,i){if(!confirm("Remove this card?"))return;CT[k].splice(i,1);draw()}
 async function ctSave(){
-  const fl=CT.flyers.filter(f=>f.img).map(f=>({img:f.img,title:(f.title||"").trim()||"Menu"}));
+  const fl=CT.flyers.filter(f=>f.img).slice(0,6).map(f=>({img:f.img,title:(f.title||"").trim()||"Menu"}));
   const st=CT.story.filter(c=>c.img||(c.title||"").trim()||(c.text||"").trim()).map(c=>({img:c.img||"",title:(c.title||"").trim(),text:(c.text||"").trim(),...(c.fit==="contain"?{fit:"contain"}:{})}));
   if(await setting("eatFlyers",fl)&&await setting("eatStory",st)){D.eatFlyers=fl;D.eatStory=st;CT=null;draw();toast("Saved. Live on the site now.")}
 }
@@ -1350,7 +1395,7 @@ async function bankRename(k,old,nu){const r=bankOf(k,old);if(!r)return;const n={
 async function bankDelete(k,n){const r=bankOf(k,n);if(!r)return;await sb.from("payout_accounts").delete().eq("id",r.id);BANKS=BANKS.filter(x=>x.id!==r.id)}
 function bkFind(g){return (BANKS||[]).find(r=>r.name.toLowerCase()===String(g.name).toLowerCase()&&(g.kind==="v"?r.kind!=="riders":r.kind==="riders"))}
 function bkLine(g){if(BANKS===null||BKS||g.name==="Unassigned")return"";const r=bkFind(g);
-  return r?`<p class="mt-1 text-xs text-neutral-600">🏦 ${esc(r.bank_name||"")} <b>${esc(r.account_number)}</b> · ${esc(r.account_name||"")} <button type="button" class="font-bold text-g2 underline" onclick="bkCopy('${esc(r.account_number)}')">Copy</button></p>`:'<p class="mt-1 text-xs text-amber-700">No bank details yet. Add them under Delivery &amp; Partners.</p>'}
+  return r?`<p class="mt-1 text-xs text-neutral-600">🏦 ${esc(r.bank_name||"")} <b>${esc(r.account_number)}</b> · ${esc(r.account_name||"")} <button type="button" class="font-bold text-g2 underline" onclick="bkCopy('${esc(r.account_number)}')">Copy</button></p>`:'<p class="mt-1 text-xs text-amber-700">No bank details yet. Partners add them in their own dashboard.</p>'}
 async function bkCopy(n){try{await navigator.clipboard.writeText(n);toast("Account number copied")}catch(e){toast("Could not copy")}}
 function bankReadyHtml(){
   if(BANKS===null||BKS)return"";const all=[...(D.kitchens||[]).map(x=>["kitchens",x.name]),...(D.suppliers||[]).map(x=>["suppliers",x.name]),...(D.riders||[]).map(x=>["riders",x.name])];
