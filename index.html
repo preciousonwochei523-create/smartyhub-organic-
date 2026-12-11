@@ -153,7 +153,11 @@ function zoneOpts(){const g=new Map();ZONES.forEach(z=>{const p=String(z.name).s
 const feeOf=z=>{const f=ZONES.find(x=>x.name===z);return f&&f.fee!=null&&!isNaN(+f.fee)?+f.fee:0};
 function feeLines(z){const f=feeOf(z);if(!z)return"";if(f<=0)return ZONES.find(x=>x.name===z)&&ZONES.find(x=>x.name===z).fee==null?"Delivery fee for this area is confirmed on WhatsApp.":"Delivery is free to this area.";
   const ops=Math.min(+DSPLIT.ops||0,f);return ops>0?`Delivery ${fmt(f-ops)} + service fee ${fmt(ops)} = <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`:`Delivery <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`}
-function dfeeUpd(z){const e=$("#dfee");if(e)e.innerHTML=feeLines(z)}
+let DFEE={},DFAR={};
+/* delivery price per delivery group: the server prices each one by distance (check-cart), falling back to the area fee */
+const gfee=(g,z)=>+DFEE[g.key]>0?+DFEE[g.key]:feeOf(z);
+function farNote(){return Object.keys(DFAR).some(k=>DFAR[k])?`<br><span class="text-amber-700">Part of your order comes from a partner outside your area, so its delivery costs more (service fee included).</span>`:""}
+function dfeeUpd(z){const e=$("#dfee");if(e)e.innerHTML=feeLines(z)+farNote()}
 const feeTxt=()=>"Free";
 /* ---------- STATE ---------- */
 let PMAX=8000;
@@ -512,14 +516,15 @@ async function availCheck(zone){
   if(chk&&chk.ok===false)return{ok:false,message:chk.message||"We can't deliver this order to your area yet. Please try another area or dish."};
   try{const rr=await fetch(C.url+"/rest/v1/rpc/supp_check",{method:"POST",headers:H,body:JSON.stringify({p_zone:zone,p_items:S.cart.map(x=>({n:x.n,q:x.q}))})});const sc=await rr.json().catch(()=>null);
     if(rr.ok&&sc&&sc.ok===false)return{ok:false,message:sc.message||"Some items are not available in your area right now."}}catch(e){}
-  return{ok:true,kitchens:(chk&&chk.ok===true&&chk.kitchens)||{}}}
+  return{ok:true,kitchens:(chk&&chk.ok===true&&chk.kitchens)||{},fees:(chk&&chk.ok===true&&chk.fees)||{},far:(chk&&chk.ok===true&&chk.far)||{}}}
 let PRE=0;
 async function precheck(zone){
   const er=$("#coer"),pb=$("#pb");if(!ONLINE||!er||!pb)return;
   if(!zone){er.textContent="";pb.disabled=false;return}
-  const my=++PRE;er.textContent="Checking availability in your area…";pb.disabled=true;
+  const my=++PRE;er.textContent="Checking availability in your area…";pb.disabled=true;DFEE={};DFAR={};tot();
   const av=await availCheck(zone);if(my!==PRE)return;
-  er.textContent=av.ok?"":av.message;pb.disabled=!av.ok}
+  er.textContent=av.ok?"":av.message;pb.disabled=!av.ok;
+  if(av.ok){DFEE=av.fees||{};DFAR=av.far||{};dfeeUpd(zone);tot()}}
 let LASTPAY=null,KCH={};
 async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true;const t0=b.textContent;b.textContent="Opening payment…";
   try{const r=await fetch(C.url+"/functions/v1/pay-init",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(LASTPAY)});
@@ -533,15 +538,15 @@ async function done(d){
   if(ONLINE){const er=$("#coer"),pb0=$("#pb");pb0.disabled=true;pb0.textContent="Checking availability…";
     const av=await availCheck(d.zone);
     if(!av.ok){if(er)er.textContent=av.message;pb0.disabled=false;pb0.textContent="Continue to payment";return}
-    KCH=av.kitchens||{}}
+    KCH=av.kitchens||{};DFEE=av.fees||{};DFAR=av.far||{}}
   const pb=$("#pb");pb.disabled=true;pb.textContent="Placing order…";
   const C=SBC(),multi=groups.length>1,coupon=CP?CP.code:"",tg=couponTarget().key,out=[];
   const newRef=()=>"SHO-"+Math.floor(1000+Math.random()*9000);
   for(const g of groups){
-    const free=g.key==="food"&&g.items.some(sachetOk),s0=gsub(g);let ref=newRef(),fee=feeOf(d.zone),saved=false;
+    const free=g.key==="food"&&g.items.some(sachetOk),s0=gsub(g);let ref=newRef(),fee=gfee(g,d.zone),saved=false;
     while(out.some(o=>o.ref===ref))ref=newRef();
-    if(C){try{const r=await fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({p:{...d,items:g.items.map(x=>({n:x.n,o:x.o||"",q:x.q,p:x.p})),kitchen:(g.items.find(x=>x.kt)||{}).kt||"",subtotal:s0,sachet:free}})});
-      if(r.ok){const j=await r.json();ref=j.ref;saved=true}}catch(e){}}
+    if(C){try{const r=await fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({p:{...d,items:g.items.map(x=>({n:x.n,o:x.o||"",q:x.q,p:x.p})),kitchen:(g.items.find(x=>x.kt)||{}).kt||"",vendor:KCH[g.key]||"",subtotal:s0,sachet:free}})});
+      if(r.ok){const j=await r.json();ref=j.ref;if(j.fee!=null&&!isNaN(+j.fee))fee=+j.fee;saved=true}}catch(e){}}
     let disc=0,pend=false;const cp=g.key===tg?coupon:"";
     if(saved&&(cp||AU.tok)){try{const r=await rpc("link_order",{p_ref:ref,p_phone:d.phone,p_coupon:cp||null});if(r.ok&&r.j&&r.j.ok)disc=r.j.discount||0;else if(cp){disc=CP.discount;pend=true}}catch(e){if(cp){disc=CP.discount;pend=true}}}
     else if(cp){disc=CP.discount;pend=true}
@@ -901,13 +906,13 @@ function reorder(n){
 
 /* coupons */
 /* delivery is charged per delivery (food and supplements are two deliveries), so the total before payment includes every fee */
-function delTot(){const z=document.querySelector('[name="zone"]'),zone=z?z.value:"",n=Math.max(1,cartGroups().length),f=zone?feeOf(zone):0;return{zone,n,f,total:f*n}}
+function delTot(){const z=document.querySelector('[name="zone"]'),zone=z?z.value:"",gs=cartGroups(),n=Math.max(1,gs.length),fs=zone?(gs.length?gs.map(g=>gfee(g,zone)):[feeOf(zone)]):[0],total=fs.reduce((a,b)=>a+b,0),f=fs[0]||0,same=fs.every(x=>x===fs[0]);return{zone,n,f,total,same,fs,gs}}
 function tot(){
   const dis=CP?CP.discount:0,d=delTot(),fe=$("#fe");
   if(fe){
     if(!d.zone){fe.textContent="Choose your area";fe.className="font-semibold text-neutral-500"}
-    else if(d.f<=0){const zz=ZONES.find(x=>x.name===d.zone);fe.textContent=zz&&zz.fee==null?"Confirmed on WhatsApp":"Free";fe.className="font-semibold text-g2"}
-    else{fe.textContent=d.n>1?fmt(d.total)+" ("+d.n+" × "+fmt(d.f)+")":fmt(d.f);fe.className="font-semibold"}
+    else if(d.total<=0){const zz=ZONES.find(x=>x.name===d.zone);fe.textContent=zz&&zz.fee==null?"Confirmed on WhatsApp":"Free";fe.className="font-semibold text-g2"}
+    else{fe.textContent=d.n>1?(d.same?fmt(d.total)+" ("+d.n+" × "+fmt(d.f)+")":fmt(d.total)+" ("+d.gs.map((g,i)=>g.label.toLowerCase()+" "+fmt(d.fs[i])).join(" + ")+")"):fmt(d.total);fe.className="font-semibold"}
   }
   $("#to").textContent=fmt(Math.max(0,sub()-dis)+d.total);
   const r=$("#dsr");if(r){r.classList.toggle("hidden",!CP);r.classList.toggle("flex",!!CP);if(CP){$("#dsl").textContent="Discount ("+CP.code+")";$("#dsv").textContent="−"+fmt(CP.discount)}}

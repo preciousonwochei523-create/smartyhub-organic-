@@ -424,12 +424,12 @@ function pcBlock(){
   if(PCS==="load")return '<p class="mt-3 text-xs text-neutral-500">Loading price calculator…</p>';
   if(PCS==="setup")return '<div class="blk"><h3>Price calculator</h3><p class="pt-2 text-xs text-neutral-600">To enter private vendor and delivery costs and get an automatic price, finish the one-time setup under Finance first. You can still type the price by hand below.</p></div>';
   return `<div class="blk"><h3>Price calculator <span class="font-normal text-neutral-500">(costs stay private)</span></h3>
-  <div class="grid grid-cols-2 gap-3"><div><label>Vendor cost (₦)</label><input name="vc" type="number" min="0" step="any" inputmode="decimal" value="${esc(PC.vc)}" oninput="pcalc()"/></div><div><label>Delivery cost (₦)</label><input name="dc" type="number" min="0" step="any" inputmode="decimal" value="${esc(PC.dc)}" oninput="pcalc()"/></div></div>
+  <div class="grid grid-cols-1 gap-3"><div><label>Vendor cost (₦)</label><input name="vc" type="number" min="0" step="any" inputmode="decimal" value="${esc(PC.vc)}" oninput="pcalc()"/></div></div>
   <label>${EK==="eats"?"Made by (tick every kitchen that makes it)":"Assigned pharmacies (tick every pharmacy that supplies it)"}</label>
   <div class="max-h-40 space-y-1 overflow-y-auto rounded-xl bg-white p-2">${((EK==="eats"?D.kitchens:D.suppliers)||[]).map(v=>`<div class="rounded-lg border border-neutral-200 p-2"><label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="mk" value="${esc(v.name)}" style="width:auto" ${PC.vds.includes(v.name)?"checked":""} onchange="pcv()"/> ${esc(v.name)}</label></div>`).join("")||'<p class="text-xs text-neutral-500">Add a '+(EK==="eats"?"kitchen":"supplier")+' under Delivery &amp; Partners first.</p>'}</div>
   <p class="mt-1 text-xs text-neutral-500">Tick who makes it and pick the rider who picks up from each. Customers in an area can only order this if that area's partner is ticked. The rider is saved on the partner, so it applies to all their items.</p>
   <label>Profit margin you want (%)</label><input name="pm" type="number" min="0" max="90" step="any" inputmode="decimal" value="${esc(PC.pm)}" oninput="pcalc()"/>
-  <p id="pres" class="mt-2 text-sm"></p><p class="mt-1 text-xs text-neutral-500">The price includes delivery, packaging and the payment gateway fee, then your margin. It fills the price box below, which you can still change.</p></div>`;
+  <p id="pres" class="mt-2 text-sm"></p><p class="mt-1 text-xs text-neutral-500">The price is the vendor cost plus the payment gateway fee, then your margin. Delivery is charged to the customer separately. It fills the price box below, which you can still change.</p></div>`;
 }
 function pcv(){PC.vds=[...document.querySelectorAll('#f input[name="mk"]:checked')].map(i=>i.value)}
 function kiApply(c,vendors,picked,n,old,all){
@@ -441,12 +441,12 @@ function kiApply(c,vendors,picked,n,old,all){
 }
 function pcalc(init){
   const f=$("#f");if(!f||PCS!=="ok"||!f.elements.vc)return;
-  PC.vc=f.elements.vc.value;PC.dc=f.elements.dc.value;PC.pm=f.elements.pm.value;
+  PC.vc=f.elements.vc.value;PC.pm=f.elements.pm.value;
   const out=$("#pres");if(PC.vc.trim()===""||isNaN(+PC.vc)){if(out)out.textContent="Enter the vendor cost to get a price.";return}
-  const c=fcfg(),eats=EK==="eats",vc=+PC.vc,dc=+PC.dc||0;c.target=Math.min(90,Math.max(0,+PC.pm||0));
-  const pack=eats?(+c.packFood)+(isDrink(f.elements.cat.value)?0:+c.sachet):+c.packSupp,S=fsuggest(vc,dc,pack,c),gw=gwFee(S,c),profit=S-vc-dc-pack-gw;
+  const c=fcfg(),eats=EK==="eats",vc=+PC.vc,dc=0;c.target=Math.min(90,Math.max(0,+PC.pm||0));
+  const pack=0,S=fsuggest(vc,dc,pack,c),gw=gwFee(S,c),profit=S-vc-dc-pack-gw;
   if(!init)f.elements.p.value=S;
-  if(out)out.innerHTML=`Selling price <b>${fmt(S)}</b> · your profit <b class="text-g2">${fmt(Math.round(profit))}</b> per item<br><span class="text-xs text-neutral-500">After vendor ${fmt(vc)}, delivery ${fmt(dc)}, packaging ${fmt(Math.round(pack))} and gateway fee ~${fmt(Math.round(gw))}</span>`;
+  if(out)out.innerHTML=`Selling price <b>${fmt(S)}</b> · your profit <b class="text-g2">${fmt(Math.round(profit))}</b> per item<br><span class="text-xs text-neutral-500">After vendor ${fmt(vc)}, your margin and gateway fee ~${fmt(Math.round(gw))}</span>`;
 }
 function stVal(){return E.hide?"hide":E.soon?"soon":E.out?"out":"ok"}
 function sheet(){
@@ -809,8 +809,9 @@ function ordersView(){
   return `<div class="flex flex-wrap items-center gap-2">${[["active","Active"],["delivered","Delivered"],["all","All"]].map(([k,l])=>`<button class="btn ${OF===k?"bg-g2 text-white":"border border-neutral-300 bg-white"}" onclick="OF='${k}';draw()">${l}</button>`).join("")}<button class="btn ml-auto border border-neutral-300 bg-white" onclick="ordersLoad()">Refresh</button><button class="btn ${OMODE?"bg-red-600 text-white":"border border-neutral-300 bg-white"}" onclick="ordCleanup()">${OMODE?"Done":"Clean up"}</button></div>
   <div class="mt-2 flex flex-wrap gap-2">${[["all","All orders"],["food","Food"],["supp","Supplements"]].map(([k,l])=>`<button class="btn ${TF===k?"bg-neutral-800 text-white":"border border-neutral-300 bg-white"}" onclick="TF='${k}';draw()">${l}</button>`).join("")}</div><div id="ol" class="mt-3 space-y-3">${ordRows()}</div>`;
 }
+const cleanISO=()=>((typeof FIN!=="undefined"&&FIN&&FIN.cfg&&FIN.cfg.cleanFrom)||"2026-12-10")+"T00:00:00+01:00";
 async function ordersLoad(){
-  const {data,error}=await sb.from("orders").select("*").order("created_at",{ascending:false}).limit(150);
+  const {data,error}=await sb.from("orders").select("*").gte("created_at",cleanISO()).order("created_at",{ascending:false}).limit(150);
   if(error){toast("Could not load orders: "+error.message);const l=$("#ol");if(l)l.innerHTML='<div class="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><b>Could not load orders.</b><br>'+esc(error.message)+'<br><br>Tap Refresh to try again. If it stays, send this message to your developer.</div>';return}
   ORD=data||[];const l=$("#ol");if(l)l.innerHTML=ordRows();
 }
@@ -945,7 +946,7 @@ async function pDel(){
 
 /* ---------- finance (private: needs finance-setup.sql) ---------- */
 let FIN=null,FP="30d",FB="paid",FS="dash",FE=null,FPAY=[],FPR=[];
-const FD={gwPct:1.5,gwFlat:100,gwMin:2500,gwCap:2000,packFood:0,packSupp:0,sachet:0,opsFee:300,autoFrom:"",target:25,costs:{},rider:{},deliv:{},vendorOf:{},riderOf:{},riderOfSupp:{},zoneVendor:{},kitchenItems:{},riderOfVendor:{}};
+const FD={gwPct:1.5,gwFlat:100,gwMin:2500,gwCap:2000,opsFee:300,autoFrom:"",target:25,costs:{},rider:{},deliv:{},vendorOf:{},riderOf:{},riderOfSupp:{},zoneVendor:{},kitchenItems:{},riderOfVendor:{}};
 const fcfg=()=>{const c=(FIN&&FIN.cfg)||{};return {...FD,...c,costs:{...(c.costs||{})},rider:{...(c.rider||{})},deliv:{...(c.deliv||{})},vendorOf:{...(c.vendorOf||{})},riderOf:{...(c.riderOf||{})},riderOfSupp:{...(c.riderOfSupp||{})},zoneVendor:{...(c.zoneVendor||{})},kitchenItems:{...(c.kitchenItems||{})},riderOfVendor:{...(c.riderOfVendor||{})}}};
 const R0=n=>fmt(Math.round(n));
 const FPER=[["today","Today"],["7d","7 days"],["30d","30 days"],["month","This month"],["all","All time"]];
@@ -963,7 +964,7 @@ async function finLoad(){
     const f=await sb.from("order_finance").select("*").limit(5000);if(f.error)throw f.error;
     FIN.rows=Object.fromEntries((f.data||[]).map(r=>[String(r.order_id),r]));
     let q=sb.from("orders").select("*").order("created_at",{ascending:false}).limit(3000);
-    const st=fstart();if(st)q=q.gte("created_at",st.toISOString());
+    const st0=fstart(),cut=new Date(cleanISO()),st=(!st0||st0<cut)?cut:st0;q=q.gte("created_at",st.toISOString());
     const o=await q;if(o.error)throw o.error;FIN.orders=o.data||[];
   }catch(e){const m=(e&&e.message)||"";if(/fin_store|order_finance|schema cache|does not exist/i.test(m))FIN.setup=true;else FIN.err=m||"Could not load"}
   if(tab==="fin")draw();
@@ -978,17 +979,17 @@ function unitCost(i,c){const k=c.costs[i.n];if(k==null||k==="")return null;const
 function fcalc(o){
   const c=fcfg(),F=FIN.rows[String(o.id)]||{},has=k=>F[k]!=null&&F[k]!=="",sp=isSupp(o);
   let vendor=0;const miss=[];(o.items||[]).forEach(i=>{const u=unitCost(i,c);if(u==null)miss.push(i.n);else vendor+=u*(+i.q||1)});
-  const auto=has("gateway_ref"),amt=+o.total||0;
-  const zr=c.rider[o.zone],noR=!has("rider_cost")&&(zr==null||zr==="");
-  const vend=has("vendor_cost")?+F.vendor_cost:vendor,rid=has("rider_cost")?+F.rider_cost:(noR?0:+zr);
-  const ops=has("ops_cost")?+F.ops_cost:(+c.opsFee||0),pack=has("packaging_cost")?+F.packaging_cost:(sp?+c.packSupp:+c.packFood)+((o.items||[]).some(sachetItem)?+c.sachet:0);
-  const gw=has("gateway_fee")?+F.gateway_fee:(auto?gwFee(amt,c):0);
-  return {amt,vend,rid,ops,gw,pack,net:amt-vend-rid-ops-gw-pack,sp,F,auto,miss:has("vendor_cost")?[]:miss,missRider:noR,vSet:!!F.vendor_paid,rSet:!!F.rider_paid,vAuto:auto&&!!F.vendor_paid,rAuto:false};
+  const auto=has("gateway_ref"),tot=+o.total||0,dlv=+o.delivery_fee||0,amt=tot-dlv;
+  const zr=c.rider[o.zone],noR=dlv>0?false:(!has("rider_cost")&&(zr==null||zr===""));
+  const vend=has("vendor_cost")?+F.vendor_cost:vendor,rid=dlv>0?0:(has("rider_cost")?+F.rider_cost:(noR?0:+zr));
+  const ops=dlv>0?0:(has("ops_cost")?+F.ops_cost:(+c.opsFee||0)),pack=has("packaging_cost")?+F.packaging_cost:0;
+  const gw=has("gateway_fee")?+F.gateway_fee:(auto?gwFee(tot,c):0);
+  return {amt,vend,rid,ops,gw,pack,svc:dlv>0?(+c.opsFee||300):0,net:amt-vend-rid-ops-gw-pack+(dlv>0?(+c.opsFee||300):0),sp,F,auto,miss:has("vendor_cost")?[]:miss,missRider:noR,vSet:!!F.vendor_paid,rSet:!!F.rider_paid,vAuto:auto&&!!F.vendor_paid,rAuto:false};
 }
 const fset=()=>(FIN.orders||[]).filter(o=>o.status!=="cancelled").map(o=>({o,c:fcalc(o)}));
 const fbasis=()=>{const L=fset();return FB==="paid"?L.filter(x=>x.o.payment_status==="paid"):L};
-function fagg(L){const a={n:L.length,rev:0,vend:0,rid:0,ops:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
-  L.forEach(({c})=>{a.rev+=c.amt;a.vend+=c.vend;a.rid+=c.rid;a.ops+=c.ops;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt;t.net+=c.net});return a}
+function fagg(L){const a={n:L.length,rev:0,vend:0,rid:0,ops:0,svc:0,dl:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
+  L.forEach(({o,c})=>{a.svc+=c.svc||0;if(o&&o.status==="delivered")a.dl++;a.rev+=c.amt;a.vend+=c.vend;a.rid+=c.rid;a.ops+=c.ops;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt;t.net+=c.net});return a}
 
 /* ---------- screens ---------- */
 function finView(){
@@ -1011,14 +1012,14 @@ function finDash(){
   let w="";
   if((D.zones||[]).some(z=>z.fee>0||z.fee==null))w+=warn("<b>Delivery is still charged at checkout by the server.</b> Your site now shows free delivery, so zone fees must be ₦0 or your saved totals will not match what customers pay.",`<button class="btn mt-2 block bg-g2 text-white" onclick="finInclusive()">Make delivery included (keeps old fees as rider pay)</button>`);
   if(a.miss)w+=warn(`<b>${a.miss} order${a.miss>1?"s":""} include items with no vendor cost.</b> Profit is overstated until you set them.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('price')">Set vendor costs</button>`);
-  if(a.missR)w+=warn(`<b>${a.missR} order${a.missR>1?"s":""} have no rider pay for their zone.</b> Add it in Settings.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('set')">Open settings</button>`);
+  if(false&&a.missR)w+=warn(`<b>${a.missR} order${a.missR>1?"s":""} have no rider pay for their zone.</b> Add it in Settings.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('set')">Open settings</button>`);
   if(pend.length)w+=`<p class="mb-3 text-xs text-neutral-500">${R0(pa)} from ${pend.length} unpaid order${pend.length>1?"s":""} is not counted. Mark them paid in Orders, or switch to All orders.</p>`;
   const ppo=a.n?a.net/a.n:0,aov=a.n?a.rev/a.n:0,mg=a.rev?a.net/a.rev*100:0;
-  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders",a.rid,"#3b82f6"],["Logistics operations fee",a.ops,"#14b8a6"],["Gateway fees",a.gw,"#a855f7"],["Packaging & sachets",a.pack,"#9ca3af"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]];
+  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders (older orders)",a.rid,"#3b82f6"],["Logistics operations fee (older orders)",a.ops,"#14b8a6"],["Gateway fees",a.gw,"#a855f7"],["Extra packaging",a.pack,"#9ca3af"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]].filter((p,i)=>i===0||i===3||i===5||p[1]>0);
   const bar=a.rev>0?`<div class="mt-3 flex h-4 overflow-hidden rounded-full bg-neutral-100">${parts.map(([l,v,col])=>v>0?`<span title="${l}" style="width:${v/a.rev*100}%;background:${col}"></span>`:"").join("")}</div>
   <div class="mt-3 space-y-1.5 text-sm">${parts.map(([l,v,col])=>`<div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:${col}"></span>${l}</span><span><b>${R0(l==="SmartyHub profit"?a.net:v)}</b> <span class="text-xs text-neutral-500">${(((l==="SmartyHub profit"?a.net:v)/a.rev)*100).toFixed(0)}%</span></span></div>`).join("")}</div>`:'<p class="mt-3 text-sm text-neutral-500">No sales in this period yet.</p>';
   const f=a.f,s=a.s;
-  return `${w}<div class="grid grid-cols-2 gap-2">${card("Revenue",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov))}${card("SmartyHub profit",R0(a.net),mg.toFixed(0)+"% margin · "+R0(ppo)+" per order",a.net<0?"text-red-600":"text-g2")}${card("Vendor payments",R0(a.vend))}${card("Delivery (riders)",R0(a.rid))}${card("Gateway fees",R0(a.gw),"online payments")}${card("Packaging & sachets",R0(a.pack))}</div>
+  return `${w}<div class="grid grid-cols-2 gap-2">${card("Sales (items only)",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov))}${card("SmartyHub profit",R0(a.net),"25% margin + ₦300 per delivery · "+R0(ppo)+" per order",a.net<0?"text-red-600":"text-g2")}${card("Kitchen orders",String(a.f.n),R0(a.f.rev)+" sales")}${card("Pharmacy orders",String(a.s.n),R0(a.s.rev)+" sales")}${card("Deliveries done",String(a.dl),"delivered orders")}${card("Service fees (₦300 each)",R0(a.svc),"included in your profit")}${card("Vendor payments",R0(a.vend))}${a.rid>0?card("Delivery (older orders)",R0(a.rid)):""}${card("Gateway fees",R0(a.gw),"online payments")}${a.pack>0?card("Extra packaging",R0(a.pack)):""}</div>
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Where each ₦ goes</h2><p class="text-xs text-neutral-500">The hidden split behind every customer price</p>${bar}</div>
   ${finChart(L)}
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food vs supplements</h2><div class="mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -1040,13 +1041,13 @@ function finChart(L){
 function finPay(){
   const L=fbasis().filter(x=>x.o.status==="delivered");FPAY=[];
   const grp=(kind)=>{const m={};L.forEach(x=>{const nm=(kind==="v"?x.o.kitchen:x.o.rider)||"Unassigned";const g=m[nm]=m[nm]||{kind,name:nm,owed:0,list:[],paid:0,auto:0,n:0};g.n++;const amt=kind==="v"?x.c.vend:x.c.rid,set=kind==="v"?x.c.vSet:x.c.rSet,au=kind==="v"?x.c.vAuto:x.c.rAuto;if(au)g.auto+=amt;else if(set)g.paid+=amt;else{g.owed+=amt;g.list.push(x.o.id)}});return Object.values(m).sort((a,b)=>b.owed-a.owed)};
-  const V=grp("v"),R=grp("r"),tv=V.reduce((s,g)=>s+g.owed,0),tr=R.reduce((s,g)=>s+g.owed,0);
+  const V=grp("v"),R=grp("r").filter(g=>g.n&&(g.owed>0||g.paid>0||g.auto>0)),tv=V.reduce((s,g)=>s+g.owed,0),tr=R.reduce((s,g)=>s+g.owed,0);
   const row=g=>{const i=FPAY.push(g)-1;return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${esc(g.name)}</p><p class="text-xs text-neutral-500">${g.n} delivered · paid ${R0(g.paid)}${g.auto?" · auto-split "+R0(g.auto):""}</p>${bkLine(g)}</div><div class="text-right"><p class="text-[11px] font-bold uppercase text-neutral-500">Owed</p><p class="text-lg font-extrabold ${g.owed>0?"text-amber-700":"text-g2"}">${R0(g.owed)}</p></div></div>
   ${g.owed>0&&g.name!=="Unassigned"?`<button class="btn mt-3 w-full bg-g2 text-white" onclick="finPayAll(${i})">Mark ${g.list.length} order${g.list.length>1?"s":""} paid</button>${g.kind==="r"&&bkFind(g)&&bkFind(g).account_number?`<button class="btn mt-2 w-full bg-neutral-800 text-white" onclick="finRiderPay(${i})">Pay ${R0(g.owed)} via Paystack</button>`:""}`:g.name==="Unassigned"&&g.owed>0?'<p class="mt-2 text-xs text-amber-800">Assign these orders to a '+(g.kind==="v"?"kitchen or supplier":"rider")+" in the Orders tab first.</p>":""}</div>`};
-  return `${bankReadyHtml()}<div class="grid grid-cols-2 gap-2">${card("Owed to vendors",R0(tv),"delivered, not yet paid",tv>0?"text-amber-700":"")}${card("Owed to riders",R0(tr),"delivered, not yet paid",tr>0?"text-amber-700":"")}</div>
+  return `${bankReadyHtml()}<div class="grid grid-cols-2 gap-2">${card("Owed to vendors",R0(tv),"delivered, not yet paid",tv>0?"text-amber-700":"")}${R.length?card("Owed to riders (older orders)",R0(tr),"delivered, not yet paid",tr>0?"text-amber-700":""):""}</div>
   <h2 class="mb-2 mt-4 font-extrabold">Vendors &amp; suppliers</h2><div class="space-y-2">${V.length?V.map(row).join(""):'<p class="py-4 text-center text-sm text-neutral-500">No delivered orders in this period.</p>'}</div>
-  <h2 class="mb-2 mt-4 font-extrabold">Riders</h2><div class="space-y-2">${R.length?R.map(row).join(""):'<p class="py-4 text-center text-sm text-neutral-500">No delivered orders in this period.</p>'}</div>
-  <p class="mt-3 text-xs text-neutral-500">Vendors paid through the online split show as auto-split and never as owed. Riders are paid after delivery: tap Pay via Paystack, or mark them paid if you paid another way.</p>`;
+  ${R.length?`<h2 class="mb-2 mt-4 font-extrabold">Riders (older orders)</h2><div class="space-y-2">${R.map(row).join("")}</div>`:""}
+  <p class="mt-3 text-xs text-neutral-500">Vendors paid through the online split show as auto-split and never as owed. Delivery money (the ₦1,000 and the ₦300) is handled by SmartyHub Logistics, not here.</p>`;
 }
 async function finPayAll(i){
   const g=FPAY[i];if(!g||!confirm(`Mark ${g.list.length} order(s) as paid to ${g.name} (${R0(g.owed)})?`))return;
@@ -1059,8 +1060,8 @@ function finLed(){
   const L=fbasis();if(!L.length)return '<p class="py-10 text-center text-neutral-500">No orders in this period.</p>';
   return `<div class="space-y-3">${L.slice(0,100).map(({o,c})=>`<div class="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
   <div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${esc(o.ref)} <span class="ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${c.sp?"bg-blue-100 text-blue-800":"bg-orange-100 text-orange-800"}">${c.sp?"Supplements":"Food"}</span>${c.auto?' <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-bold text-purple-800">Auto-split</span>':""}${o.payment_status==="paid"?"":' <span class="rounded-full bg-neutral-200 px-2 py-0.5 text-[11px] font-bold">Unpaid</span>'}</p><p class="text-xs text-neutral-500">${new Date(o.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})} · ${esc(o.zone||"")}</p></div><p class="font-extrabold">${R0(c.amt)}</p></div>
-  <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm"><span>Vendor${c.vSet?" ✓":""}</span><b class="text-right">${R0(c.vend)}</b><span>Rider${c.rSet?" ✓":""}</span><b class="text-right">${R0(c.rid)}</b><span>Gateway fee</span><b class="text-right">${R0(c.gw)}</b><span>Packaging</span><b class="text-right">${R0(c.pack)}</b><span class="font-bold text-g2">SmartyHub keeps</span><b class="text-right ${c.net<0?"text-red-600":"text-g2"}">${R0(c.net)}</b></div>
-  ${c.miss.length?`<p class="mt-1 text-xs text-amber-700">⚠ No vendor cost for: ${esc(c.miss.join(", "))}</p>`:""}${c.missRider?'<p class="mt-1 text-xs text-amber-700">⚠ No rider pay set for this zone</p>':""}
+  <div class="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm"><span>Vendor${c.vSet?" ✓":""}</span><b class="text-right">${R0(c.vend)}</b>${c.rid>0?`<span>Rider${c.rSet?" ✓":""}</span><b class="text-right">${R0(c.rid)}</b>`:""}<span>Gateway fee</span><b class="text-right">${R0(c.gw)}</b><span>Packaging</span><b class="text-right">${R0(c.pack)}</b><span class="font-bold text-g2">SmartyHub keeps</span><b class="text-right ${c.net<0?"text-red-600":"text-g2"}">${R0(c.net)}</b></div>
+  ${c.miss.length?`<p class="mt-1 text-xs text-amber-700">⚠ No vendor cost for: ${esc(c.miss.join(", "))}</p>`:""}
   <button class="btn mt-2 border border-neutral-300" onclick="finEdit('${o.id}')">Edit split</button></div>`).join("")}</div>${L.length>100?'<p class="mt-2 text-center text-xs text-neutral-500">Showing the latest 100. Use the CSV for everything.</p>':""}`;
 }
 function finEdit(id){
@@ -1070,7 +1071,7 @@ function finEdit(id){
   <form id="ff" onsubmit="event.preventDefault();finOrdSave()" class="drawer flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
   <div class="flex items-center justify-between px-5 py-3"><h2 class="text-lg font-extrabold">Split for ${esc(o.ref)} · ${R0(c.amt)}</h2><button type="button" onclick="closeSheet()" class="rounded-full bg-neutral-100 p-2" aria-label="Close">${X}</button></div>
   <div class="overflow-y-auto px-5 pb-4"><p class="text-xs text-neutral-500">Leave a box empty to use the automatic number. Fill it in to record what really happened.</p>
-  ${inp("vc","Vendor cost (₦)",F.vendor_cost,c.vend)}${inp("rc","Rider pay (₦)",F.rider_cost,c.rid)}${inp("gf","Gateway fee (₦)",F.gateway_fee,c.gw)}${inp("pk","Packaging & sachet (₦)",F.packaging_cost,c.pack)}
+  ${inp("vc","Vendor cost (₦)",F.vendor_cost,c.vend)}${inp("rc","Rider pay (₦)",F.rider_cost,c.rid)}${inp("gf","Gateway fee (₦)",F.gateway_fee,c.gw)}${inp("pk","Extra packaging for this order (₦, optional)",F.packaging_cost,c.pack)}
   <label>Gateway reference (Paystack / Flutterwave)</label><input name="gr" value="${esc(F.gateway_ref||"")}"/>
   <label class="flex items-center gap-2"><input type="checkbox" name="vp" style="width:auto" ${F.vendor_paid?"checked":""}/> Vendor paid</label>
   <label class="flex items-center gap-2"><input type="checkbox" name="rp" style="width:auto" ${F.rider_paid?"checked":""}/> Rider paid</label>
@@ -1086,13 +1087,13 @@ async function finOrdSave(){
 
 function fsuggest(cost,rider,pack,c){const t=Math.min(.9,c.target/100),K=cost+rider+pack;let S=K/(1-t);for(let i=0;i<30;i++)S=(K+gwFee(S,c))/(1-t);return Math.ceil(S/50)*50}
 function finPrice(){
-  const c=fcfg(),rs=Object.values(c.rider).map(Number).filter(v=>v>0),rider=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0;
+  const c=fcfg(),rider=0;
   const items=[...(D.eats||[]).filter(x=>!x.soon).map(x=>({x,food:1})),...(D.supps||[]).map(x=>({x,food:0}))];FPR=items.map(i=>i.x.n);
-  const rows=items.map(({x,food},i)=>{const k=c.costs[x.n],has=k!=null&&k!=="",pack=(food?+c.packFood+(isDrink(x.cat)?0:+c.sachet):+c.packSupp);
+  const rows=items.map(({x,food},i)=>{const k=c.costs[x.n],has=k!=null&&k!=="",pack=0;
     let line='<p class="mt-1 text-xs text-neutral-500">Enter what the vendor charges you per unit.</p>';
-    if(has){const rd=c.deliv[x.n]!=null&&c.deliv[x.n]!==""?+c.deliv[x.n]:rider,g=gwFee(x.p,c),pr=x.p-(+k)-rd-pack-g,sug=fsuggest(+k,rd,pack,c);line=`<p class="mt-1 text-sm">Profit on a single-item order: <b class="${pr<0?"text-red-600":"text-g2"}">${R0(pr)}</b> · Price for ${c.target}% margin: <b>${R0(sug)}</b>${x.p<sug?` <span class="text-xs font-bold text-amber-700">(raise ${R0(sug-x.p)})</span>`:""}</p>`}
-    return `<div class="rounded-2xl bg-white p-3 shadow-sm"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="truncate font-bold">${esc(x.n)}</p><p class="text-xs text-neutral-500">Customer price (delivery included) <b>${R0(x.p)}</b></p></div><div class="w-28 shrink-0"><label class="!mt-0">Vendor cost ₦</label><input type="number" min="0" step="any" inputmode="decimal" value="${has?k:""}" onchange="finCost(${i},this.value)"/></div></div>${line}</div>`}).join("");
-  return `<div class="rounded-2xl bg-green-50 p-3 text-sm text-g1">With delivery included, every order carries the rider's pay, the gateway fee and packaging. Single-item orders are where you can lose money, so check each product here.${rider?` Using average rider pay of <b>${R0(rider)}</b>.`:' <b>Add rider pay per zone in Settings for accurate numbers.</b>'}</div><div class="mt-3 space-y-2">${rows}</div>`;
+    if(has){const rd=0,g=gwFee(x.p,c),pr=x.p-(+k)-rd-pack-g,sug=fsuggest(+k,rd,pack,c);line=`<p class="mt-1 text-sm">Profit on a single-item order: <b class="${pr<0?"text-red-600":"text-g2"}">${R0(pr)}</b> · Price for ${c.target}% margin: <b>${R0(sug)}</b>${x.p<sug?` <span class="text-xs font-bold text-amber-700">(raise ${R0(sug-x.p)})</span>`:""}</p>`}
+    return `<div class="rounded-2xl bg-white p-3 shadow-sm"><div class="flex items-center justify-between gap-2"><div class="min-w-0"><p class="truncate font-bold">${esc(x.n)}</p><p class="text-xs text-neutral-500">Customer price (delivery charged separately) <b>${R0(x.p)}</b></p></div><div class="w-28 shrink-0"><label class="!mt-0">Vendor cost ₦</label><input type="number" min="0" step="any" inputmode="decimal" value="${has?k:""}" onchange="finCost(${i},this.value)"/></div></div>${line}</div>`}).join("");
+  return `<div class="rounded-2xl bg-green-50 p-3 text-sm text-g1">Delivery (₦1,000 + ₦300 service fee) is charged to the customer on top of the item price, so prices only carry the vendor cost, the gateway fee and your target margin.</div><div class="mt-3 space-y-2">${rows}</div>`;
 }
 async function finCost(i,v){const c=fcfg(),n=FPR[i];v=String(v).trim();if(v===""||isNaN(+v))delete c.costs[n];else c.costs[n]=Math.max(0,+v);if(await finSaveCfg(c)){draw();toast("Saved")}}
 
@@ -1101,8 +1102,9 @@ function finSettings(){
   return `<form onsubmit="event.preventDefault();finSetSave(this)">
   ${autoReadyHtml()}
   
+  <div class="blk"><h3>Show records from</h3><p class="text-xs text-neutral-500">Orders and finance only show records from this date. Older records are hidden, not deleted.</p><label>Start date</label><input name="cleanFrom" type="date" value="${esc((c.cleanFrom||"2026-12-10"))}"/></div>
   <div class="blk"><h3>Gateway fee</h3>${n("gwPct","Percentage (%)",c.gwPct)}${n("gwFlat","Flat fee (₦)",c.gwFlat)}${n("gwMin","Flat fee applies from order total (₦)",c.gwMin)}${n("gwCap","Maximum fee per transaction (₦)",c.gwCap)}<p class="mt-1 text-xs text-neutral-500">Defaults match Paystack Nigeria local payments: 1.5% + ₦100, with the ₦100 waived under ₦2,500 and a ₦2,000 cap. Check your own gateway rate.</p></div>
-  <div class="blk"><h3>Packaging per order</h3>${n("packFood","Food order packaging (₦)",c.packFood)}${n("packSupp","Supplement order packaging (₦)",c.packSupp)}${n("sachet","Free vitamin sachet cost (₦, shawarma and breakfast only)",c.sachet)}</div>
+  <div class="blk"><h3>Packaging and free vitamin sachet</h3><p class="text-xs text-neutral-500">These costs are now covered inside your target margin, so there is nothing to set here.</p></div>
   <div class="blk"><h3>Delivery: rider pay and operations fee</h3><p class="text-xs text-neutral-500">Every delivery costs ${fmt((Object.values(c.rider).map(Number).find(v=>v>0)||1000)+(+c.opsFee||0))}: the rider is paid the zone amount below, and SmartyHub Logistics keeps the operations fee. Customers pay the zone fee at checkout (₦1,000 delivery + ₦300 service fee).</p>${n("opsFee","Operations fee kept by SmartyHub Logistics (₦ per delivery)",c.opsFee)}<button type="button" class="btn mt-3 w-full border border-neutral-300 bg-white" onclick="startRiderFee()">Start: ₦1,000 rider pay in every zone + ₦300 operations fee</button></div>
   <div class="blk"><h3>Per zone: kitchen, supplier and rider pay</h3>${(D.zones||[]).map(z=>`<label>${esc(z.name)}: pay per delivery (₦)</label><input name="rz" data-z="${esc(z.name)}" type="number" min="0" step="50" inputmode="numeric" value="${c.rider[z.name]??""}"/><label>${esc(z.name)}: food kitchen</label><select name="zk" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.kitchens||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).food===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select><label>${esc(z.name)}: supplement supplier</label><select name="zs" data-z="${esc(z.name)}"><option value="">Not set</option>${(D.suppliers||[]).map(k=>`<option value="${esc(k.name)}" ${(c.zoneVendor[z.name]||{}).supp===k.name?"selected":""}>${esc(k.name)}</option>`).join("")}</select>`).join("")||'<p class="text-xs text-neutral-500">Add delivery zones first under Delivery &amp; Partners.</p>'}</div>
   <div class="blk"><h3>Pricing target</h3>${n("target","Target profit margin (%)",c.target)}</div>
@@ -1116,12 +1118,13 @@ async function startRiderFee(){
   if(!await finSaveCfg(c))return;if(!(await setting("zones",zones)))return;D.zones=zones;await setting("delivery_split",{rider:1000,ops:300});draw();toast("Started: customers pay ₦1,300 per delivery (₦1,000 delivery + ₦300 service fee)")}
 async function finSetSave(f){
   const c=fcfg(),g=k=>{const v=f[k].value.trim();return v===""||isNaN(+v)?FD[k]:Math.max(0,+v)};
-  ["gwPct","gwFlat","gwMin","gwCap","packFood","packSupp","sachet","opsFee","target"].forEach(k=>c[k]=g(k));
+  ["gwPct","gwFlat","gwMin","gwCap","opsFee","target"].forEach(k=>c[k]=g(k));
+  {const cf=f.querySelector('[name="cleanFrom"]');if(cf&&cf.value)c.cleanFrom=cf.value}
   c.zoneVendor={};f.querySelectorAll('select[name="zk"]').forEach(i=>{const z=i.dataset.z,sp=f.querySelector('select[name="zs"][data-z="'+z.replace(/"/g,"&quot;")+'"]');const o={food:i.value,supp:sp?sp.value:""};if(o.food||o.supp)c.zoneVendor[z]=o});
   c.rider={};f.querySelectorAll('input[name="rz"]').forEach(i=>{if(i.value.trim()!==""&&!isNaN(+i.value))c.rider[i.dataset.z]=Math.max(0,+i.value)});
   if(!await finSaveCfg(c))return;
   if(!D.payment||D.payment.mode!=="online"){if(await setting("payment",{mode:"online",online:true}))D.payment={mode:"online",online:true}}
-  draw();toast("Saved")
+  FIN.orders=null;ORD=null;draw();finLoad();toast("Saved")
 }
 async function finSaveCfg(cfg){const {error}=await sb.from("fin_store").upsert({key:"cfg",value:cfg,updated_at:new Date().toISOString()},{onConflict:"key"});if(error){finErr(error);return false}FIN.cfg=cfg;return true}
 async function finInclusive(){
