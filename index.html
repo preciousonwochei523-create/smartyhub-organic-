@@ -381,7 +381,7 @@ ${EFLYERS.length?`<section class="mt-12">
   <div id="nwDots" class="mt-3 flex justify-center gap-2">${EFLYERS.slice(0,6).map((f,i)=>`<span class="h-2 rounded-full transition-all ${i?"w-2 bg-neutral-300":"w-5 bg-g2"}"></span>`).join("")}</div>
 </section>`:""}
 ${joinPartner()}`}
-function joinPartner(){return `<section class="joinp" class="mt-12 rounded-[2rem] bg-neutral-900 px-5 py-10 text-white sm:px-10 ${isIn()?"hidden":""}">
+function joinPartner(){return `<section class="joinp mt-12 rounded-[2rem] bg-neutral-900 px-5 py-10 text-white sm:px-10 ${isIn()?"hidden":""}" style="background:#171717;color:#fff">
   <p class="text-sm font-bold uppercase tracking-widest text-green-300">Sell with SmartyHub</p>
   <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Join as a partner</h2>
   <p class="mt-3 max-w-2xl text-neutral-300">Run a kitchen or a pharmacy? Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.</p>
