@@ -417,7 +417,7 @@ async function load(first){
   busy=false}
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button[data-a]");if(!b)return;const o=LIST[+b.dataset.i];if(!o)return;
-  if(b.dataset.a==="ready"&&!confirm("Mark "+o.ref+" ready for pickup?"))return;
+  
   if(b.dataset.a==="decline"&&!confirm("Decline "+o.ref+"? It will be offered to another pharmacy."))return;
   b.disabled=true;b.textContent="Please wait…";
   try{await api({action:"update",action2:b.dataset.a,ref:o.ref,token:T});toast("Updated");busy=false;load()}
