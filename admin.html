@@ -293,12 +293,13 @@ async function kmReject(id){
   if(error)return toast(error.message);toast("Rejected");kmLoad()}
 
 /* ---------- new vendors: self sign-ups. The activation code comes to admin, who forwards it on WhatsApp ---------- */
-let SGBK=[],SGF="all",SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set();
+let SGBK=[],SGF="all",SG=[],SGLOAD=false,SGERR="",SGBANK=new Set(),SGPIN=new Set(),SGBR={},SGDOCS=[];
 async function sgLoad(){
-  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("id,kind,name,bank_name,account_number,account_name"),sb.from("partner_branches").select("partner_name,address")]);
+  const [x,y,z]=await Promise.all([sb.from("partner_signups").select("*").order("created_at",{ascending:false}).limit(200),sb.from("payout_accounts").select("id,kind,name,bank_name,account_number,account_name"),sb.from("partner_branches").select("partner_name,address,label,bus_stop").eq("active",true)]);
   SGERR=x.error?x.error.message:"";SG=x.data||[];
   SGBK=y.data||[];SGBANK=new Set((y.data||[]).filter(r=>r.account_number).map(r=>String(r.name).toLowerCase()));
-  SGPIN=new Set((z.data||[]).filter(r=>r.address).map(r=>String(r.partner_name).toLowerCase()));
+  SGPIN=new Set((z.data||[]).filter(r=>r.address).map(r=>String(r.partner_name).toLowerCase()));SGBR={};(z.data||[]).forEach(r=>{const k=String(r.partner_name).toLowerCase();if(!SGBR[k])SGBR[k]=r});
+  try{const dd=await sb.functions.invoke("partner-docs",{body:{action:"links"}});SGDOCS=(dd.data&&dd.data.docs)||[]}catch(e){SGDOCS=[]}
   SGLOAD=true;if(tab==="signups")draw();sgCount()}
 async function sgCount(){try{const {count,error}=await sb.from("partner_signups").select("id",{count:"exact",head:true}).eq("status","new");if(error)return;
   const t=TABS.find(q=>q[0]==="signups"),l="Partners"+(count?" ("+count+")":"");if(t&&t[1]!==l){t[1]=l;draw()}}catch(e){}}
@@ -312,6 +313,20 @@ function signupsView(){
   const chip=(ok,t)=>`<span class="rounded-full px-2 py-0.5 text-xs font-bold ${ok?"bg-green-100 text-green-800":"bg-neutral-100 text-neutral-500"}">${ok?"✓":"○"} ${t}</span>`;
   const mk=n=>{n=String(n||"").replace(/\D/g,"");return n.length>6?n.slice(0,2)+"•".repeat(n.length-6)+n.slice(-4):n?"••••":""};
   const bkl=(kind,name)=>{const b=SGBK.find(x=>x.kind===kind&&String(x.name).toLowerCase()===String(name).toLowerCase());return b&&b.account_number?`<div class="mt-2 text-sm text-neutral-700">🏦 ${esc(b.bank_name||"Bank")} · <b class="tracking-wide">${mk(b.account_number)}</b>${b.account_name?" · "+esc(b.account_name):""}</div>`:'<div class="mt-2 text-sm text-amber-700">🏦 No bank details yet</div>'};
+  const lgaOf=z=>String(z).split(" — ")[0],areaOf=z=>String(z).split(" — ").slice(1).join(" — ")||String(z);
+  const locBlock=(title,e,br)=>{const addr=e.address||(br&&br.address)||"",bus=e.bus_stop||(br&&br.bus_stop)||"",zs=Array.isArray(e.zones)?e.zones:[],g=new Map();
+    zs.forEach(z=>{const k=lgaOf(z);if(!g.has(k))g.set(k,[]);g.get(k).push(areaOf(z))});
+    return `<div>${title?`<div class="mb-1 font-bold">${esc(title)}</div>`:""}<div class="text-xs font-bold uppercase tracking-wide text-neutral-500">Pickup location</div>${br&&br.label?`<div class="text-neutral-600">Branch: ${esc(br.label)}</div>`:""}<div>${addr?esc(addr):'<span class="text-amber-700">Not added yet</span>'}</div>${bus?`<div class="text-neutral-500">Bus stop: ${esc(bus)}</div>`:""}
+    <div class="mt-2 text-xs font-bold uppercase tracking-wide text-neutral-500">Delivery areas${zs.length?" ("+zs.length+")":""}</div>${zs.length?[...g].map(([l,a])=>`<div class="mt-1"><span class="font-semibold">${esc(l)}</span> <span class="text-neutral-500">· ${a.length}</span><div class="mt-1 flex flex-wrap gap-1">${a.map(x=>`<span class="rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-800">${esc(x)}</span>`).join("")}</div></div>`).join(""):'<div class="text-amber-700">Not chosen yet</div>'}</div>`};
+  const verifyBlock=r=>{if(r.status!=="activated")return "";const nm=String(r.name).toLowerCase(),ph=r.kind==="suppliers",dc=k=>SGDOCS.find(d=>d.kind===r.kind&&String(d.partner_name).toLowerCase()===nm&&d.doc===k);
+    const nin=dc("nin"),cac=dc("cac"),line=(lab,d,req)=>`<div class="flex items-center justify-between gap-2 py-1"><span>${lab} <span class="text-xs text-neutral-500">${req}</span></span>${d?`<a class="font-bold text-g2 underline" target="_blank" rel="noopener" href="${esc(d.url)}">View</a>`:'<span class="text-amber-700">Not uploaded</span>'}</div>`;
+    const can=ph?(nin&&cac):nin;
+    return `<div class="mt-3 rounded-xl border border-neutral-200 p-3 text-sm"><div class="flex items-center justify-between"><b>Verification</b><span class="rounded-full px-2 py-0.5 text-xs font-bold ${r.verified?"bg-green-100 text-green-800":"bg-amber-100 text-amber-800"}">${r.verified?"Approved":"Not approved"}</span></div>
+    ${line("NIN",nin,"required")}${line("CAC certificate",cac,ph?"required":"optional for home kitchens")}
+    ${r.verified?`<p class="mt-1 text-xs text-neutral-500">${esc(r.verified_note||"")}</p><button class="mt-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700" onclick="sgRevoke('${r.id}')">Revoke approval</button>`
+    :`<div class="mt-2 flex flex-wrap gap-2">${can&&(cac||ph)?`<button class="btn bg-g2 text-white" onclick="sgApprove('${r.id}',false)">Approve</button>`:""}${!ph&&nin&&!cac?`<button class="btn bg-g2 text-white" onclick="sgApprove('${r.id}',true)">Approve without CAC (home kitchen)</button>`:""}</div>${can?"":`<p class="mt-1 text-xs text-amber-700">${ph?"A pharmacy needs both its NIN and CAC before you can approve it.":"Waiting for the NIN. Orders will not reach this partner until you approve."}</p>`}`}</div>`};
+  const detail=(r,e)=>{const nm=String(r.name).toLowerCase(),list=D[r.kind==="suppliers"?"suppliers":"kitchens"]||[],kids=list.filter(x=>String(x.parent||"").toLowerCase()===nm);
+    return `<details class="mt-3 rounded-xl border border-neutral-200"><summary class="cursor-pointer px-3 py-2 text-sm font-bold text-g2">Pickup location and delivery areas${kids.length?" ("+(kids.length+1)+" locations)":""}</summary><div class="space-y-4 border-t border-neutral-200 p-3 text-sm">${locBlock(kids.length?"Main location":"",e,SGBR[nm])}${kids.map(k=>`<div class="border-t border-neutral-100 pt-3">${locBlock(k.name,k,SGBR[String(k.name).toLowerCase()])}</div>`).join("")}</div></details>`};
   const card=r=>{const e=ent(r),nm=String(r.name).toLowerCase(),ready=r.status==="activated";
     return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex flex-wrap items-center gap-2"><b>${esc(r.name)}</b><span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800">${r.kind==="suppliers"?"Pharmacy":"Kitchen"}</span><span class="rounded-full px-2 py-0.5 text-xs font-bold ${r.status==="new"?"bg-amber-100 text-amber-800":r.status==="activated"?"bg-green-100 text-green-800":"bg-red-100 text-red-700"}">${r.status==="new"?"Waiting for you":r.status==="activated"?"Activated":"Rejected"}</span></div>
     <div class="mt-1 text-sm text-neutral-600">${esc(r.phone)}${r.email?" · "+esc(r.email):""} · ${new Date(r.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</div>
@@ -319,7 +334,7 @@ function signupsView(){
     ${r.status==="new"?`<div class="mt-3 rounded-xl bg-neutral-50 p-3"><div class="text-xs text-neutral-500">Activation code</div><div class="text-2xl font-extrabold tracking-widest">${esc(r.code)}</div></div>
     <div class="mt-3 flex flex-wrap gap-2"><a class="btn bg-g2 text-white" target="_blank" rel="noopener" href="https://wa.me/${sgWa(r.phone)}?text=${encodeURIComponent(sgMsg(r))}">Send code on WhatsApp</a><button class="btn border border-neutral-300 bg-white" onclick="sgReject('${r.id}')">Reject</button></div>`:""}
     <div class="mt-3 flex justify-end"><button class="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm font-bold text-red-700" onclick="sgDelete('${r.id}')">Delete vendor</button></div>
-    ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address,"Address")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}${chip(SGPIN.has(nm),"Pickup location")}</div><p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves in their dashboard. Orders only reach them once these are done.</p>`:""}</div>`};
+    ${ready?`<div class="mt-3 flex flex-wrap gap-2">${chip(SGBANK.has(nm),"Bank details")}${chip(!!e.address||SGPIN.has(nm),"Pickup location")}${chip(Array.isArray(e.zones)&&e.zones.length>0,"Delivery areas")}</div>${detail(r,e)}${verifyBlock(r)}<p class="mt-2 text-xs text-neutral-500">The vendor adds these themselves. Orders only reach them once all three are done and you have approved them.</p>`:""}</div>`};
   const SGV=SGF==="all"?SG:SGF==="riders"?[]:SG.filter(r=>r.kind===SGF);
   const open=SGV.filter(r=>r.status==="new"),done=SGV.filter(r=>r.status!=="new");
   const logi=[];
@@ -364,6 +379,11 @@ function logisticsHtml(){
   ${pend.length?`<h3 class="mb-2 mt-1 text-sm font-bold text-amber-800">Waiting for approval (${pend.length})</h3><div class="mb-4 grid gap-3 md:grid-cols-2">${pend.map(rc).join("")}</div>`:""}
   <h3 class="mb-2 text-sm font-bold text-neutral-600">Companies (${LG.fleets.filter(f=>!lgInd(f.id)).length})</h3><div class="mb-4 grid gap-3 md:grid-cols-2">${LG.fleets.map(fc).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div>
   <h3 class="mb-2 text-sm font-bold text-neutral-600">Riders (${LG.riders.length-pend.length})</h3><div class="grid gap-3 md:grid-cols-2">${LG.riders.filter(r=>!pend.includes(r)).map(rc).join("")||'<p class="text-sm text-neutral-500">None yet.</p>'}</div></section>`}
+async function sgApprove(id,noCac){const r=SG.find(x=>x.id===id);if(!r)return;if(noCac&&!confirm("Approve "+r.name+" without a CAC certificate? Only do this for a home kitchen with no business name."))return;
+  toast("Approving…");const {data,error}=await sb.functions.invoke("partner-docs",{body:{action:"approve",id,no_cac:!!noCac}});
+  if(error)return toast(await fnErr(error));if(data&&data.error)return toast(data.error);toast(r.name+" approved");sgLoad()}
+async function sgRevoke(id){const r=SG.find(x=>x.id===id);if(!r||!confirm("Revoke approval for "+r.name+"? Orders will stop reaching them."))return;
+  const {data,error}=await sb.functions.invoke("partner-docs",{body:{action:"revoke",id}});if(error)return toast(await fnErr(error));toast("Approval revoked");sgLoad()}
 async function sgReject(id){const r=SG.find(x=>x.id===id);if(!r||!confirm("Reject "+r.name+"? They will not be able to log in."))return;
   await sb.from("partner_logins").update({status:"blocked"}).eq("id",r.kind+":"+String(r.name).toLowerCase());
   const {error}=await sb.from("partner_signups").update({status:"rejected"}).eq("id",id);if(error)return toast(error.message);toast("Rejected");sgLoad()}

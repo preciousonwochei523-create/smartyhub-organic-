@@ -365,7 +365,7 @@ function eatsStory(){return `
 </section>
 ${EFLYERS.length?`<section class="mt-12">
   <div class="flex items-end justify-between gap-3"><div><h2 class="font-serif text-3xl font-bold" id="fullmenu">What's new</h2>
-  <p class="mt-2 text-neutral-600">Fresh menus, new arrivals and special offers from SmartyHub Organic. Swipe through the latest and tap any banner to see it full size. You can also order through Glovo or Chowdeck.</p></div>
+  <p class="mt-2 text-neutral-600">Fresh menus, new arrivals and special offers from SmartyHub Organic. Swipe through the latest and tap any banner to see it full size.</p></div>
   <div class="hidden gap-2 sm:flex"><button type="button" aria-label="Previous" onclick="nwGo(-1)" class="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-lg font-bold shadow-sm">&#8249;</button><button type="button" aria-label="Next" onclick="nwGo(1)" class="flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white text-lg font-bold shadow-sm">&#8250;</button></div></div>
   <div id="nwTrack" onscroll="nwDots()" class="mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2" style="scrollbar-width:none;-webkit-overflow-scrolling:touch">${EFLYERS.slice(0,6).map(f=>`<div class="nw-slide w-[82%] shrink-0 snap-start sm:w-[46%] lg:w-[32%]">${flyer(f.img,f.title)}</div>`).join("")}</div>
   <div id="nwDots" class="mt-3 flex justify-center gap-2">${EFLYERS.slice(0,6).map((f,i)=>`<span class="h-2 rounded-full transition-all ${i?"w-2 bg-neutral-300":"w-5 bg-g2"}"></span>`).join("")}</div>
