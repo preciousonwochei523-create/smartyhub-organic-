@@ -80,6 +80,7 @@ body{overflow-x:hidden}
 <main id="app" class="mx-auto max-w-6xl px-4 pb-24"></main>
 
 <footer id="site-footer"></footer>
+<div style="text-align:center;font-size:13px;padding:10px 16px 22px"><a href="/refund-policy.html" style="color:#2E7D32;font-weight:600">Delivery &amp; Refund Policy</a> &nbsp;·&nbsp; <a href="/about.html" style="color:#2E7D32;font-weight:600">About &amp; Contact</a></div>
 <script src="site.js"></script>
 
 <div id="ov" class="fixed inset-0 z-40 hidden bg-black/40" data-a="close"></div>
@@ -524,6 +525,7 @@ async function checkout(){
     ${split()?splitNote():""}
     <div class="space-y-1 pt-2 text-sm"><div class="flex justify-between"><span>Subtotal</span><span>${fmt(sub())}</span></div><div class="flex justify-between"><span>Delivery</span><span id="fe" class="font-semibold text-neutral-500">Choose your area</span></div><div id="dsr" class="hidden justify-between text-g2"><span id="dsl">Discount</span><span id="dsv"></span></div><div class="flex justify-between text-lg font-bold"><span>Total</span><span id="to">${fmt(sub())}</span></div></div>
     <p id="coer" role="alert" class="text-sm font-semibold text-red-600"></p>
+    <p class="text-xs text-neutral-500">By paying you agree to our <a href="/refund-policy.html" target="_blank" rel="noopener" class="font-semibold text-g2 underline">Delivery &amp; Refund Policy</a> and the Terms of Service and Privacy pages in the footer.</p>
     <button id="pb" class="pill w-full rounded-full bg-g2 py-3.5 font-bold text-white shadow-[0_8px_24px_-8px_rgba(76,175,80,.9)] hover:bg-g1 disabled:opacity-60">${ONLINE?"Continue to payment":"Place order"}</button></form>`);
   if(S.pendingCode){$("#cpn").value=S.pendingCode;S.pendingCode=null;cpnApply()}
 }
