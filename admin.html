@@ -975,7 +975,7 @@ const FD={gwPct:1.5,gwFlat:100,gwMin:2500,gwCap:2000,opsFee:300,autoFrom:"",targ
 const fcfg=()=>{const c=(FIN&&FIN.cfg)||{};return {...FD,...c,costs:{...(c.costs||{})},rider:{...(c.rider||{})},deliv:{...(c.deliv||{})},vendorOf:{...(c.vendorOf||{})},riderOf:{...(c.riderOf||{})},riderOfSupp:{...(c.riderOfSupp||{})},zoneVendor:{...(c.zoneVendor||{})},kitchenItems:{...(c.kitchenItems||{})},riderOfVendor:{...(c.riderOfVendor||{})}}};
 const R0=n=>fmt(Math.round(n));
 const FPER=[["today","Today"],["7d","7 days"],["30d","30 days"],["month","This month"],["all","All time"]];
-const FTABS=[["dash","Overview"],["pay","Payouts"],["led","Orders"],["price","Pricing"],["set","Settings"]];
+const FTABS=[["dash","Overview"],["pay","Payouts"],["led","Orders"],["price","Pricing"],["exp","My costs"],["set","Settings"]];
 function fstart(){const n=new Date(),y=n.getFullYear(),m=n.getMonth(),d=n.getDate();return FP==="today"?new Date(y,m,d):FP==="7d"?new Date(y,m,d-6):FP==="30d"?new Date(y,m,d-29):FP==="month"?new Date(y,m,1):null}
 const dk=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function gwFee(a,c){if(!(a>0))return 0;return Math.min(c.gwCap,a*c.gwPct/100+(a>=c.gwMin?c.gwFlat:0))}
@@ -986,6 +986,7 @@ async function finLoad(){
     const s=await sb.auth.getSession();FIN.email=(s.data.session&&s.data.session.user.email)||"";
     const c=await sb.from("fin_store").select("value").eq("key","cfg").maybeSingle();if(c.error)throw c.error;
     FIN.cfg=(c.data&&c.data.value)||{};FIN.cfgOk=true;
+    try{const x=await sb.from("fin_store").select("value").eq("key","expenses").maybeSingle();FIN.exp=(x.data&&x.data.value&&Array.isArray(x.data.value.list)?x.data.value.list:[])}catch(_){FIN.exp=FIN.exp||[]}
     const f=await sb.from("order_finance").select("*").limit(5000);if(f.error)throw f.error;
     FIN.rows=Object.fromEntries((f.data||[]).map(r=>[String(r.order_id),r]));
     let q=sb.from("orders").select("*").order("created_at",{ascending:false}).limit(3000);
@@ -1023,7 +1024,7 @@ function finView(){
   if(FIN.setup)return finSetup();
   if(FIN.err)return `<div class="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><b>Could not load finance.</b><br>${esc(FIN.err)}<br><button class="btn mt-3 border border-red-300" onclick="finLoad()">Try again</button></div>`;
   const seg=(arr,cur,fn,cls)=>arr.map(([k,l])=>`<button class="btn shrink-0 ${cur===k?cls:"border border-neutral-300 bg-white"}" onclick="${fn}('${k}')">${l}</button>`).join("");
-  const body=FS==="pay"?finPay():FS==="led"?finLed():FS==="price"?finPrice():FS==="set"?finSettings():finDash();
+  const body=FS==="pay"?finPay():FS==="led"?finLed():FS==="price"?finPrice():FS==="exp"?finExp():FS==="set"?finSettings():finDash();
   return `<div class="noscroll flex gap-2 overflow-x-auto">${seg(FTABS,FS,"finGo","bg-neutral-800 text-white")}</div>
   ${FS==="price"||FS==="set"?"":`<div class="noscroll mt-2 flex gap-2 overflow-x-auto">${seg(FPER,FP,"fper","bg-g2 text-white")}</div>
   <div class="mt-2 flex items-center gap-2 text-xs text-neutral-500"><span>Count:</span>${[["paid","Paid orders"],["all","All orders (incl. unpaid)"]].map(([k,l])=>`<button class="btn ${FB===k?"bg-g1 text-white":"border border-neutral-300 bg-white"}" onclick="FB='${k}';draw()">${l}</button>`).join("")}</div>`}
@@ -1045,7 +1046,7 @@ function finDash(){
   const bar=a.rev>0?`<div class="mt-3 flex h-4 overflow-hidden rounded-full bg-neutral-100">${parts.map(([l,v,col])=>v>0?`<span title="${l}" style="width:${v/a.rev*100}%;background:${col}"></span>`:"").join("")}</div>
   <div class="mt-3 space-y-1.5 text-sm">${parts.map(([l,v,col])=>`<div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:${col}"></span>${l}</span><span><b>${R0(l==="SmartyHub profit"?a.net:v)}</b> <span class="text-xs text-neutral-500">${(((l==="SmartyHub profit"?a.net:v)/a.rev)*100).toFixed(0)}%</span></span></div>`).join("")}</div>`:'<p class="mt-3 text-sm text-neutral-500">No sales in this period yet.</p>';
   const f=a.f,s=a.s;
-  return `${w}<div class="grid grid-cols-2 gap-2">${card("Sales (items only)",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov))}${card("Profit settled",R0(a.ns),"vendors and riders fully paid by Paystack",a.ns<0?"text-red-600":"text-g2")}${card("Profit pending",R0(a.nsPend),"waiting for delivery or payout confirmation","text-amber-700")}${card("Kitchen orders",String(a.f.n),R0(a.f.rev)+" sales")}${card("Pharmacy orders",String(a.s.n),R0(a.s.rev)+" sales")}${card("Deliveries done",String(a.dl),"delivered orders")}${card("Service fees (₦300 each)",R0(a.svc),"included in your profit")}${card("Vendor payments",R0(a.vend))}${a.rid>0?card("Delivery (older orders)",R0(a.rid)):""}${card("Gateway fees",R0(a.gw),"online payments")}${a.pack>0?card("Extra packaging",R0(a.pack)):""}</div>
+  return `${w}<div class="grid grid-cols-2 gap-2">${card("Sales (items only)",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov))}${card("Profit settled",R0(a.ns),"vendors and riders fully paid by Paystack",a.ns<0?"text-red-600":"text-g2")}${card("Profit pending",R0(a.nsPend),"waiting for delivery or payout confirmation","text-amber-700")}${card("My costs",R0(expSum()),"marketing, free items and other (private)","text-red-600")}${card("Real profit",R0(a.ns-expSum()),"settled profit minus my costs",(a.ns-expSum())<0?"text-red-600":"text-g2")}${card("Kitchen orders",String(a.f.n),R0(a.f.rev)+" sales")}${card("Pharmacy orders",String(a.s.n),R0(a.s.rev)+" sales")}${card("Deliveries done",String(a.dl),"delivered orders")}${card("Service fees (₦300 each)",R0(a.svc),"included in your profit")}${card("Vendor payments",R0(a.vend))}${a.rid>0?card("Delivery (older orders)",R0(a.rid)):""}${card("Gateway fees",R0(a.gw),"online payments")}${a.pack>0?card("Extra packaging",R0(a.pack)):""}</div>
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Where each ₦ goes</h2><p class="text-xs text-neutral-500">The hidden split behind every customer price</p>${bar}</div>
   ${finChart(L)}
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food vs supplements</h2><div class="mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -1138,6 +1139,28 @@ function finPrice(){
 }
 async function finCost(i,v){const c=fcfg(),n=FPR[i];v=String(v).trim();if(v===""||isNaN(+v))delete c.costs[n];else c.costs[n]=Math.max(0,+v);if(await finSaveCfg(c)){draw();toast("Saved")}}
 
+
+/* My costs: private to you. Marketing, free supplements and other costs, taken off your profit. Never shown to customers or partners. */
+const EXPCATS=["Marketing and ads","Free supplements and sachets","Packaging","Other"];
+function expList(){const st=fstart();return ((FIN&&FIN.exp)||[]).filter(e=>!st||new Date(e.date+"T00:00:00")>=st).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id)}
+function expSum(){return expList().reduce((t,e)=>t+(+e.amt||0),0)}
+async function expSaveList(list){const {error}=await sb.from("fin_store").upsert({key:"expenses",value:{list},updated_at:new Date().toISOString()},{onConflict:"key"});if(error){finErr(error);return false}FIN.exp=list;return true}
+async function expAdd(){const g=i=>document.getElementById(i),amt=Math.round(+g("ex_a").value||0),date=g("ex_d").value||dk(new Date());
+  if(!(amt>0))return toast("Enter the amount");
+  const list=[...(FIN.exp||[]),{id:Date.now(),date,cat:g("ex_c").value,amt,note:g("ex_n").value.trim().slice(0,80)}];
+  if(await expSaveList(list)){toast("Cost saved");draw()}}
+async function expDel(id){if(!confirm("Delete this cost?"))return;if(await expSaveList((FIN.exp||[]).filter(e=>e.id!==id))){toast("Deleted");draw()}}
+function finExp(){
+  const L=expList(),tot=expSum(),by=EXPCATS.map(c=>[c,L.filter(e=>e.cat===c).reduce((t,e)=>t+(+e.amt||0),0)]).filter(x=>x[1]>0);
+  const inp="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm";
+  return `<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">My costs</h2><p class="text-xs text-neutral-500">Only you see this. Add what you spend on marketing, free supplements and other costs, so Overview shows your real profit. Customers and partners never see it.</p>
+  <div class="mt-3 grid grid-cols-2 gap-2"><label class="text-xs font-bold text-neutral-600">Date<input id="ex_d" type="date" value="${dk(new Date())}" class="${inp}"/></label><label class="text-xs font-bold text-neutral-600">Amount (₦)<input id="ex_a" type="number" inputmode="numeric" min="0" placeholder="0" class="${inp}"/></label></div>
+  <label class="mt-2 block text-xs font-bold text-neutral-600">Type<select id="ex_c" class="${inp}">${EXPCATS.map(c=>`<option>${c}</option>`).join("")}</select></label>
+  <label class="mt-2 block text-xs font-bold text-neutral-600">Note (optional)<input id="ex_n" maxlength="80" placeholder="e.g. Instagram ad, 200 vitamin sachets" class="${inp}"/></label>
+  <button class="btn mt-3 w-full bg-g2 py-3 text-white" onclick="expAdd()">Add cost</button></div>
+  <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><div class="flex items-center justify-between"><h2 class="font-extrabold">This period</h2><b class="text-red-600">${R0(tot)}</b></div>
+  ${by.length?`<div class="mt-2 space-y-1 text-sm">${by.map(([c,v])=>`<div class="flex justify-between"><span>${esc(c)}</span><b>${R0(v)}</b></div>`).join("")}</div>`:'<p class="mt-2 text-sm text-neutral-500">No costs added for this period.</p>'}</div>
+  ${L.length?`<div class="mt-3 space-y-2">${L.map(e=>`<div class="flex items-start justify-between gap-2 rounded-2xl bg-white p-3 text-sm shadow-sm"><div class="min-w-0"><b>${esc(e.cat)}</b><div class="text-xs text-neutral-500">${esc(e.date)}${e.note?" · "+esc(e.note):""}</div></div><div class="flex shrink-0 items-center gap-2"><b>${R0(e.amt)}</b><button class="btn border border-neutral-300 bg-white" onclick="expDel(${e.id})" aria-label="Delete cost">✕</button></div></div>`).join("")}</div>`:""}`}
 function finSettings(){
   const c=fcfg(),n=(k,l,v,st)=>`<label>${l}</label><input name="${k}" type="number" min="0" step="${st||"any"}" inputmode="decimal" value="${v??""}"/>`;
   return `<form onsubmit="event.preventDefault();finSetSave(this)">
