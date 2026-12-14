@@ -77,7 +77,7 @@ body{overflow-x:hidden}
   </div>
 </header>
 
-<main id="app" class="mx-auto max-w-6xl px-4 pb-24"></main>
+<main id="app" class="mx-auto max-w-6xl px-4 pb-24"><style>@keyframes shm{0%{opacity:.55}50%{opacity:1}100%{opacity:.55}}.sk{background:#e7ece7;border-radius:18px;animation:shm 1.2s infinite}</style><div aria-hidden="true" class="pt-4"><div class="sk" style="height:190px"></div><div class="mt-4 flex gap-2"><div class="sk" style="height:38px;width:90px;border-radius:99px"></div><div class="sk" style="height:38px;width:120px;border-radius:99px"></div><div class="sk" style="height:38px;width:100px;border-radius:99px"></div></div><div class="mt-4 grid gap-3 sm:grid-cols-2"><div class="sk" style="height:112px"></div><div class="sk" style="height:112px"></div><div class="sk" style="height:112px"></div></div></div></main>
 
 <footer id="site-footer"></footer>
 <div style="text-align:center;font-size:13px;padding:10px 16px 22px"><a href="/refund-policy.html" style="color:#2E7D32;font-weight:600">Delivery &amp; Refund Policy</a> &nbsp;·&nbsp; <a href="/about.html" style="color:#2E7D32;font-weight:600">About &amp; Contact</a></div>
@@ -1060,18 +1060,12 @@ async function sbCatalog(){
     return {eats:it.filter(i=>i.kind==="eat").map(i=>i.data),supps:it.filter(i=>i.kind==="supp").map(i=>i.data),eatCats:st.eatCats,suppCats:st.suppCats,hero:st.hero,eatStory:st.eatStory,eatFlyers:st.eatFlyers};
   }catch(e){return null}
 }
-async function loadCatalog(){
-  let c=null,prev=/[?&]preview/.test(location.search);
-  try{
-    if(prev)c=JSON.parse(localStorage.getItem("sho-preview")||"null");
-    if(!c)c=await sbCatalog();
-    if(!c){const r=await fetch("catalog.json",{cache:"no-cache"});if(r.ok)c=await r.json()}
-  }catch(e){}
+async function applyCat(c,quick){
   if(c&&Array.isArray(c.eats)&&Array.isArray(c.supps)){
     EATS=c.eats.map(x=>x&&x.cat?{...x,cat:rc(x.cat)}:x);SUPP=c.supps.filter(x=>!(x&&PETRX.test(x.g||""))).map(x=>({...x,g:cleanCat(x.g),ing:x.ing||[],r:x.r==null?0:x.r}));
     // supplements that pharmacies manage: show "Sold out" when no pharmacy has stock
-    try{const C2=SBC();if(C2){const rs=await fetch(C2.url+"/rest/v1/rpc/supp_status",{method:"POST",headers:{apikey:C2.key,Authorization:"Bearer "+C2.key,"Content-Type":"application/json"},body:"{}"});const ss=await rs.json().catch(()=>null);
-      if(rs.ok&&ss&&Array.isArray(ss.managed)){const mg=new Set(ss.managed),av=new Set(ss.available||[]);SUPP=SUPP.map(x=>mg.has(x.n)&&!av.has(x.n)?{...x,out:true}:x)}}}catch(e){}
+    if(!quick){try{const C2=SBC();if(C2){const rs=await fetch(C2.url+"/rest/v1/rpc/supp_status",{method:"POST",headers:{apikey:C2.key,Authorization:"Bearer "+C2.key,"Content-Type":"application/json"},body:"{}"});const ss=await rs.json().catch(()=>null);
+      if(rs.ok&&ss&&Array.isArray(ss.managed)){const mg=new Set(ss.managed),av=new Set(ss.available||[]);SUPP=SUPP.map(x=>mg.has(x.n)&&!av.has(x.n)?{...x,out:true}:x)}}}catch(e){}}
     // products without a selling price yet (waiting for a pharmacy cost) stay off the site
     SUPP=SUPP.filter(x=>+x.p>0);
     PMAX=Math.max(8000,Math.ceil(Math.max(0,...SUPP.map(x=>+x.p||0))/1000)*1000);if(S.max===8000)S.max=PMAX;
@@ -1083,6 +1077,17 @@ async function loadCatalog(){
     if(Array.isArray(c.eatFlyers))EFLYERS=c.eatFlyers.filter(x=>x&&x.img);
     INGS=[...new Set(SUPP.flatMap(x=>x.ing||[]))].sort();
   }
+}
+async function loadCatalog(){
+  let c=null,prev=/[?&]preview/.test(location.search);
+  if(!prev){try{const cc=JSON.parse(localStorage.getItem("sho-cat")||"null");if(cc&&Array.isArray(cc.eats)){await applyCat(cc,true);render();drawCart()}}catch(e){}}
+  try{
+    if(prev)c=JSON.parse(localStorage.getItem("sho-preview")||"null");
+    if(!c)c=await sbCatalog();
+    if(!c){const r=await fetch("catalog.json",{cache:"no-cache"});if(r.ok)c=await r.json()}
+  }catch(e){}
+  await applyCat(c,false);
+  if(c&&!prev&&Array.isArray(c.eats)){try{localStorage.setItem("sho-cat",JSON.stringify(c))}catch(e){}}
   if(prev){const b=document.createElement("div");b.textContent="Preview mode: not live yet";b.className="fixed left-0 right-0 top-0 z-[70] bg-amber-400 py-1 text-center text-xs font-bold";document.body.appendChild(b)}
 }
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
