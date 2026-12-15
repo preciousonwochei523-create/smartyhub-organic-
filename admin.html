@@ -110,10 +110,76 @@ async function setPw(f){
   if(error)return toast(error.message);
   history.replaceState(null,"",location.pathname);toast("Password saved");boot();
 }
+
+/* ===== Staff roles, live chat inbox and team ===== */
+let ROLE="super",STAFFN="";
+const canChat=()=>ROLE==="super"||ROLE==="support";
+async function roleLoad(){
+  ROLE="super";STAFFN="";
+  try{const f=await sb.rpc("fin_admin");if(f.error||f.data===true)return;
+    const r=await sb.rpc("staff_role");if(r.error)return;
+    ROLE=r.data||"none";
+    if(ROLE!=="none"){const me=(await sb.auth.getSession()).data.session;const e=me&&me.user&&me.user.email;const x=await sb.from("staff").select("name").ilike("email",e||"").maybeSingle();STAFFN=(x.data&&x.data.name)||""}
+  }catch(e){}
+  const allow=ROLE==="super"?TABS_ALL.map(t=>t[0]):ROLE==="support"?["home","inbox","supps"]:ROLE==="media"?["home","content","cats","supps"]:[];
+  TABS=TABS_ALL.filter(t=>allow.includes(t[0]));if(tab!=="home"&&!allow.includes(tab))tab="home"}
+let INB={list:[],cur:null,msgs:[],last:0,load:false,err:"",tm:null};
+const ago=t=>{const d=(Date.now()-new Date(t))/1000;return d<60?"now":d<3600?Math.floor(d/60)+"m":d<86400?Math.floor(d/3600)+"h":new Date(t).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}
+async function inbCount(){try{const r=await sb.from("chat_threads").select("unread_staff");if(r.error)return;const n=(r.data||[]).reduce((t,x)=>t+(+x.unread_staff||0),0);const e=TABS.find(x=>x[0]==="inbox");if(e){const l=n?"Inbox ("+n+")":"Inbox";if(e[1]!==l){e[1]=l;if(tab==="home")draw()}}}catch(e){}}
+async function inbLoad(){
+  INB.load=true;INB.err="";
+  try{const r=await sb.from("chat_threads").select("*").order("last_at",{ascending:false}).limit(100);if(r.error)throw r.error;INB.list=r.data||[]}catch(e){INB.err=(e&&e.message)||"Could not load"}
+  INB.load=false;if(tab==="inbox"&&!INB.cur)draw();inbCount();
+  clearInterval(INB.tm);INB.tm=setInterval(()=>{if(tab!=="inbox"){clearInterval(INB.tm);INB.tm=null;return}if(document.hidden)return;if(INB.cur)inbPoll();else inbLoad()},5000)}
+function inboxView(){
+  if(INB.cur)return inbThread();
+  if(INB.err)return `<div class="rounded-2xl bg-red-50 p-4 text-sm text-red-700"><b>Could not load chats.</b><br>${esc(INB.err)}<br><span class="text-xs">If this says the table does not exist, run chat-staff.sql in Supabase first.</span><br><button class="btn mt-3 border border-red-300" onclick="inbLoad()">Try again</button></div>`;
+  if(INB.load&&!INB.list.length)return '<p class="py-16 text-center text-neutral-500">Loading…</p>';
+  if(!INB.list.length)return '<div class="rounded-2xl bg-white p-8 text-center shadow-sm"><h2 class="font-extrabold">No chats yet</h2><p class="mt-1 text-sm text-neutral-500">When a customer taps Chat with us on the site, it shows up here.</p></div>';
+  return `<div class="space-y-2">${INB.list.map(t=>`<button onclick="inbOpen('${t.id}')" class="block w-full rounded-2xl bg-white p-3.5 text-left shadow-sm ${t.unread_staff?"ring-2 ring-cyan-400":""}"><div class="flex items-center justify-between gap-2"><b class="truncate">${esc(t.kind==="partner"?(t.partner||"Partner")+" and "+(t.customer_name||"customer"):(t.customer_name||t.customer_phone||"Customer"))}</b><span class="shrink-0 text-xs text-neutral-500">${ago(t.last_at)}</span></div><div class="mt-0.5 flex items-center justify-between gap-2"><span class="truncate text-sm text-neutral-600">${esc(t.last_msg||"")}</span>${t.unread_staff?`<span class="shrink-0 rounded-full bg-red-500 px-2 text-xs font-extrabold text-white">${t.unread_staff}</span>`:""}</div><div class="mt-1 text-[11px] text-neutral-400">${t.kind==="partner"?"Customer and partner":"Support"}${t.order_ref?" · order "+esc(t.order_ref):""}${t.status==="closed"?" · closed":""}</div></button>`).join("")}</div>`}
+const inbBub=m=>{const me=m.sender==="staff";return `<div class="flex ${me?"justify-end":""}"><div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${m.sender==="partner"?"bg-amber-100":me?"bg-g2 text-white":"bg-white shadow-sm"}"><div class="mb-0.5 text-[11px] font-bold opacity-70">${esc(m.sender_name||m.sender)}${m.sender==="partner"?" (partner)":""}</div>${esc(m.body).replace(/\n/g,"<br>")}<div class="mt-0.5 text-[10px] opacity-60">${new Date(m.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</div></div></div>`};
+function inbThread(){const t=INB.list.find(x=>x.id===INB.cur)||{};
+  return `<div class="flex items-center gap-2"><button class="btn border border-neutral-300 bg-white" onclick="inbBack()">&larr; Chats</button><div class="min-w-0 flex-1"><b class="block truncate">${esc(t.kind==="partner"?(t.partner||"Partner")+" and "+(t.customer_name||"customer"):(t.customer_name||"Customer"))}</b><span class="text-xs text-neutral-500">${esc(t.customer_phone||"")}${t.order_ref?" · order "+esc(t.order_ref):""}</span></div><button class="btn border border-neutral-300 bg-white" onclick="inbStatus()">${t.status==="closed"?"Reopen":"Close"}</button></div>
+  <div id="inbmsgs" class="mt-3 h-[58vh] space-y-2 overflow-y-auto rounded-2xl bg-neutral-100 p-3">${INB.msgs.map(inbBub).join("")}</div>
+  <form onsubmit="inbSend(event)" class="mt-3 flex gap-2"><input id="inbin" maxlength="1500" autocomplete="off" placeholder="${t.kind==="partner"?"Add a note to this chat (partner and customer see it)":"Reply to the customer"}" class="min-w-0 flex-1 rounded-full border border-neutral-300 bg-white px-4 py-3 text-[15px] outline-none"/><button class="btn bg-g2 px-5 text-white">Send</button></form>`}
+async function inbOpen(id){INB.cur=id;INB.msgs=[];INB.last=0;draw();await inbPoll(true);try{await sb.rpc("chat_mark_read",{p_thread:id})}catch(e){}const t=INB.list.find(x=>x.id===id);if(t)t.unread_staff=0;inbCount()}
+function inbBack(){INB.cur=null;draw();inbLoad()}
+async function inbPoll(first){if(!INB.cur)return;try{const r=await sb.from("chat_messages").select("*").eq("thread_id",INB.cur).gt("id",INB.last).order("id",{ascending:true}).limit(200);if(r.error||!r.data)return;if(r.data.length){INB.msgs=INB.msgs.concat(r.data);INB.last=r.data[r.data.length-1].id;if(r.data.some(m=>m.sender!=="staff"))sb.rpc("chat_mark_read",{p_thread:INB.cur})}
+  const b=document.getElementById("inbmsgs");if(b){if(r.data.length||first){const near=b.scrollHeight-b.scrollTop-b.clientHeight<80;b.innerHTML=INB.msgs.map(inbBub).join("");if(near||first)b.scrollTop=b.scrollHeight}}else if(tab==="inbox")draw()}catch(e){}}
+async function inbSend(e){e.preventDefault();const i=document.getElementById("inbin"),body=i.value.trim();if(!body||!INB.cur)return;i.value="";
+  const name=ROLE==="super"?"SmartyHub":(STAFFN?STAFFN.split(" ")[0]+" (SmartyHub)":"SmartyHub Support");
+  const r=await sb.from("chat_messages").insert({thread_id:INB.cur,sender:"staff",sender_name:name,body});if(r.error){i.value=body;return toast("Could not send: "+r.error.message)}
+  const b=document.getElementById("inbmsgs");await inbPoll();if(b)b.scrollTop=b.scrollHeight}
+async function inbStatus(){const t=INB.list.find(x=>x.id===INB.cur);if(!t)return;const st=t.status==="closed"?"open":"closed";const r=await sb.from("chat_threads").update({status:st}).eq("id",t.id);if(r.error)return toast(r.error.message);t.status=st;draw();if(INB.cur)inbPoll(true)}
+/* Team: super admin only */
+let TEAM={list:[],err:""};
+async function teamLoad(){try{const r=await sb.from("staff").select("*").order("created_at");if(r.error)throw r.error;TEAM.list=r.data||[];TEAM.err=""}catch(e){TEAM.err=(e&&e.message)||"Could not load"}if(tab==="team")draw()}
+function teamView(){
+  if(ROLE!=="super")return '<p class="py-16 text-center text-neutral-500">Only the owner can manage the team.</p>';
+  const inp="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm";
+  return `<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Team</h2><p class="text-xs text-neutral-500">You are the super admin and can do everything. Add staff here and choose what they can do:<br><b>Customer support</b>: chat with customers in Inbox only.<br><b>Media</b>: change banners and stories only.</p>
+  <div class="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">Enter their email and role, then tap the button. They get an email with a link to set their own password, then they sign in on this admin page.</div>
+  <label class="mt-3 block text-xs font-bold text-neutral-600">Email<input id="tm_e" type="email" class="${inp}" placeholder="name@example.com"/></label>
+  <label class="mt-2 block text-xs font-bold text-neutral-600">Name<input id="tm_n" class="${inp}" placeholder="e.g. Ada"/></label>
+  <label class="mt-2 block text-xs font-bold text-neutral-600">Role<select id="tm_r" class="${inp}"><option value="support">Customer support</option><option value="media">Media (banners)</option></select></label>
+  <button class="btn mt-3 w-full bg-g2 py-3 text-white" onclick="teamAdd(this)">Add &amp; send login email</button></div>
+  ${TEAM.err?`<div class="mt-3 rounded-2xl bg-red-50 p-3 text-sm text-red-700">${esc(TEAM.err)}<br><span class="text-xs">If it says the table does not exist, run chat-staff.sql in Supabase.</span></div>`:""}
+  <div class="mt-3 space-y-2">${TEAM.list.map(m=>`<div class="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 text-sm shadow-sm ${m.active?"":"opacity-60"}"><div class="min-w-0"><b class="block truncate">${esc(m.name||m.email)}</b><span class="text-xs text-neutral-500">${esc(m.email)} · ${m.role==="support"?"Customer support":"Media"}${m.active?"":" · off"}</span></div><div class="flex shrink-0 flex-wrap justify-end gap-1.5"><button class="btn border border-neutral-300 bg-white" onclick="teamAdd(this,'${esc(m.email)}')">Resend login</button><button class="btn border border-neutral-300 bg-white" onclick="teamToggle('${esc(m.email)}',${m.active?"false":"true"})">${m.active?"Turn off":"Turn on"}</button><button class="btn border border-red-300 bg-white text-red-700" onclick="teamDel('${esc(m.email)}')">Remove</button></div></div>`).join("")||'<p class="py-6 text-center text-sm text-neutral-500">No staff yet.</p>'}</div>`}
+async function teamAdd(btn,again){const g=i=>document.getElementById(i)?document.getElementById(i).value.trim():"";let email=again||g("tm_e").toLowerCase(),name=again?"":g("tm_n").slice(0,60),role=again?"":g("tm_r");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast("Enter a valid email");
+  if(again){const m=TEAM.list.find(x=>x.email===again);if(m){name=m.name||"";role=m.role}}
+  if(btn)btn.disabled=true;toast("Sending…");
+  try{const r=await sb.functions.invoke("staff-invite",{body:{email,name,role}});
+    if(r.error)toast(await fnErr(r.error));else if(r.data&&r.data.error)toast(r.data.error);else{toast("Done. Login email sent to "+email);if(!again){["tm_e","tm_n"].forEach(i=>{const e=document.getElementById(i);if(e)e.value=""})}}
+  }catch(e){toast((e&&e.message)||"Could not send")}
+  if(btn)btn.disabled=false;teamLoad()}
+async function teamToggle(email,on){const r=await sb.from("staff").update({active:on}).eq("email",email);if(r.error)return toast(r.error.message);teamLoad()}
+async function teamDel(email){if(!confirm("Remove "+email+" from the team?"))return;const r=await sb.from("staff").delete().eq("email",email);if(r.error)return toast(r.error.message);teamLoad()}
 async function boot(){
   document.body.classList.add("in");
   $("#so").classList.remove("hidden");$("#main").innerHTML='<p class="py-16 text-center text-neutral-500">Loading…</p>';
-  await load();draw();reqCount();kmCount();sgCount();if(tab==="orders")ordersLoad();
+  await roleLoad();
+  if(ROLE==="none"){$("#main").innerHTML='<div class="rounded-2xl bg-white p-6 text-center shadow-sm"><h2 class="font-extrabold">No access yet</h2><p class="mt-2 text-sm text-neutral-600">This login is not set up as SmartyHub staff. Ask the owner to add your email under Team.</p></div>';$("#tabs").innerHTML="";return}
+  await load();draw();if(ROLE==="super"){reqCount();kmCount();sgCount()}if(canChat()){inbCount();setInterval(()=>{if(!document.hidden)inbCount()},25000)}if(tab==="orders")ordersLoad();
 }
 async function load(){
   const [a,b]=await Promise.all([sb.from("items").select("id,kind,data,sort").order("sort"),sb.from("settings").select("key,value")]);
@@ -125,19 +191,20 @@ async function load(){
 async function setting(key,value){const {error}=await sb.from("settings").upsert({key,value});if(error){toast("Save failed: "+error.message);return false}return true}
 
 /* ---------- screens ---------- */
-const TABS=[["home","Home"],["orders","Orders"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["signups","Partners"],["supps","Supplements"],["offers","Offers & Coupons"],["content","Menus & Stories"],["cats","Categories & Hero"],["pub","Backup & Import"]];
-const TICON={"orders": "<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0\"/>", "fin": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/>", "cust": "<circle cx=\"9\" cy=\"8\" r=\"4\"/><path d=\"M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6\"/>", "eats": "<path d=\"M4 3v8a3 3 0 0 0 3 3v7M7 3v6M10 3v8a3 3 0 0 1-3 3M17 21V3c-2 2-3 5-3 8s1 4 3 4\"/>", "kmenu": "<path d=\"M4 3h16v18H4zM8 8h8M8 12h8M8 16h5\"/>", "signups": "<path d=\"M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6\"/>", "supps": "<path d=\"m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9\"/>", "offers": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01\"/>", "content": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-5-5L5 21\"/>", "cats": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 17.5h7M17.5 14v7\"/>", "pub": "<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3\"/>"};
-const TGRAD={orders:["#fb923c","#ea580c"],fin:["#34d399","#059669"],cust:["#60a5fa","#2563eb"],eats:["#fbbf24","#d97706"],kmenu:["#f472b6","#db2777"],signups:["#a78bfa","#7c3aed"],supps:["#2dd4bf","#0d9488"],offers:["#f87171","#dc2626"],content:["#818cf8","#4f46e5"],cats:["#38bdf8","#0284c7"],pub:["#94a3b8","#475569"]};
+let TABS=[["home","Home"],["orders","Orders"],["inbox","Inbox"],["fin","Finance"],["cust","Customers"],["eats","Breakfast & Eats"],["kmenu","Kitchen Menus"],["signups","Partners"],["supps","Supplements"],["offers","Offers & Coupons"],["content","Menus & Stories"],["cats","Categories & Hero"],["team","Team"],["pub","Backup & Import"]];
+const TABS_ALL=TABS.slice();
+const TICON={"inbox":"<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>","team":"<path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75\"/>","orders": "<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0\"/>", "fin": "<rect x=\"2\" y=\"6\" width=\"20\" height=\"13\" rx=\"2\"/><path d=\"M2 10h20M6 15h4\"/>", "cust": "<circle cx=\"9\" cy=\"8\" r=\"4\"/><path d=\"M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6\"/>", "eats": "<path d=\"M4 3v8a3 3 0 0 0 3 3v7M7 3v6M10 3v8a3 3 0 0 1-3 3M17 21V3c-2 2-3 5-3 8s1 4 3 4\"/>", "kmenu": "<path d=\"M4 3h16v18H4zM8 8h8M8 12h8M8 16h5\"/>", "signups": "<path d=\"M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6\"/>", "supps": "<path d=\"m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9\"/>", "offers": "<path d=\"M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01\"/>", "content": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-5-5L5 21\"/>", "cats": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><path d=\"M14 17.5h7M17.5 14v7\"/>", "pub": "<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3\"/>"};
+const TGRAD={inbox:["#22d3ee","#0891b2"],team:["#fb7185","#e11d48"],orders:["#fb923c","#ea580c"],fin:["#34d399","#059669"],cust:["#60a5fa","#2563eb"],eats:["#fbbf24","#d97706"],kmenu:["#f472b6","#db2777"],signups:["#a78bfa","#7c3aed"],supps:["#2dd4bf","#0d9488"],offers:["#f87171","#dc2626"],content:["#818cf8","#4f46e5"],cats:["#38bdf8","#0284c7"],pub:["#94a3b8","#475569"]};
 function homeView(){
   return `<style>.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 8px}@media(min-width:640px){.apps{grid-template-columns:repeat(4,1fr)}}@media(min-width:1024px){.apps{grid-template-columns:repeat(6,1fr)}}.app{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer}.app .ic{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:20px;color:#fff;box-shadow:0 6px 14px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}.app:active .ic{transform:scale(.92)}.app:hover .ic{transform:translateY(-3px)}.app .ic svg{width:34px;height:34px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}.app .bd{position:absolute;right:-6px;top:-6px;min-width:22px;border-radius:99px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;padding:1px 6px;border:2px solid #fff}.app span.nm{font-size:13px;font-weight:700;text-align:center;line-height:1.2;max-width:92px}</style><div class="apps pt-2">${TABS.filter(t=>t[0]!=="home").map(([k,l])=>{const m=/^(.*?)\s*\((\d+)\)$/.exec(l),name=m?m[1]:l,n=m?m[2]:"",g=TGRAD[k]||["#94a3b8","#475569"];return `<button class="app" onclick="go('${k}')"><span class="ic" style="background:linear-gradient(145deg,${g[0]},${g[1]})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TICON[k]||""}</svg>${n?`<span class="bd">${n}</span>`:""}</span><span class="nm">${esc(name)}</span></button>`}).join("")}</div>`}
 function draw(){
   $("#tabs").innerHTML=TABS.map(([k,l])=>`<button onclick="go('${k}')" class="nb ${tab===k?"on":""}">${l}</button>`).join("");const _t=TABS.find(x=>x[0]===tab);{const hb=$("#homeb");if(hb)hb.style.display=tab==="home"?"none":"grid"}$("#pt").textContent=_t?_t[1]:"SmartyHub Admin";
-  $("#main").innerHTML=tab==="home"?homeView():tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():tab==="signups"?signupsView():listView(tab);
+  $("#main").innerHTML=tab==="home"?homeView():tab==="cust"?custView():tab==="fin"?finView():tab==="orders"?ordersView():tab==="offers"?(CPERR?cpFixHtml():"")+offersView():tab==="ops"?opsView():tab==="cats"?catsView():tab==="content"?contentView():tab==="pub"?pubView():tab==="kmenu"?kmenuView():tab==="signups"?signupsView():tab==="inbox"?inboxView():tab==="team"?teamView():listView(tab);
 }
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups"){sgLoad();lgLoad()}scrollTo(0,0)}
+function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu")kmLoad();if(t==="signups"){sgLoad();lgLoad()}if(t==="inbox")inbLoad();if(t==="team")teamLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
