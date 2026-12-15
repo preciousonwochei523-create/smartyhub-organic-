@@ -57,6 +57,8 @@ input[type=range]{accent-color:#2E7D32}
 .hb-tx{text-shadow:0 2px 14px rgba(0,0,0,.5)}
 body{overflow-x:hidden}
 </style>
+<style>.rl-card{position:relative;flex:0 0 130px;height:220px;border-radius:16px;overflow:hidden;background:#14240f;border:3px solid #2e7d32}.rl-card video{width:100%;height:100%;object-fit:cover}.rl-card span{position:absolute;left:0;right:0;bottom:0;padding:24px 8px 8px;text-align:left;font-size:11px;color:#fff;background:linear-gradient(transparent,#000c)}.rl-card b{display:block;font-size:13px}
+#reels{position:fixed;inset:0;z-index:60;background:#000;color:#fff}.rl-feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory}.rl-slide{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;max-width:480px;margin:auto}.rl-slide video{width:100%;height:100%;object-fit:contain}.rl-info{position:absolute;left:0;right:0;bottom:0;padding:48px 16px calc(20px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000d)}.rl-info h3{font-size:22px;font-weight:700;margin-bottom:10px}.rl-info div{display:flex;gap:8px}#reels button{background:#0008;color:#fff;border-radius:99px;padding:11px 16px;font-weight:700}#reels .rl-buy{flex:1;background:#2e7d32}#reels [aria-pressed=true]{color:#ff4d6d}#reels .rl-x,#reels .rl-m{position:absolute;top:calc(12px + env(safe-area-inset-top));z-index:2}.rl-x{left:12px}.rl-m{right:12px}</style>
 </head>
 <body class="bg-white font-sans text-neutral-900 antialiased">
 
@@ -252,7 +254,34 @@ ${catBar()}
   <div class="flex items-end justify-between gap-3 px-1 pb-4 pt-2">
     <div class="min-w-0"><p class="text-[10.5px] font-extrabold uppercase tracking-[.18em] text-g2">Cooked fresh to order</p><h2 id="eft" class="font-serif text-[1.45rem] font-bold leading-tight text-[#1f3a1f]">From our kitchens</h2></div>
     <p id="efc" class="shrink-0 rounded-full border border-g2/25 px-3 py-1 text-xs font-bold text-g1"></p></div>
-  <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"></div><div id="pager"></div></section>${boostStrip()}${eatsStory()}`}
+  <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"></div><div id="pager"></div></section><div id="reelbox">${reelStrip()}</div>${boostStrip()}${eatsStory()}`}
+
+
+/* ---------- kitchen video reels ---------- */
+let REELS=[];
+const reelList=()=>REELS.map(r=>({src:r.src,x:EATS.find(e=>e.id===r.item_id&&!e.hide)})).filter(r=>r.x&&(!S.kt||r.x.kitchen===S.kt));
+function reelStrip(){const L=reelList();if(!L.length)return"";
+  return `<section class="mt-6" aria-label="Kitchen videos"><h2 class="font-serif text-xl font-bold">Watch and order</h2><p class="text-sm text-neutral-500">Tap a video to see the meal up close.</p><div class="noscroll mt-3 flex gap-3 overflow-x-auto pb-1">${L.map((r,i)=>`<button class="rl-card" data-reel="${i}"><video src="${escH(r.src)}#t=0.1" muted playsinline preload="metadata"></video><span><b>${escH(r.x.n)}</b>${escH(r.x.kitchen||"")}</span></button>`).join("")}</div></section>`}
+const liked=()=>{try{return JSON.parse(localStorage.getItem("sho-likes")||"[]")}catch(e){return[]}};
+let RL=[],RIO=null,RMUTE=true;
+function reelClose(){const o=document.getElementById("reels");if(!o)return;RIO.disconnect();o.remove();document.body.style.overflow=""}
+function reelOpen(at){RL=reelList();const lk=liked(),o=document.createElement("div");o.id="reels";
+  o.innerHTML=`<button class="rl-x" data-rl="close" aria-label="Close">✕</button><button class="rl-m" data-rl="mute">${RMUTE?"Sound off":"Sound on"}</button><div class="rl-feed">${RL.map(r=>`<div class="rl-slide"><video src="${escH(r.src)}" loop playsinline preload="none"></video><div class="rl-info"><small>${escH(r.x.kitchen||"")}</small><h3>${escH(r.x.n)}</h3><div><button class="rl-buy" data-rl="order" data-id="${escH(r.x.id)}" ${r.x.out?"disabled":""}>${r.x.out?"Sold out":"Order ₦"+Number(r.x.p).toLocaleString()}</button><button data-rl="like" data-id="${escH(r.x.id)}" aria-pressed="${lk.includes(r.x.id)}" aria-label="Like">♥</button><button data-rl="cart">Cart</button></div></div></div>`).join("")}</div>`;
+  document.body.appendChild(o);document.body.style.overflow="hidden";
+  RIO=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting){v.muted=RMUTE;v.play().catch(()=>{})}else v.pause()}),{threshold:.6});
+  o.querySelectorAll("video").forEach(v=>{RIO.observe(v);v.onclick=()=>v.paused?v.play():v.pause()});
+  o.querySelectorAll(".rl-slide")[at].scrollIntoView()}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-reel]");if(c)return reelOpen(+c.dataset.reel);
+  const b=e.target.closest("[data-rl]");if(!b)return;const a=b.dataset.rl,id=b.dataset.id;
+  if(a==="close")reelClose();
+  else if(a==="mute"){RMUTE=!RMUTE;b.textContent=RMUTE?"Sound off":"Sound on";document.querySelectorAll("#reels video").forEach(v=>v.muted=RMUTE)}
+  else if(a==="like"){const l=liked(),on=!l.includes(id);try{localStorage.setItem("sho-likes",JSON.stringify(on?[...l,id]:l.filter(x=>x!==id)))}catch(x){}b.setAttribute("aria-pressed",on)}
+  else if(a==="cart"){reelClose();openCart(true)}
+  else if(a==="order"){const x=EATS.find(d=>d.id===id);if((x.o&&x.o.length)||closed(x)){reelClose();if(x.o&&x.o.length&&!closed(x))return customModal(id)}addItem({k:x.id+"|",n:x.n,o:"",p:x.p,q:1,food:1,kt:x.kitchen||""})}});
+async function reelLoad(){const C=SBC();if(!C)return;
+  try{const r=await fetch(C.url+"/rest/v1/dish_feed?select=item_id,path&order=created_at.desc&limit=30",{headers:{apikey:C.key,Authorization:"Bearer "+C.key}});if(!r.ok)return;
+    REELS=(await r.json()).map(v=>({item_id:v.item_id,src:C.url+"/storage/v1/object/public/dish-videos/"+v.path}));const b=document.getElementById("reelbox");if(b)b.innerHTML=reelStrip()}catch(e){}}
 
 const PER=8;
 function pg(L){
@@ -1161,7 +1190,7 @@ async function loadCatalog(){
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
 try{history.scrollRestoration="manual"}catch(e){}
 drawHdr();authInit();
-loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
+loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});
