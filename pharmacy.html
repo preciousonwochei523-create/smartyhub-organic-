@@ -747,37 +747,57 @@ if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err
 /* ---------- support chat ---------- */
 (function(){
   const d=document,css=d.createElement("style");css.textContent=`
-/* support chat */
-#pcf{position:fixed;right:16px;bottom:16px;z-index:60;display:none;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--g);color:#fff;font:700 14px inherit;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+#pcf{position:fixed;right:16px;bottom:16px;z-index:60;display:none;align-items:center;justify-content:center;width:54px;height:54px;border:0;border-radius:50%;background:var(--g);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}
 body.in #pcf{display:flex}
-#pcf b{background:#e11d48;border-radius:99px;padding:1px 7px;font-size:12px}
-#pcp{position:fixed;right:0;bottom:0;left:0;z-index:70;display:none;flex-direction:column;max-width:440px;margin-left:auto;height:min(78vh,560px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+#pcf b{position:absolute;top:-4px;right:-4px;background:#e11d48;border-radius:99px;padding:1px 6px;font-size:11px}
+#pcp{position:fixed;right:12px;bottom:80px;z-index:70;display:none;flex-direction:column;width:min(360px,calc(100vw - 24px));height:min(56vh,440px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.28);overflow:hidden}
 #pcp.on{display:flex}
-#pcp header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bd);font-weight:800}
-#pcp header button{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer}
-#pcm{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
-#pcm div{max-width:82%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--bd)}
-#pcm div.me{align-self:flex-end;background:var(--g);color:#fff;border-color:var(--g)}
+#pcp header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);font-weight:800;font-size:15px}
+#pcp header button{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer;line-height:1}
+#pcm{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:var(--bg)}
+#pcm .b{max-width:84%;padding:8px 11px;border-radius:13px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--bd)}
+#pcm .b.me{align-self:flex-end;background:var(--g);color:#fff;border-color:var(--g)}
 #pcm small{display:block;opacity:.65;font-size:11px;margin-top:3px}
-#pcp form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd)}
-#pcp input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:11px 14px;background:var(--in);color:var(--tx);font-size:15px}
-#pcp form button{border:0;border-radius:99px;background:var(--g);color:#fff;font-weight:700;padding:0 18px;cursor:pointer}
+#pcm .chips{display:flex;flex-wrap:wrap;gap:6px}
+#pcm .chips button{border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+#pcm .chips button.h{background:var(--g);color:#fff}
+#pcp form{display:flex;gap:8px;padding:8px;border-top:1px solid var(--bd)}
+#pcp input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:10px 13px;background:var(--in);color:var(--tx);font-size:15px}
+#pcp form button{border:0;border-radius:99px;background:var(--g);color:#fff;font-weight:700;padding:0 16px;cursor:pointer}
 `;d.head.appendChild(css);
-  const fab=d.createElement("button");fab.id="pcf";fab.type="button";fab.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat with SmartyHub<span id="pcb"></span>';
-  const pan=d.createElement("div");pan.id="pcp";pan.innerHTML='<header><span>Chat with SmartyHub</span><button type="button" id="pcx" aria-label="Close">&times;</button></header><div id="pcm"></div><form id="pcfm"><input id="pci" maxlength="1500" autocomplete="off" placeholder="Type your message"/><button>Send</button></form>';
+  const fab=d.createElement("button");fab.id="pcf";fab.type="button";fab.setAttribute("aria-label","Chat with support");fab.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="pcb"></span>';
+  const pan=d.createElement("div");pan.id="pcp";pan.innerHTML='<header><span>Support</span><button type="button" id="pcx" aria-label="Close">&times;</button></header><div id="pcm"></div><form id="pcfm"><input id="pci" maxlength="1500" autocomplete="off" placeholder="Type your message"/><button>Send</button></form>';
   d.body.appendChild(fab);d.body.appendChild(pan);
-  let last=0,open=false,tm=null,busy=false;
-  const bub=m=>{const me=m.sender==="partner",t=new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});return `<div class="${me?"me":""}">${esc(m.body)}<small>${me?"You":"SmartyHub"} · ${t}</small></div>`};
+  const TOP=[["orders","My orders are not showing"],["pay","Payouts"],["menu",PH?"Update my stock":"Update my menu"],["pw","Password help"]];
+  const ANS={orders:"New paid orders appear on your Home and Orders page by themselves while you are logged in and the page is open. If one is missing, tap Talk to a person and send us the order number.",
+    pay:"Payouts go to the bank account saved in your dashboard. If a payout looks late or wrong, tap Talk to a person and send us the order number.",
+    menu:PH?"Open Stock to update what you have and your prices. Save when you are done.":"Open My menu to add or edit dishes. Switch a dish to unavailable when it is out of stock so customers cannot order it.",
+    pw:"On the log in page tap Forgot password. We email a 6-digit code to the email you signed up with. No email on your account? Tap Talk to a person."};
+  const KW={orders:["order","not showing","missing","new order"],pay:["pay","payout","bank","money","transfer"],menu:["menu","stock","price","dish","item","available"],pw:["password","login","log in","forgot","code"]};
+  let last=0,open=false,tm=null,busy=false,bot=null,local=[],staffSeen=false;
+  const t0=()=>new Date().toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});
+  const bub=m=>{const me=m.sender==="partner",t=new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});return `<div class="b ${me?"me":""}">${esc(m.body)}<small>${me?"You":"SmartyHub"} · ${t}</small></div>`};
+  const chips=()=>`<div class="chips" id="pcc">${TOP.map(t=>`<button type="button" data-t="${t[0]}">${t[1]}</button>`).join("")}<button type="button" class="h" data-t="human">Talk to a person</button></div>`;
+  function addLocal(html,me){const box=$("#pcm");const o=box.querySelector("#pcc");if(o)o.remove();box.insertAdjacentHTML("beforeend",`<div class="b ${me?"me":""}">${html}</div>`);if(bot)box.insertAdjacentHTML("beforeend",chips());box.scrollTop=box.scrollHeight}
+  function human(){bot=false;const o=$("#pcc");if(o)o.remove();addLocal("Okay, type your message below and our team will reply here.");$("#pci").placeholder="Type your message to our team";$("#pci").focus()}
+  function answer(k){addLocal(ANS[k]);}
+  function match(v){v=v.toLowerCase();for(const k in KW)if(KW[k].some(w=>v.includes(w)))return k;return null}
   async function poll(text){
     if(busy||!T)return;busy=true;
     try{const j=await api({action:"chat",token:T,since:last,text:text||""});const box=$("#pcm");
-      if(j.messages&&j.messages.length){const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80||last===0;box.insertAdjacentHTML("beforeend",j.messages.map(bub).join(""));last=j.messages[j.messages.length-1].id;if(stick)box.scrollTop=box.scrollHeight}
-      else if(last===0&&!box.innerHTML)box.innerHTML='<p style="text-align:center;color:var(--mu);font-size:14px;margin:auto">Ask us anything about orders, payouts or your account. We reply here.</p>'}
+      if(j.messages&&j.messages.length){const o=box.querySelector("#pcc");if(o)o.remove();if(last===0)box.innerHTML="";
+        if(j.messages.some(m=>m.sender==="staff"))staffSeen=true;
+        box.insertAdjacentHTML("beforeend",j.messages.map(bub).join(""));last=j.messages[j.messages.length-1].id;bot=false;box.scrollTop=box.scrollHeight;
+        if(text&&!staffSeen&&!box.querySelector(".ack")){box.insertAdjacentHTML("beforeend",'<div class="b ack">Thanks! Our team has your message and will reply here as soon as they can.</div>');box.scrollTop=box.scrollHeight}}
+      else if(last===0&&bot===null){bot=true;box.innerHTML='<div class="b">Hi! I am the SmartyHub assistant. Pick a topic, or tap Talk to a person.</div>'+chips()}}
     catch(e){}busy=false}
   async function peek(){if(!T||open||document.hidden)return;try{const j=await api({action:"chat",token:T,peek:true});const b=$("#pcb");if(b)b.innerHTML=j.unread?"<b>"+j.unread+"</b>":""}catch(e){}}
-  function show(o){open=o;pan.classList.toggle("on",o);clearInterval(tm);if(o){const b=$("#pcb");if(b)b.innerHTML="";const m=$("#pcm");if(m&&!m.querySelector("div"))last=0,m.innerHTML="";poll();tm=setInterval(()=>{if(!document.hidden)poll()},4000);setTimeout(()=>$("#pci").focus(),50)}}
+  function show(o){open=o;pan.classList.toggle("on",o);clearInterval(tm);if(o){const b=$("#pcb");if(b)b.innerHTML="";poll();tm=setInterval(()=>{if(!document.hidden)poll()},4000);setTimeout(()=>{if(!bot)$("#pci").focus()},50)}}
   fab.onclick=()=>show(!open);$("#pcx").onclick=()=>show(false);
-  $("#pcfm").onsubmit=async e=>{e.preventDefault();const i=$("#pci"),v=i.value.trim();if(!v)return;i.value="";for(let n=0;busy&&n<20;n++)await new Promise(r=>setTimeout(r,150));poll(v)};
+  $("#pcm").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const k=b.dataset.t;if(k==="human")human();else{addLocal(b.textContent,true);answer(k)}};
+  $("#pcfm").onsubmit=async e=>{e.preventDefault();const i=$("#pci"),v=i.value.trim();if(!v)return;
+    if(bot){const k=match(v);if(k){i.value="";addLocal(esc(v),true);answer(k);return}bot=false;const o=$("#pcc");if(o)o.remove()}
+    i.value="";for(let n=0;busy&&n<20;n++)await new Promise(r=>setTimeout(r,150));poll(v)};
   setInterval(peek,20000);setTimeout(peek,3000);
 })();
 </script>
