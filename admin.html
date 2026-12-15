@@ -308,27 +308,55 @@ async function vidReview(id,ok){const v=VIDS.find(x=>x.id===id);if(!v)return;
   if(ok){const o=await sb.from("dish_videos").delete().eq("menu_id",v.menu_id).eq("status","approved");if(o.error)return toast(o.error.message)}
   const {error}=await sb.from("dish_videos").update({status:ok?"approved":"rejected"}).eq("id",id);if(error)return toast(error.message);
   toast(ok?"Video is live":"Video rejected");kmLoad()}
-function vidPanel(){const L=VIDS.filter(v=>v.status==="pending");return `<section><h2 class="mb-2 font-extrabold">Dish videos to approve (${L.length})</h2>${VERR?`<p class="mb-2 text-sm text-red-700">${esc(VERR)}</p>`:L.length?"":'<p class="mb-2 text-sm text-neutral-500">No videos visible to this login.</p>'}<div class="grid grid-cols-2 gap-3">${L.map(v=>{const d=KM.find(k=>String(k.id)===v.menu_id)||{};return `<div class="rounded-2xl bg-white p-3 shadow-sm"><video src="${sb.storage.from("dish-videos").getPublicUrl(v.path).data.publicUrl}" controls playsinline preload="metadata" class="w-full rounded-xl"></video><b class="block truncate">${esc(d.name||"Dish")}</b><span class="text-xs text-neutral-500">${esc(d.kitchen||"")}</span><div class="mt-2 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="vidReview('${v.id}',true)">Approve</button><button class="btn border border-neutral-300" onclick="vidReview('${v.id}',false)">Reject</button></div></div>`}).join("")}</div></section>`}
+let DM={};
+const vidsOf=r=>VIDS.filter(v=>v.menu_id===String(r.id)&&v.status!=="rejected");
+const needs=r=>r.status==="pending"||!!r.pending||(r.status!=="rejected"&&VIDS.some(v=>v.menu_id===String(r.id)&&v.status==="pending"));
+function priceFor(r){const o=DM[r.id]||{};if(o.price>=+r.cost)return o.price;return kmPrice(r.cost,o.pct!=null?o.pct:KMP)}
+function kmShut(){const e=document.getElementById("kmv");if(e)e.remove()}
+function kmOpen(id){const r=KM.find(x=>String(x.id)===String(id));if(!r)return;kmShut();
+  const p=r.pending,o=DM[r.id]||{},vs=vidsOf(r),price=priceFor(r),pics=[...new Set([p&&p.img,r.image].filter(Boolean))],d=document.createElement("div");
+  d.id="kmv";d.className="fixed inset-0 overflow-y-auto p-3";d.style.cssText="z-index:100;background:#000a";d.onclick=e=>{if(e.target===d)kmShut()};
+  const inp="w-full rounded-xl border border-neutral-300 px-3 py-2";
+  d.innerHTML=`<div class="mx-auto max-w-md space-y-3 rounded-3xl bg-white p-4"><div class="flex justify-between gap-3"><div><h2 class="text-lg font-extrabold">${esc(p?p.n:r.name)}</h2><p class="text-sm text-neutral-500">${esc(r.kitchen)} · ${esc(p?p.cat:r.category)}</p></div><button class="btn border border-neutral-300" onclick="kmShut()">Close</button></div>
+  <p class="text-sm">${esc((p?p.d:r.description)||"")}</p>${p&&p.n!==r.name?`<p class="text-xs text-neutral-500">Old name: ${esc(r.name)}</p>`:""}
+  ${pics.map((u,i)=>`<div><img src="${esc(u)}" alt="" class="w-full rounded-2xl"/>${pics.length>1?`<p class="text-xs text-neutral-500">${i?"Current photo":"New photo"}</p>`:""}</div>`).join("")}
+  ${vs.map(v=>`<div><video src="${sb.storage.from("dish-videos").getPublicUrl(v.path).data.publicUrl}" controls playsinline preload="metadata" class="w-full rounded-2xl"></video><p class="text-xs text-neutral-500">${v.status==="pending"?"New video, waiting for approval":"Live video"}</p></div>`).join("")}
+  ${VERR?`<p class="text-sm text-red-700">Videos: ${esc(VERR)}</p>`:""}
+  <p class="text-sm">Kitchen's cost: <b>${fmt(r.cost)}</b></p>
+  <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Margin %<input id="km_m" type="number" min="0" class="${inp}" value="${o.price?Math.round((price/r.cost-1)*100):o.pct!=null?o.pct:KMP}" oninput="$('#km_p').value=kmPrice(${+r.cost},+this.value);this.dataset.t=1;$('#km_p').dataset.t=''"/></label><label class="text-xs font-bold">Selling price ₦<input id="km_p" type="number" min="0" class="${inp}" value="${price}" oninput="$('#km_m').value=Math.round((this.value/${+r.cost}-1)*100);this.dataset.t=1;$('#km_m').dataset.t=''"/></label></div>
+  <button class="btn w-full border border-neutral-300" onclick="kmSetPrice('${r.id}')">Save price</button>
+  ${needs(r)?`<div class="flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="kmOk('${r.id}')">Approve and publish</button><button class="btn border border-neutral-300" onclick="kmNo('${r.id}')">Reject</button></div>`:""}</div>`;
+  document.body.appendChild(d)}
+async function kmSetPrice(id,quiet){const r=KM.find(x=>String(x.id)===String(id)),m=$("#km_m"),p=$("#km_p");
+  if(!m.dataset.t&&!p.dataset.t){if(!quiet)toast("Change the margin or price first");return true}
+  if(p.dataset.t&&!(+p.value>=+r.cost)){toast("Price cannot be below the kitchen's cost");return false}
+  if(m.dataset.t&&!(+m.value>=0)){toast("Margin cannot be below 0");return false}
+  const next={...DM,[r.id]:p.dataset.t?{price:+p.value}:{pct:+m.value}};
+  if(!(await setting("dish_markup",next)))return false;DM=next;const price=priceFor(r);
+  const u=await sb.from("kitchen_menu").update({price}).eq("id",r.id);if(u.error){toast(u.error.message);return false}r.price=price;
+  if(r.item_id){const {data:it}=await sb.from("items").select("data").eq("id",r.item_id).maybeSingle();if(it){const w=await sb.from("items").update({data:{...it.data,p:price}}).eq("id",r.item_id);if(w.error){toast(w.error.message);return false}}}
+  m.dataset.t=p.dataset.t="";if(!quiet){toast("Price saved");await load();draw()}return true}
+async function kmOk(id){const r=KM.find(x=>String(x.id)===String(id));if(!(await kmSetPrice(id,true)))return;
+  const v=vidsOf(r).find(x=>x.status==="pending"),dish=r.status!=="approved"||r.pending;kmShut();
+  if(dish)await kmApprove(r.id);if(v)await vidReview(v.id,true)}
+async function kmNo(id){const r=KM.find(x=>String(x.id)===String(id)),v=vidsOf(r).find(x=>x.status==="pending"),dish=r.status!=="approved"||r.pending;kmShut();
+  if(v)await vidReview(v.id,false);if(dish)await kmReject(r.id)}
 async function kmLoad(){
-  const dv=await sb.from("dish_videos").select("*");VERR=dv.error?dv.error.message:"";VIDS=dv.data||[];
+  const dv=await sb.from("dish_videos").select("*");VERR=dv.error?dv.error.message:"";VIDS=dv.data||[];const dm=await sb.from("settings").select("value").eq("key","dish_markup").maybeSingle();DM=(dm.data&&dm.data.value)||{};
   const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
   KMERR=x.error?x.error.message:"";KM=x.data||[];
   KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
 async function kmCount(){try{
   const {count,error}=await sb.from("kitchen_menu").select("id",{count:"exact",head:true}).or("status.eq.pending,pending.not.is.null");if(error)return;
-  const n=count||0,t=TABS.find(z=>z[0]==="kmenu"),l="Kitchen Menus"+(n?" ("+n+")":"");
+  const vc=await sb.from("dish_videos").select("id",{count:"exact",head:true}).eq("status","pending");const n=(count||0)+(vc.count||0),t=TABS.find(z=>z[0]==="kmenu"),l="Kitchen Menus"+(n?" ("+n+")":"");
   if(n!==KMN||(t&&t[1]!==l)){KMN=n;if(t)t[1]=l;draw()}}catch(e){}}
 function kmenuView(){
   if(!KMLOAD)return '<p class="py-16 text-center text-neutral-500">Loading…</p>';
   if(KMERR)return `<div class="rounded-2xl bg-white p-5 shadow-sm"><h2 class="font-extrabold">Kitchen menus are not set up yet</h2><p class="mt-2 text-sm text-neutral-600">Run kitchen-menu.sql in the Supabase SQL editor and deploy the kitchen-menu function, then reopen this tab.</p><p class="mt-2 text-xs text-neutral-400">${esc(KMERR)}</p></div>`;
-  const pend=KM.filter(r=>r.status==="pending"||r.pending),live=KM.filter(r=>!(r.status==="pending"||r.pending)&&r.status==="approved"),rej=KM.filter(r=>r.status==="rejected");
+  const pend=KM.filter(needs),live=KM.filter(r=>!needs(r)&&r.status==="approved"),rej=KM.filter(r=>r.status==="rejected");
   const img=(u,c)=>u?`<img src="${esc(u)}" alt="" class="${c} shrink-0 rounded-xl object-cover"/>`:`<div class="${c} shrink-0 rounded-xl bg-neutral-100"></div>`;
-  const card=r=>{const p=r.pending,n=p?p.n:r.name,c=p?p.cat:r.category,d=p?p.d:r.description,u=p?p.img:r.image;
-    return `<div class="rounded-2xl bg-white p-4 shadow-sm"><div class="flex gap-3">${img(u,"h-20 w-20")}<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><b>${esc(n)}</b><span class="rounded-full ${p?"bg-blue-100 text-blue-800":"bg-amber-100 text-amber-800"} px-2 py-0.5 text-xs font-bold">${p?"Change":"New dish"}</span></div>${p&&p.n!==r.name?`<div class="text-xs text-neutral-500">was: ${esc(r.name)}</div>`:""}<div class="text-sm text-neutral-600">${esc(r.kitchen)} · ${esc(c)}${r.meal?" · "+esc(r.meal)+(r.hours_from?" "+esc(r.hours_from)+"–"+esc(r.hours_to):""):""}</div>${d?`<div class="mt-1 text-sm text-neutral-500">${esc(d)}</div>`:""}<div class="mt-2 text-sm">Kitchen cost <b>${fmt(r.cost)}</b> → customers pay <b>${fmt(kmPrice(r.cost,KMP))}</b></div></div></div>
-    <div class="mt-3 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="kmApprove('${r.id}')">Approve and publish</button><button class="btn border border-neutral-300 bg-white" onclick="kmReject('${r.id}')">Reject</button></div></div>`};
-  const row=r=>`<div class="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">${img(r.image,"h-12 w-12")}<div class="min-w-0 flex-1"><div class="truncate font-semibold">${esc(r.name)}</div><div class="text-xs text-neutral-500">${esc(r.kitchen)} · ${esc(r.category)}</div></div><div class="text-right text-sm"><div>${fmt(kmPrice(r.cost,KMP))}</div><div class="text-xs text-neutral-400">cost ${fmt(r.cost)}</div></div>${r.available?"":'<span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">Sold out</span>'}</div>`;
+  const tile=r=>{const p=r.pending,u=p?p.img:r.image,w=needs(r),v=vidsOf(r).length;return `<button type="button" onclick="kmOpen('${r.id}')" class="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-sm">${img(u,"h-14 w-14")}<span class="min-w-0 flex-1"><b class="block truncate">${esc(p?p.n:r.name)}</b><span class="block text-xs text-neutral-500">${esc(r.kitchen)} · ${esc(p?p.cat:r.category)}${v?" · ▶ video":""}</span>${w?'<span class="text-xs font-bold text-amber-700">Tap to review</span>':r.available?"":'<span class="text-xs font-bold text-red-700">Sold out</span>'}</span><span class="text-right text-sm"><span class="block font-bold">${fmt(priceFor(r))}</span><span class="text-xs text-neutral-400">cost ${fmt(r.cost)}</span></span></button>`},card=tile,row=tile;
   return `<div class="space-y-5"><div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food markup</h2><p class="mt-1 text-sm text-neutral-600">Customers pay the kitchen's cost plus this percentage, rounded up to the next ₦50. Delivery is set separately.</p><div class="mt-3 flex max-w-sm gap-2"><input id="kmp" type="number" min="0" max="300" value="${KMP}" class="w-full rounded-xl border border-neutral-300 px-3 py-2"/><span class="self-center font-bold">%</span><button class="btn bg-g2 text-white" onclick="kmSaveMk()">Save and apply</button></div></div>
-  ${vidPanel()}
   <section><h2 class="mb-2 font-extrabold">Waiting for approval (${pend.length})</h2><div class="grid gap-3 md:grid-cols-2">${pend.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">Nothing waiting. New dishes and changes from kitchens appear here.</p>'}</div></section>
   <section><h2 class="mb-2 font-extrabold">Live kitchen dishes (${live.length})</h2><div class="grid gap-2 md:grid-cols-2">${live.map(row).join("")||'<p class="text-sm text-neutral-500">No kitchen dishes are live yet.</p>'}</div></section>
   ${rej.length?`<section><h2 class="mb-2 font-extrabold">Rejected (${rej.length})</h2><div class="grid gap-2 md:grid-cols-2">${rej.map(row).join("")}</div></section>`:""}</div>`}
@@ -340,12 +368,12 @@ async function kmSaveMk(){
   const p=+$("#kmp").value;if(!(p>=0&&p<=300))return toast("Enter a markup between 0 and 300");
   if(!confirm("Set the food markup to "+p+"% and update every kitchen price?"))return;
   if(!(await setting("food_markup",{pct:p})))return;KMP=p;
-  for(const r of KM){const np=kmPrice(r.cost,p);if(np===+r.price)continue;
+  for(const r of KM){const np=priceFor(r);if(np===+r.price)continue;
     await sb.from("kitchen_menu").update({price:np}).eq("id",r.id);r.price=np;
     if(r.item_id){const {data:it}=await sb.from("items").select("data").eq("id",r.item_id).maybeSingle();if(it)await sb.from("items").update({data:{...it.data,p:np}}).eq("id",r.item_id)}}
   toast("Markup saved and prices updated");await load();draw()}
 async function kmApprove(id){
-  const r=KM.find(x=>x.id===id);if(!r)return;const pr=r.pending,price=kmPrice(r.cost,KMP);
+  const r=KM.find(x=>x.id===id);if(!r)return;const pr=r.pending,price=priceFor(r);
   const nm=pr?pr.n:r.name,cat=pr?pr.cat:r.category,d=(pr?pr.d:r.description)||"",img=(pr?pr.img:r.image)||"";let itemId=r.item_id;
   if(!itemId){
     const {data:mx}=await sb.from("items").select("sort").order("sort",{ascending:false}).limit(1);
