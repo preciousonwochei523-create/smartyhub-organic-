@@ -222,14 +222,19 @@ $("#out").onclick=()=>logout();
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const pw=(n,a)=>`<div class="pw"><input name="${n}" type="password" autocomplete="${a}" minlength="6" required/><button type="button" class="eye" data-eye aria-label="Show password">${EYE}</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=b.previousElementSibling,h=i.type==="password";i.type=h?"text":"password";b.setAttribute("aria-label",h?"Hide password":"Show password")});
+let RP="";
 function loginView(msg,mode,note){
   mode=mode||"login";const K=PH?"pharmacy":"kitchen",URLR=(C.url||"")+"/functions/v1/partner-register";
   const tab=(m,l)=>`<button data-m="${m}" class="${mode===m?"on":""}">${l}</button>`;
   const fields=mode==="login"?`<label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Password</label>${pw("w","current-password")}`
    :mode==="create"?`<label class="l">${PH?"Pharmacy":"Kitchen"} name</label><input name="b" maxlength="60" autocomplete="organization" required/><label class="l">WhatsApp number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Email (optional)</label><input name="e" type="email" autocomplete="email"/><label class="l">Choose a password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px"><input type="checkbox" name="ag" style="margin-top:3px"/><span>I agree to the <a href="partner-terms.html" target="_blank" rel="noopener">Partner Terms</a>.</span></label>`
+   :mode==="forgot"?`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" value="${esc(RP)}" required/>`
+   :mode==="reset"?`<label class="l">Phone number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" value="${esc(RP)}" required/><label class="l">6-digit code from your email</label><input name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required/><label class="l">New password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`
    :`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" required/><label class="l">Activation code</label><input name="c" autocapitalize="characters" autocomplete="off" required/><fieldset id="npw" hidden disabled style="border:0;padding:0;margin:0"><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}</fieldset>`;
-  const btn=mode==="login"?"Log in":mode==="create"?"Create account":"Activate";
-  const help=mode==="login"?"Forgot your password? Message SmartyHub and we will send a new activation code."
+  const btn=mode==="login"?"Log in":mode==="create"?"Create account":mode==="forgot"?"Send me a code":mode==="reset"?"Save new password":"Activate";
+  const help=mode==="login"?`<a href="#" id="fgl" style="font-weight:700">Forgot password?</a>`
+   :mode==="forgot"?"We email a 6-digit code to the email you used to sign up. No email on your account? Message SmartyHub on WhatsApp and we will send a new activation code."
+   :mode==="reset"?"Enter the code we emailed you and choose a new password. It can take a minute to arrive. Check spam too."
    :mode==="create"?"After you sign up, SmartyHub sends you an activation code on WhatsApp. Then you add your bank details, address and delivery areas inside your dashboard."
    :"Enter the code SmartyHub sent you on WhatsApp. It is used once.";
   $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>${PH?"Your pharmacy, connected to every order.":"Your kitchen, connected to every order."}</h1><p>${PH?"Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><span style="opacity:.6;font-size:13px">${PH?"Pharmacy":"Kitchen"} partner portal</span></section>
@@ -237,12 +242,17 @@ function loginView(msg,mode,note){
   <form id="lf">${fields}<p class="err" id="er">${esc(msg||"")}</p>${note?`<p style="color:var(--g);font-weight:600;margin:10px 0 0">${esc(note)}</p>`:""}<button class="btn f" id="lb" style="margin-top:12px">${btn}</button></form>
   <p class="mu" style="margin-top:14px">${help}</p></div></section>`;
   document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
+  const fg=$("#fgl");if(fg)fg.onclick=e=>{e.preventDefault();loginView("","forgot")};
   $("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=$("#lb"),er=$("#er");er.textContent="";
     const pwOn=f.w&&!f.w.disabled;
     if(pwOn&&mode!=="login"&&f.w.value!==f.w2.value){er.textContent="The two passwords do not match.";return}
     if(mode==="create"&&!f.ag.checked){er.textContent="Please tick the box to agree to the Partner Terms.";return}
     b.disabled=true;b.textContent="Please wait…";
     try{
+      if(mode==="forgot"){const j=await api({action:"reset_request",kind:PAGE_KIND,phone:f.p.value});RP=f.p.value;
+        if(j.sent){loginView("","reset","We emailed a code to "+(j.hint||"your email")+".");return}
+        er.textContent="We have no email for this number, or it is not an active account. Message SmartyHub on WhatsApp and we will send a new activation code.";b.disabled=false;b.textContent=btn;return}
+      if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,phone:f.p.value,code:f.c.value,password:f.w.value});loginView("","login","Password changed. Log in with your new password.");return}
       if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
       if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
         $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
@@ -795,6 +805,43 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(b
 
 
 if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else T?start():loginView("",location.hash==="#signup"?"create":undefined);
+
+/* ---------- support chat ---------- */
+(function(){
+  const d=document,css=d.createElement("style");css.textContent=`
+/* support chat */
+#pcf{position:fixed;right:16px;bottom:16px;z-index:60;display:none;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--g);color:#fff;font:700 14px inherit;padding:12px 16px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}
+body.in #pcf{display:flex}
+#pcf b{background:#e11d48;border-radius:99px;padding:1px 7px;font-size:12px}
+#pcp{position:fixed;right:0;bottom:0;left:0;z-index:70;display:none;flex-direction:column;max-width:440px;margin-left:auto;height:min(78vh,560px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+#pcp.on{display:flex}
+#pcp header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--bd);font-weight:800}
+#pcp header button{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer}
+#pcm{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+#pcm div{max-width:82%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--bd)}
+#pcm div.me{align-self:flex-end;background:var(--g);color:#fff;border-color:var(--g)}
+#pcm small{display:block;opacity:.65;font-size:11px;margin-top:3px}
+#pcp form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd)}
+#pcp input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:11px 14px;background:var(--in);color:var(--tx);font-size:15px}
+#pcp form button{border:0;border-radius:99px;background:var(--g);color:#fff;font-weight:700;padding:0 18px;cursor:pointer}
+`;d.head.appendChild(css);
+  const fab=d.createElement("button");fab.id="pcf";fab.type="button";fab.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Chat with SmartyHub<span id="pcb"></span>';
+  const pan=d.createElement("div");pan.id="pcp";pan.innerHTML='<header><span>Chat with SmartyHub</span><button type="button" id="pcx" aria-label="Close">&times;</button></header><div id="pcm"></div><form id="pcfm"><input id="pci" maxlength="1500" autocomplete="off" placeholder="Type your message"/><button>Send</button></form>';
+  d.body.appendChild(fab);d.body.appendChild(pan);
+  let last=0,open=false,tm=null,busy=false;
+  const bub=m=>{const me=m.sender==="partner",t=new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});return `<div class="${me?"me":""}">${esc(m.body)}<small>${me?"You":"SmartyHub"} · ${t}</small></div>`};
+  async function poll(text){
+    if(busy||!T)return;busy=true;
+    try{const j=await api({action:"chat",token:T,since:last,text:text||""});const box=$("#pcm");
+      if(j.messages&&j.messages.length){const stick=box.scrollHeight-box.scrollTop-box.clientHeight<80||last===0;box.insertAdjacentHTML("beforeend",j.messages.map(bub).join(""));last=j.messages[j.messages.length-1].id;if(stick)box.scrollTop=box.scrollHeight}
+      else if(last===0&&!box.innerHTML)box.innerHTML='<p style="text-align:center;color:var(--mu);font-size:14px;margin:auto">Ask us anything about orders, payouts or your account. We reply here.</p>'}
+    catch(e){}busy=false}
+  async function peek(){if(!T||open||document.hidden)return;try{const j=await api({action:"chat",token:T,peek:true});const b=$("#pcb");if(b)b.innerHTML=j.unread?"<b>"+j.unread+"</b>":""}catch(e){}}
+  function show(o){open=o;pan.classList.toggle("on",o);clearInterval(tm);if(o){const b=$("#pcb");if(b)b.innerHTML="";const m=$("#pcm");if(m&&!m.querySelector("div"))last=0,m.innerHTML="";poll();tm=setInterval(()=>{if(!document.hidden)poll()},4000);setTimeout(()=>$("#pci").focus(),50)}}
+  fab.onclick=()=>show(!open);$("#pcx").onclick=()=>show(false);
+  $("#pcfm").onsubmit=async e=>{e.preventDefault();const i=$("#pci"),v=i.value.trim();if(!v)return;i.value="";for(let n=0;busy&&n<20;n++)await new Promise(r=>setTimeout(r,150));poll(v)};
+  setInterval(peek,20000);setTimeout(peek,3000);
+})();
 </script>
 </body>
 </html>
