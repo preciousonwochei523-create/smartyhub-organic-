@@ -35,12 +35,13 @@ html{scroll-behavior:smooth}
 .story-honey{background:radial-gradient(90% 60% at 0% 0%,#FFEDB5 0%,rgba(255,237,181,0) 70%),linear-gradient(180deg,#FFF8E3,#FFF0C9);box-shadow:inset 0 0 0 1.5px rgba(255,196,50,.35)}
 .story-honey .tile{background:linear-gradient(135deg,#FFF8E1,#FFE9A8)}
 .tile-honey{background:linear-gradient(135deg,#FFF8E1,#FFE9A8)}
-.food-frame{position:relative;overflow:hidden;border-radius:1.75rem;padding:.9rem .75rem .85rem;background:radial-gradient(120% 90% at 100% 0%,#FFE57A 0%,rgba(255,229,122,0) 60%),linear-gradient(160deg,#FFD54F 0%,#FFC62A 55%,#FFB300 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 34px -22px rgba(150,90,0,.7)}
-.food-frame::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.38) 1.6px,transparent 1.8px);background-size:18px 18px;opacity:.55}
-.food-frame::after{content:"";position:absolute;right:-2.5rem;top:-2.5rem;height:8rem;width:8rem;border-radius:9999px;background:rgba(255,255,255,.28);pointer-events:none}
-.food-frame #pager span{color:#4a3500}
-.food-frame #pager button:not(:disabled){box-shadow:0 6px 14px -8px rgba(120,70,0,.6)}
-@media(min-width:640px){.food-frame{padding:1.1rem 1rem 1rem;border-radius:2rem}}
+.food-frame{position:relative;border-radius:2rem;padding:1.1rem .85rem 1rem;background:#FBF6EA;box-shadow:inset 0 0 0 1px rgba(27,94,32,.09)}
+.food-frame::before{content:"";position:absolute;left:1.6rem;right:1.6rem;top:0;height:4px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#2E7D32,#7CB342 60%,#F5B82E)}
+.food-frame #pager span{color:#5b4a1f}
+.dcard{transition:transform .2s,box-shadow .2s}.dcard:hover{transform:translateY(-3px)}
+.dcard .dimg{aspect-ratio:1/1;background:linear-gradient(135deg,#FFF8E1,#F6E7B8)}
+.dcard .dtag{box-shadow:0 4px 12px -4px rgba(40,30,0,.35)}
+@media(min-width:640px){.food-frame{padding:1.4rem 1.2rem 1.2rem;border-radius:2.25rem}}
 .noscroll::-webkit-scrollbar{display:none}.noscroll{scrollbar-width:none}
 input[type=range]{accent-color:#2E7D32}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -114,8 +115,7 @@ let EATS=[
  {id:"s4",img:"s4.jpg",cat:"Shawarma",n:"Asun Shawarma",p:2500,i:"flame",d:"Spicy peppered asun in a shawarma wrap.",o:[SPICE]},
  {id:"s5",img:"s5.jpg",cat:"Shawarma",n:"Dodo Shawarma",p:1000,i:"sandwich",d:"Sweet fried plantain shawarma.",o:[SPICE]},
  {id:"s6",img:"s6.jpg",cat:"Shawarma",n:"Honey Mix Chicken Shawarma",p:1500,i:"sandwich",d:"Chicken shawarma with a honey mix.",o:[SPICE]},
- {id:"s7",img:"s7.jpg",cat:"Shawarma",n:"Honey Mix Beef Shawarma",p:1500,i:"sandwich",d:"Beef shawarma with a honey mix.",o:[SPICE]},
- {id:"s8",img:"s8.jpg",cat:"Shawarma",n:"Crunchy Suya Shawarma",p:0,i:"sandwich",d:"Suya spice and a crunch. On the way.",soon:1}
+ {id:"s7",img:"s7.jpg",cat:"Shawarma",n:"Honey Mix Beef Shawarma",p:1500,i:"sandwich",d:"Beef shawarma with a honey mix.",o:[SPICE]}
 ];
 let ECATS=["All","Fresh Drinks & Parfait","Breakfast Combos","Shawarma"];
 /* Old category names that saved admin data may still use. They display under the new name. */
@@ -148,7 +148,8 @@ const toMin=t=>{const p=String(t||"").split(":");return(+p[0])*60+(+p[1]||0)};
 const t12=t=>{const[h,m]=String(t).split(":").map(Number),x=h>=12?"pm":"am",hh=h%12||12;return hh+(m?":"+String(m).padStart(2,"0"):"")+x};
 function closed(x){if(!x||!x.from||!x.to)return false;const a=toMin(x.from),z=toMin(x.to),n=lagMin();return a<=z?!(n>=a&&n<=z):!(n>=a||n<=z)}
 function mealList(){let m=S.meal||"now";if(m==="now"&&!EATS.some(x=>!x.hide&&!x.soon&&!closed(x)))m="all";return m}
-function mealChips(){const m=S.meal||"now";return`<div class="-mx-4 px-4 pt-3"><div class="flex flex-wrap gap-2" role="tablist" aria-label="Meal">${MEALCH.map(([k,l])=>`<button role="tab" aria-selected="${k===m}" data-a="meal" data-v="${k}" class="${pillCls(k===m)}">${l}</button>`).join("")}</div></div>`}
+const MEALSHORT={now:"Now",breakfast:"Breakfast",lunch:"Lunch",dinner:"Dinner",snacks:"Snacks",all:"All"};
+function mealChips(){const m=S.meal||"now";return`<div class="pt-3"><div class="grid grid-cols-6 gap-1 rounded-2xl bg-neutral-100 p-1" role="tablist" aria-label="Meal">${MEALCH.map(([k,l])=>`<button role="tab" aria-selected="${k===m}" data-a="meal" data-v="${k}" class="pill rounded-xl px-1 py-2 text-[11.5px] font-bold leading-none ${k===m?"bg-white text-g1 shadow-sm":"text-neutral-500"}">${k==="now"?'<span class="mr-0.5 inline-block h-1.5 w-1.5 rounded-full bg-g2 align-middle"></span>':""}${MEALSHORT[k]||l}</button>`).join("")}</div></div>`}
 /* delivery areas are "LGA — area" (for example "Alimosho — Egbe-Idimu"): show them grouped by LGA */
 function zoneOpts(){const g=new Map();ZONES.forEach(z=>{const p=String(z.name).split(" — "),k=p.length>1?p[0]:"";if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
   return[...g].map(([k,zs])=>k?`<optgroup label="${escH(k)}">${zs.map(z=>`<option value="${escH(z.name)}">${escH(String(z.name).split(" — ").slice(1).join(" — "))}</option>`).join("")}</optgroup>`:zs.map(z=>`<option>${escH(z.name)}</option>`).join("")).join("")}
@@ -226,23 +227,32 @@ function kitchenStrip(){
   return `<section class="mt-5"><h2 class="font-serif text-xl font-bold">Order from a kitchen</h2><div class="noscroll mt-3 flex gap-3 overflow-x-auto pb-1">${L.map(k=>`<button data-a="kitchen" data-v="${escH(k.n)}" class="pill w-56 shrink-0 overflow-hidden rounded-3xl border border-neutral-100 bg-white text-left shadow-[0_10px_30px_-18px_rgba(0,0,0,.25)]"><div class="relative h-28 w-full bg-green-50">${k.img?`<img src="${k.img}" alt="" loading="lazy" class="h-full w-full object-cover" onerror="this.remove()"/>`:""}${k.logo?`<img src="${k.logo}" alt="${escH(k.n)} logo" loading="lazy" class="absolute -bottom-5 left-3 h-12 w-12 rounded-full border-2 border-white bg-white object-cover shadow" onerror="this.remove()"/>`:""}</div><div class="p-3${k.logo?" pt-6":""}"><p class="font-serif text-base font-bold leading-tight">${escH(k.n)}</p><p class="mt-0.5 text-xs text-neutral-500">${k.c} dish${k.c===1?"":"es"} · ${escH([...k.cats].slice(0,2).join(", "))}</p></div></button>`).join("")}</div></section>`}
 const KORDER=["Combo meal","Side dish","Salads","Shawarma","Bread","Drinks"];
 function kTabs(){
-  const base=ECATS.filter(c=>c==="All"||!S.kt||EATS.some(x=>!x.hide&&x.kitchen===S.kt&&x.cat===c));
-  if(!S.kt)return base;
-  const have=[...new Set(EATS.filter(x=>!x.hide&&x.kitchen===S.kt).map(x=>x.cat).filter(Boolean))];
+  const vis=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt));
+  const have=[...new Set(vis.map(x=>x.cat).filter(Boolean))];
+  if(!S.kt){const o=ECATS.filter(c=>c!=="All"&&have.includes(c));return ["All",...o,...have.filter(c=>!o.includes(c))]}
   const first=KORDER.filter(c=>have.includes(c)),rest=have.filter(c=>!KORDER.includes(c));
   return ["All",...first,...rest]}
+const CATSHOW=4;
+function catBar(){const t=kTabs();let vis=t.slice(0,CATSHOW+1);if(S.cat&&!vis.includes(S.cat)&&t.includes(S.cat))vis=[...vis.slice(0,CATSHOW),S.cat];const more=t.length>vis.length;
+  return `<div class="py-3"><div class="flex flex-wrap items-center gap-2" role="tablist">${vis.map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat).replace("px-4 py-2 text-sm","px-3.5 py-1.5 text-[13px]")}">${escH(c)}</button>`).join("")}${more?`<button type="button" data-a="catmore" class="pill flex items-center gap-1.5 rounded-full border border-dashed border-g2 bg-white px-3.5 py-1.5 text-[13px] font-bold text-g2"><i data-lucide="layout-grid" class="h-4 w-4"></i>All menus</button>`:""}</div></div>`}
+function catSheet(){const t=kTabs().filter(c=>c!=="All"),vis=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt));
+  modal(`<div class="flex items-start justify-between"><div><h2 class="font-serif text-2xl font-bold">Browse the menu</h2><p class="text-sm text-neutral-500">Pick a menu to jump straight to it.</p></div>${xBtn}</div>
+  <div class="mt-4 grid grid-cols-2 gap-2.5"><button type="button" data-a="catpick" data-v="All" class="pill col-span-2 rounded-2xl border ${S.cat==="All"?"border-g2 bg-g2 text-white":"border-neutral-200 bg-white"} px-4 py-3 text-left font-bold">Everything <span class="float-right opacity-70">${vis.length}</span></button>
+  ${t.map(c=>`<button type="button" data-a="catpick" data-v="${escH(c)}" class="pill rounded-2xl border ${S.cat===c?"border-g2 bg-green-50":"border-neutral-200 bg-white"} px-4 py-3 text-left"><span class="block font-bold">${escH(c)}</span><span class="text-xs text-neutral-500">${vis.filter(x=>x.cat===c).length} dish${vis.filter(x=>x.cat===c).length===1?"":"es"}</span></button>`).join("")}</div>`)}
+function boostStrip(){const L=SUPP.filter(x=>!x.hide&&!x.out).slice(0,8);if(!L.length)return"";
+  return `<section class="mt-6" aria-label="Boost your meal"><div class="flex items-end justify-between gap-3"><div><p class="text-[11px] font-extrabold uppercase tracking-wider text-g2">Eat well. Boost well.</p><h2 class="font-serif text-xl font-bold">Pair your meal with a boost</h2><p class="text-xs text-neutral-500">Your free vitamin sachet comes with every food order. Add a supplement for more.</p></div><button type="button" data-a="eco" data-v="supp" class="pill shrink-0 text-sm font-bold text-g2 underline">See all</button></div>
+  <div class="noscroll -mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">${L.map(x=>`<article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)}" class="w-36 shrink-0 snap-start cursor-pointer overflow-hidden rounded-2xl border border-neutral-200 bg-white"><div class="${imgsOf(x).length?"bg-white":"tile"} flex h-24 items-center justify-center text-g2">${suppImg(x,"h-full w-full object-contain p-2")}</div><div class="p-2.5"><p class="line-clamp-2 text-[13px] font-bold leading-tight">${escH(x.n)}</p><p class="mt-1 text-sm font-extrabold text-g2">${fmt(x.p)}</p></div></article>`).join("")}</div></section>`}
 function eatsView(){return `
 ${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered to your door.","Fresh drinks, yogurt parfaits, breakfast combos and shawarma, made to order in Lagos. Order from home or the office.",["Made to order","Delivered in Lagos"])}
 ${ecoSwitch()}
 ${kitchenStrip()}
 ${mealChips()}
-<div class="-mx-4 px-4 py-3"><div class="flex flex-wrap gap-2" role="tablist">${kTabs().map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat)}">${escH(c)}</button>`).join("")}</div></div>
+${catBar()}
 <section id="efeed" class="food-frame mt-3" aria-label="Menu">
-  <div class="relative z-10 flex items-center justify-between gap-3 px-1 pb-3">
-    <div class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-g2 shadow-sm"><i data-lucide="utensils" class="h-[18px] w-[18px]"></i></span>
-      <div class="min-w-0"><h2 id="eft" class="truncate font-serif text-lg font-extrabold leading-tight text-[#3b2a00]">Fresh from the kitchen</h2><p id="efc" class="text-xs font-semibold text-[#6b4b00]"></p></div></div>
-    <span class="shrink-0 rounded-full bg-white/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-g1">Made to order</span></div>
-  <div id="grid" class="relative z-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"></div><div id="pager" class="relative z-10"></div></section>${eatsStory()}`}
+  <div class="flex items-end justify-between gap-3 px-1 pb-4 pt-2">
+    <div class="min-w-0"><p class="text-[10.5px] font-extrabold uppercase tracking-[.18em] text-g2">Cooked fresh to order</p><h2 id="eft" class="font-serif text-[1.45rem] font-bold leading-tight text-[#1f3a1f]">From our kitchens</h2></div>
+    <p id="efc" class="shrink-0 rounded-full border border-g2/25 px-3 py-1 text-xs font-bold text-g1"></p></div>
+  <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"></div><div id="pager"></div></section>${boostStrip()}${eatsStory()}`}
 
 const PER=8;
 function pg(L){
@@ -257,25 +267,24 @@ function pg(L){
 function drawEats(){
   const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(m=>m==="all"||(m==="now"?!closed(x):x.meal===m))(mealList())&&(x.n+x.d).toLowerCase().includes(q));
   const V=pg(L);
-  {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?"Fresh from the kitchen":S.cat;if(c)c.textContent=L.length+" dish"+(L.length===1?"":"es")+(S.kt?" from "+S.kt:"")}
-  $("#grid").innerHTML=L.length?V.map(x=>`
-  <article ${x.soon||x.out?"":`data-a="custom" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${x.n} details"`} class="rise flex ${x.soon||x.out?"":"cursor-pointer"} ${x.out?"opacity-90":""} gap-3.5 rounded-2xl border border-white bg-white p-3 shadow-[0_8px_20px_-10px_rgba(120,70,0,.55)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_26px_-12px_rgba(120,70,0,.6)] sm:gap-4 sm:p-3.5">
-    <div class="tile-honey relative flex h-24 w-24 shrink-0 sm:h-28 sm:w-28 items-center justify-center overflow-hidden rounded-2xl text-g2">${imgsOf(x)[0]?`<img src="${imgsOf(x)[0]}" alt="${x.n}" loading="lazy" data-ph="${escH(x.cat||"")}" data-lf="1" onerror="imgFail(this)" class="h-full w-full ${x.out?"grayscale ":""}${(x.fit||(x.id[0]==='d'?'contain':'cover'))==='contain'?'object-contain':'object-cover'}"/>`:PH(x.cat,1)}${imgsOf(x).length>1?`<span class="absolute bottom-1 right-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">${imgsOf(x).length} photos</span>`:""}</div>
-    <div class="flex min-w-0 flex-1 flex-col">
-      <h3 class="font-serif text-lg font-bold leading-tight">${x.n}</h3>
-      ${x.kitchen?`<p class="mt-0.5 text-xs font-semibold text-g2">Prepared by ${escH(x.kitchen)}</p>`:""}
-      <p class="mt-1 text-sm text-neutral-500">${x.d}</p>${x.out?'<p class="mt-1 text-sm font-bold text-orange-600">Out of stock</p>':""}
-      ${x.from&&x.to?`<p class="mt-1 text-xs font-semibold ${closed(x)?"text-amber-700":"text-neutral-500"}">${x.meal?escH(x.meal.charAt(0).toUpperCase()+x.meal.slice(1))+" · ":""}Served ${t12(x.from)} to ${t12(x.to)}</p>`:(x.meal?`<p class="mt-1 text-xs font-semibold text-neutral-500">${escH(x.meal.charAt(0).toUpperCase()+x.meal.slice(1))}</p>`:"")}
-      ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-2">${stars(x.r)}<span class="text-xs text-neutral-400">(${x.rv})</span></div>`:""}
-      <div class="mt-auto flex items-center justify-between pt-3">
-        <span class="font-bold">${x.soon?"":fmt(x.p)}</span>
-        ${x.soon?`<span class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-500">Coming soon</span>`
-        :x.out?`<span class="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-500">Unavailable</span>`
-        :closed(x)?`<span class="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-800">Opens ${t12(x.from)}</span>`
-        :`<button data-a="custom" data-v="${x.id}" class="pill flex items-center gap-1 rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white shadow-[0_6px_18px_-6px_rgba(76,175,80,.9)] hover:bg-g1" aria-label="Customize and add ${x.n}"><i data-lucide="plus" class="h-4 w-4"></i>Add</button>`}
-      </div>
+  {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?(S.kt?S.kt+" menu":"From our kitchens"):S.cat;if(c)c.textContent=L.length+" dish"+(L.length===1?"":"es")}
+  const lbl=t=>`<span class="rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-extrabold text-neutral-600 shadow">${t}</span>`;
+  $("#grid").innerHTML=L.length?V.map(x=>{const dead=x.soon||x.out||closed(x),im=imgsOf(x)[0];
+  return `<article ${dead?"":`data-a="custom" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)} details"`} class="dcard rise ${dead?"":"cursor-pointer"} min-w-0">
+    <div class="dimg relative overflow-hidden rounded-[1.4rem] text-g2">
+      ${im?`<img src="${im}" alt="${escH(x.n)}" loading="lazy" data-ph="${escH(x.cat||"")}" data-lf="1" onerror="imgFail(this)" class="h-full w-full ${dead?"grayscale-[.6] ":""}${(x.fit||(x.id[0]==='d'?'contain':'cover'))==='contain'?'object-contain p-2':'object-cover'}"/>`:`<div class="flex h-full w-full items-center justify-center">${PH(x.cat,1)}</div>`}
+      ${x.soon||x.out?"":`<span class="dtag absolute bottom-2 left-2 rounded-full bg-white px-2.5 py-1 text-[13px] font-extrabold text-[#1f3a1f]">${fmt(x.p)}</span>`}
+      ${dead?`<div class="absolute inset-0 flex items-center justify-center bg-white/45">${lbl(x.soon?"Coming soon":x.out?"Out of stock":"Opens "+t12(x.from))}</div>`
+        :`<span class="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-g2 text-white shadow-[0_6px_16px_-4px_rgba(27,94,32,.7)]"><i data-lucide="plus" class="h-5 w-5"></i></span>`}
+      ${imgsOf(x).length>1?`<span class="absolute right-2 top-2 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-bold text-white">${imgsOf(x).length} photos</span>`:""}
     </div>
-  </article>`).join(""):`<p class="col-span-full rounded-2xl bg-white/70 py-12 text-center text-[#6b4b00]">No menu items match “${S.q}”. Clear the search to see everything.</p>`;
+    <div class="px-1 pt-2.5">
+      ${x.kitchen?`<p class="truncate text-[11px] font-bold uppercase tracking-wide text-g2">${escH(x.kitchen)}</p>`:`<p class="truncate text-[11px] font-bold uppercase tracking-wide text-g2">${escH(x.cat||"SmartyHub")}</p>`}
+      <h3 class="mt-0.5 line-clamp-2 font-serif text-[1.02rem] font-bold leading-snug text-[#1f2a1f]">${escH(x.n)}</h3>
+      <p class="mt-1 line-clamp-2 text-[12.5px] leading-snug text-neutral-500">${escH(x.d||"")}</p>
+      ${x.from&&x.to&&!x.soon?`<p class="mt-1 text-[11px] font-semibold ${closed(x)?"text-amber-700":"text-neutral-400"}">${t12(x.from)} to ${t12(x.to)}</p>`:""}
+      ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-1.5">${stars(x.r)}<span class="text-[11px] text-neutral-400">(${x.rv})</span></div>`:""}
+    </div></article>`}).join(""):`<p class="col-span-full rounded-2xl bg-white/70 py-12 text-center text-neutral-600">No menu items match “${escH(S.q)}”. Clear the search to see everything.</p>`;
   ic();
 }
 
@@ -1025,6 +1034,8 @@ document.addEventListener("click",e=>{
   else if(a==="meal"){S.meal=v;render()}
   else if(a==="kitchen"){S.kt=v||"";S.cat="All";history.replaceState(null,"",v?"#k="+encodeURIComponent(v):location.pathname+location.search);render();scrollTo({top:0,behavior:"smooth"})}
   else if(a==="cat"){S.cat=v;render()}
+  else if(a==="catmore"){catSheet()}
+  else if(a==="catpick"){S.cat=v;modal();render()}
   else if(a==="goal"){S.goal=v;render();$("#filters").classList.remove("hidden")}
   else if(a==="ing"){S.ing.has(v)?S.ing.delete(v):S.ing.add(v);render();$("#filters").classList.remove("hidden")}
   else if(a==="reset"){S.goal="All";S.max=PMAX;S.min=0;S.ing.clear();render()}
