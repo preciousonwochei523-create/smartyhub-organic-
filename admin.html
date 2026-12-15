@@ -230,14 +230,14 @@ function chipsHtml(k){
   const cs=[...m].sort((a,b)=>a[0].localeCompare(b[0]));
   const ban=k==="eats"&&KMN>0?`<button class="mt-3 w-full rounded-2xl bg-amber-100 p-3 text-left text-sm font-bold text-amber-900" onclick="go('kmenu')">${KMN} kitchen dish${KMN===1?"":"es"} waiting for your approval. Tap to review</button>`:"";
   const dc=k==="supps"&&qc?`<button class="mt-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700" onclick="delCat()">Delete the category “${esc(qc)}” and its products</button>`:"";
-  return ban+`<div class="noscroll mt-3 flex gap-2 overflow-x-auto pb-1"><button class="chipc ${qc?"":"on"}" onclick="setQc('')">All (${D[k].length})</button>${cs.map(([c,n])=>`<button class="chipc ${qc===c?"on":""}" data-c="${esc(c)}" onclick="setQc(this.dataset.c)">${esc(c)} (${n})</button>`).join("")}</div>`+dc}
+  return ban+`<div class="mt-3 flex flex-wrap gap-2"><button class="chipc ${qc?"":"on"}" onclick="setQc('')">All (${D[k].length})</button>${cs.map(([c,n])=>`<button class="chipc ${qc===c?"on":""}" data-c="${esc(c)}" onclick="setQc(this.dataset.c)">${esc(c)} (${n})</button>`).join("")}</div>`+dc}
 function rows(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase())&&(!qc||(x.cat||x.g||"Other")===qc));
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
-  return L.map(x=>{const [s,c]=status(x);return `<button onclick="edit('${k}','${x.id}')" class="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm">
+  return L.map(x=>{const [s,c]=status(x);return `<div class="relative"><button data-k="${k}" data-id="${esc(x.id)}" onclick="edit(this.dataset.k,this.dataset.id)" class="flex w-full items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3 text-left shadow-sm">
     <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-green-50 text-xs text-g2">${x.img?`<img src="${esc(x.img)}" class="h-full w-full object-cover" onerror="this.remove()"/>`:"No photo"}</div>
     <div class="min-w-0 flex-1"><p class="truncate font-bold">${esc(x.n)}${x.top?' <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 align-middle text-[10px] font-bold text-amber-800">Top seller</span>':""}</p><p class="truncate text-xs text-neutral-500">${esc(x.cat||x.g||"")}${x.b?" · "+esc(x.b):""}${x.pack?" · "+esc(x.pack):""}</p><p class="mt-0.5 font-bold text-g2">${x.soon||(x.g!==undefined&&!(+x.p>0))?"—":fmt(x.p)}</p></div>
-    <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${c}">${s}</span></button>`}).join("");
+    <span class="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${c}">${s}</span></button><button data-k="${k}" data-id="${esc(x.id)}" onclick="quickDel(this.dataset.k,this.dataset.id)" class="absolute -right-1 -top-1 rounded-full bg-white p-1 text-red-600 shadow ring-1 ring-neutral-200" aria-label="Delete" title="Delete">${X}</button></div>`}).join("");
 }
 
 /* ---------- TOP SELLERS (manual) ----------
@@ -470,14 +470,24 @@ function reqAdd(id){const r=REQS.find(x=>x.id===id);if(!r)return;
   delete E.hide;REQPEND=r;sheet();psInit()}
 async function reqDismiss(id){const x=await sb.from("product_requests").update({status:"declined"}).eq("id",id);if(x.error)return toast(x.error.message);reqLoad();reqCount()}
 function edit(k,id){
+  try{
   REQPEND=null;EK=k;isNew=!id;
-  E=id?JSON.parse(JSON.stringify(D[k].find(x=>x.id===id))):(k==="eats"
+  const src=id?D[k].find(x=>String(x.id)===String(id)):null;
+  if(id&&!src){toast("Item not found. Refresh the page");return}
+  E=id?JSON.parse(JSON.stringify(src)):(k==="eats"
     ?{id:"e"+Date.now().toString(36),cat:D.eatCats[0]||"",n:"",p:0,d:"",img:"",imgs:[],i:"sandwich",o:[]}
     :{id:"p"+Date.now().toString(36),g:D.suppCats[0]||"",n:"",b:"",p:0,dose:"",r:4.5,rv:0,ing:[],d:"",img:"",imgs:[],i:"leaf"});
+  if(typeof E.n!=="string")E.n=String(E.n||"");if(typeof E.d!=="string")E.d=String(E.d||"");
+  if(!Array.isArray(E.o))E.o=[];if(!Array.isArray(E.ing))E.ing=k==="eats"?E.ing||[]:[];if(!Array.isArray(E.ing))E.ing=[];
   if(!Array.isArray(E.imgs))E.imgs=E.img?[E.img]:[];
   PC={vc:"",dc:"",pm:"",vds:[],rv:{}};PCS="load";EO=E.n;
   sheet();pcInit();
+  }catch(e){console.error(e);toast("Could not open this item: "+(e&&e.message||e)+". Use the red x on the item to delete it.")}
 }
+async function quickDel(k,id){const it=D[k].find(x=>String(x.id)===String(id));if(!it||!confirm('Delete "'+(it.n||"this item")+'" from the live site?'))return;
+  const {error}=await sb.from("items").delete().eq("id",id);if(error){toast("Delete failed: "+error.message);return}
+  if(k==="supps"){try{await sb.from("supplier_stock").delete().eq("item",it.n);await sb.from("supp_price_lock").delete().eq("item",it.n)}catch(e){}}
+  D[k]=D[k].filter(x=>String(x.id)!==String(id));draw();toast("Deleted")}
 let PC={vc:"",dc:"",pm:"",vds:[],rv:{}},PCS="load",EO="";
 async function finCfgEnsure(){
   FIN=FIN||{cfg:{},rows:{},orders:null};if(FIN.cfgOk)return true;
@@ -592,7 +602,8 @@ function collect(){
 }
 function addGroup(){collect();E.o.push({t:"",k:"r",c:[]});sheet()}
 function rmGroup(i){collect();E.o.splice(i,1);sheet()}
-async function saveItem(){
+async function saveItem(){try{await saveItem2()}catch(e){console.error(e);toast('Save failed: '+(e&&e.message||e));const b=$('#f button.flex-1');if(b){b.disabled=false;b.textContent='Save'}}}
+async function saveItem2(){
   collect();if(!E.n){toast("Add a name");return}
   const pf=$("#f").elements,pv=PCS==="ok"&&pf.vc?{vc:pf.vc.value.trim(),dc:pf.dc.value.trim()}:null;
   const btn=$("#f button.flex-1");if(btn){btn.disabled=true;btn.textContent="Saving…"}

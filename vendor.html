@@ -104,7 +104,7 @@ a{color:var(--g)}
 @media(min-width:1200px){.cats{display:block;position:sticky;top:84px;padding:8px;max-height:calc(100vh - 110px);overflow:auto}}
 .cat{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-weight:600;font-size:14px}
 .cat:hover{background:var(--in)}.cat.on{background:var(--gl);color:var(--g)}.cat span{color:var(--mu);font-weight:500}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 6px}
 .chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-weight:600;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--g);border-color:var(--g);color:#fff}
 @media(min-width:1200px){.chips.m{display:none}}
@@ -222,19 +222,19 @@ $("#out").onclick=()=>logout();
 const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const pw=(n,a)=>`<div class="pw"><input name="${n}" type="password" autocomplete="${a}" minlength="6" required/><button type="button" class="eye" data-eye aria-label="Show password">${EYE}</button></div>`;
 document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=b.previousElementSibling,h=i.type==="password";i.type=h?"text":"password";b.setAttribute("aria-label",h?"Hide password":"Show password")});
-let RP="";
+let RP="",RT="";
 function loginView(msg,mode,note){
   mode=mode||"login";const K=PH?"pharmacy":"kitchen",URLR=(C.url||"")+"/functions/v1/partner-register";
   const tab=(m,l)=>`<button data-m="${m}" class="${mode===m?"on":""}">${l}</button>`;
   const fields=mode==="login"?`<label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Password</label>${pw("w","current-password")}`
    :mode==="create"?`<label class="l">${PH?"Pharmacy":"Kitchen"} name</label><input name="b" maxlength="60" autocomplete="organization" required/><label class="l">WhatsApp number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Email (optional)</label><input name="e" type="email" autocomplete="email"/><label class="l">Choose a password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px"><input type="checkbox" name="ag" style="margin-top:3px"/><span>I agree to the <a href="partner-terms.html" target="_blank" rel="noopener">Partner Terms</a>.</span></label>`
    :mode==="forgot"?`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" value="${esc(RP)}" required/>`
-   :mode==="reset"?`<label class="l">Phone number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" value="${esc(RP)}" required/><label class="l">6-digit code from your email</label><input name="c" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required/><label class="l">New password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`
+   :mode==="reset"?`<label class="l">New password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`
    :`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" required/><label class="l">Activation code</label><input name="c" autocapitalize="characters" autocomplete="off" required/><fieldset id="npw" hidden disabled style="border:0;padding:0;margin:0"><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}</fieldset>`;
   const btn=mode==="login"?"Log in":mode==="create"?"Create account":mode==="forgot"?"Send me a code":mode==="reset"?"Save new password":"Activate";
   const help=mode==="login"?`<a href="#" id="fgl" style="font-weight:700">Forgot password?</a>`
-   :mode==="forgot"?"We email a 6-digit code to the email you used to sign up. No email on your account? Message SmartyHub on WhatsApp and we will send a new activation code."
-   :mode==="reset"?"Enter the code we emailed you and choose a new password. It can take a minute to arrive. Check spam too."
+   :mode==="forgot"?"We email a reset link to the email you used to sign up. No email on your account? Message SmartyHub on WhatsApp and we will send a new activation code."
+   :mode==="reset"?"Choose the new password you want to use."
    :mode==="create"?"After you sign up, SmartyHub sends you an activation code on WhatsApp. Then you add your bank details, address and delivery areas inside your dashboard."
    :"Enter the code SmartyHub sent you on WhatsApp. It is used once.";
   $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>${PH?"Your pharmacy, connected to every order.":"Your kitchen, connected to every order."}</h1><p>${PH?"Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><span style="opacity:.6;font-size:13px">${PH?"Pharmacy":"Kitchen"} partner portal</span></section>
@@ -250,9 +250,9 @@ function loginView(msg,mode,note){
     b.disabled=true;b.textContent="Please wait…";
     try{
       if(mode==="forgot"){const j=await api({action:"reset_request",kind:PAGE_KIND,phone:f.p.value});RP=f.p.value;
-        if(j.sent){loginView("","reset","We emailed a code to "+(j.hint||"your email")+".");return}
+        if(j.sent){loginView("","login","We emailed a reset link to "+(j.hint||"your email")+". Open it on this phone to choose a new password. Check spam too.");return}
         er.textContent="We have no email for this number, or it is not an active account. Message SmartyHub on WhatsApp and we will send a new activation code.";b.disabled=false;b.textContent=btn;return}
-      if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,phone:f.p.value,code:f.c.value,password:f.w.value});loginView("","login","Password changed. Log in with your new password.");return}
+      if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,access_token:RT,password:f.w.value});RT="";history.replaceState(null,"",location.pathname);loginView("","login","Password changed. Log in with your new password.");return}
       if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
       if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
         $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
@@ -407,13 +407,13 @@ function card(o,i){
   return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}${o.branch&&String(o.branch).toLowerCase()!==String(NAME).toLowerCase()?` <span class="tag">${esc(o.branch)}</span>`:""}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
   ${items}${o.note?`<p class="mu">Note: ${esc(o.note)}</p>`:""}<p class="mu" style="margin:0">Area: ${esc(o.zone||"")}</p>${rb}${pb}
   ${a&&!done?`<button class="btn f" style="margin-top:12px" data-i="${i}" data-a="${a[0]}">${a[1]}</button>`:""}${PH&&o.status==="new"?`<button class="btn d f" style="margin-top:8px" data-i="${i}" data-a="decline">I can't supply this order</button>`:""}</article>`}
+let OTAB='active';function otab(t){OTAB=t;drawOrders()}
 function drawOrders(){
-  const act=LIST.filter(o=>o.status!=="delivered").sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)),dn=LIST.filter(o=>o.status==="delivered");
+  const act=LIST.filter(o=>o.status!=="delivered").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),dn=LIST.filter(o=>o.status==="delivered").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
   const wk=o=>Date.now()-new Date(o.created_at)<864e5*7,pk=o=>o.status==="out"||o.status==="delivered";
   const paid=LIST.filter(o=>o.paid&&wk(o)).reduce((a,o)=>a+o.earn,0),wait=LIST.filter(o=>pk(o)&&!o.paid).reduce((a,o)=>a+o.earn,0),prog=LIST.filter(o=>!pk(o)).reduce((a,o)=>a+o.earn,0);
   $("#app").innerHTML=`<div class="stats"><div class="card stat"><span>Paid to your bank (7 days)</span><b>${fmt(paid)}</b></div><div class="card stat"><span>Picked up, waiting for payment</span><b>${fmt(wait)}</b></div><div class="card stat"><span>In progress</span><b>${fmt(prog)}</b></div></div>
-  <h2 class="sh" style="margin-top:0">Active orders (${act.length})</h2>${act.length?`<div class="ogrid">${act.map(o=>card(o,LIST.indexOf(o))).join("")}</div>`:'<div class="card empty">No active orders right now. New paid orders appear here automatically.</div>'}
-  <h2 class="sh">Delivered, last 7 days (${dn.length})</h2>${dn.length?`<div class="ogrid">${dn.slice(0,15).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`}
+  <div class="seg" style="margin-top:0"><button class="${OTAB==='done'?'':'on'}" onclick="otab('active')">Active (${act.length})</button><button class="${OTAB==='done'?'on':''}" onclick="otab('done')">History (${dn.length})</button></div>${OTAB==='done'?`${dn.length?`<div class="ogrid">${dn.slice(0,60).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`:`${act.length?`<div class="ogrid">${act.map(o=>card(o,LIST.indexOf(o))).join("")}</div>`:'<div class="card empty">No active orders right now. New paid orders appear here automatically.</div>'}`}`}
 function render(d){
   LIST=d.orders;NAME=d.name;ISBR=!!d.parent;BRA=d.branch_accounts||[];applyRole();if(!window.__chk){window.__chk=1;afterLoad()}const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
   b.hidden=!n;b.textContent=n;if(VIEW==="home")homeView();document.title=(n?"("+n+") ":"")+"SmartyHub Kitchen";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
@@ -804,7 +804,7 @@ function drawSales(){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(b&&SAL){SALP=b.dataset.sp;drawSales()}});
 
 
-if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else T?start():loginView("",location.hash==="#signup"?"create":undefined);
+if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else (()=>{const m=/access_token=([^&]+)/.exec(location.hash);if(m&&/type=recovery/.test(location.hash)){RT=decodeURIComponent(m[1]);history.replaceState(null,"",location.pathname);loginView("","reset");return}T?start():loginView("",location.hash==="#signup"?"create":undefined)})();
 
 /* ---------- support chat ---------- */
 (function(){

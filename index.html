@@ -148,7 +148,7 @@ const toMin=t=>{const p=String(t||"").split(":");return(+p[0])*60+(+p[1]||0)};
 const t12=t=>{const[h,m]=String(t).split(":").map(Number),x=h>=12?"pm":"am",hh=h%12||12;return hh+(m?":"+String(m).padStart(2,"0"):"")+x};
 function closed(x){if(!x||!x.from||!x.to)return false;const a=toMin(x.from),z=toMin(x.to),n=lagMin();return a<=z?!(n>=a&&n<=z):!(n>=a||n<=z)}
 function mealList(){let m=S.meal||"now";if(m==="now"&&!EATS.some(x=>!x.hide&&!x.soon&&!closed(x)))m="all";return m}
-function mealChips(){const m=S.meal||"now";return`<div class="-mx-4 px-4 pt-3"><div class="noscroll flex gap-2 overflow-x-auto" role="tablist" aria-label="Meal">${MEALCH.map(([k,l])=>`<button role="tab" aria-selected="${k===m}" data-a="meal" data-v="${k}" class="${pillCls(k===m)}">${l}</button>`).join("")}</div></div>`}
+function mealChips(){const m=S.meal||"now";return`<div class="-mx-4 px-4 pt-3"><div class="flex flex-wrap gap-2" role="tablist" aria-label="Meal">${MEALCH.map(([k,l])=>`<button role="tab" aria-selected="${k===m}" data-a="meal" data-v="${k}" class="${pillCls(k===m)}">${l}</button>`).join("")}</div></div>`}
 /* delivery areas are "LGA — area" (for example "Alimosho — Egbe-Idimu"): show them grouped by LGA */
 function zoneOpts(){const g=new Map();ZONES.forEach(z=>{const p=String(z.name).split(" — "),k=p.length>1?p[0]:"";if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
   return[...g].map(([k,zs])=>k?`<optgroup label="${escH(k)}">${zs.map(z=>`<option value="${escH(z.name)}">${escH(String(z.name).split(" — ").slice(1).join(" — "))}</option>`).join("")}</optgroup>`:zs.map(z=>`<option>${escH(z.name)}</option>`).join("")).join("")}
@@ -236,7 +236,7 @@ ${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered 
 ${ecoSwitch()}
 ${kitchenStrip()}
 ${mealChips()}
-<div class="-mx-4 px-4 py-3"><div class="noscroll flex gap-2 overflow-x-auto" role="tablist">${kTabs().map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat)}">${escH(c)}</button>`).join("")}</div></div>
+<div class="-mx-4 px-4 py-3"><div class="flex flex-wrap gap-2" role="tablist">${kTabs().map(c=>`<button role="tab" aria-selected="${c===S.cat}" data-a="cat" data-v="${escH(c)}" class="${pillCls(c===S.cat)}">${escH(c)}</button>`).join("")}</div></div>
 <section id="efeed" class="food-frame mt-3" aria-label="Menu">
   <div class="relative z-10 flex items-center justify-between gap-3 px-1 pb-3">
     <div class="flex min-w-0 items-center gap-2.5"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/90 text-g2 shadow-sm"><i data-lucide="utensils" class="h-[18px] w-[18px]"></i></span>
