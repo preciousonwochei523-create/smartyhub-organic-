@@ -303,15 +303,14 @@ async function reqFetch(){const {data,error}=await sb.from("product_requests").s
 /* ---------- kitchen menus: markup + approvals ---------- */
 let KM=[],KMP=15,KMLOAD=false,KMERR="";
 const kmPrice=(c,p)=>Math.ceil((+c)*(1+(+p)/100)/50)*50;
-let VIDS=[];
+let VIDS=[],VERR="";
 async function vidReview(id,ok){const v=VIDS.find(x=>x.id===id);if(!v)return;
   if(ok){const o=await sb.from("dish_videos").delete().eq("menu_id",v.menu_id).eq("status","approved");if(o.error)return toast(o.error.message)}
   const {error}=await sb.from("dish_videos").update({status:ok?"approved":"rejected"}).eq("id",id);if(error)return toast(error.message);
   toast(ok?"Video is live":"Video rejected");kmLoad()}
-function vidPanel(){const L=VIDS.filter(v=>v.status==="pending");if(!L.length)return"";
-  return `<section><h2 class="mb-2 font-extrabold">Dish videos to approve (${L.length})</h2><div class="grid grid-cols-2 gap-3">${L.map(v=>{const d=KM.find(k=>String(k.id)===v.menu_id)||{};return `<div class="rounded-2xl bg-white p-3 shadow-sm"><video src="${sb.storage.from("dish-videos").getPublicUrl(v.path).data.publicUrl}" controls playsinline preload="metadata" class="w-full rounded-xl"></video><b class="block truncate">${esc(d.name||"Dish")}</b><span class="text-xs text-neutral-500">${esc(d.kitchen||"")}</span><div class="mt-2 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="vidReview('${v.id}',true)">Approve</button><button class="btn border border-neutral-300" onclick="vidReview('${v.id}',false)">Reject</button></div></div>`}).join("")}</div></section>`}
+function vidPanel(){const L=VIDS.filter(v=>v.status==="pending");return `<section><h2 class="mb-2 font-extrabold">Dish videos to approve (${L.length})</h2>${VERR?`<p class="mb-2 text-sm text-red-700">${esc(VERR)}</p>`:L.length?"":'<p class="mb-2 text-sm text-neutral-500">No videos visible to this login.</p>'}<div class="grid grid-cols-2 gap-3">${L.map(v=>{const d=KM.find(k=>String(k.id)===v.menu_id)||{};return `<div class="rounded-2xl bg-white p-3 shadow-sm"><video src="${sb.storage.from("dish-videos").getPublicUrl(v.path).data.publicUrl}" controls playsinline preload="metadata" class="w-full rounded-xl"></video><b class="block truncate">${esc(d.name||"Dish")}</b><span class="text-xs text-neutral-500">${esc(d.kitchen||"")}</span><div class="mt-2 flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="vidReview('${v.id}',true)">Approve</button><button class="btn border border-neutral-300" onclick="vidReview('${v.id}',false)">Reject</button></div></div>`}).join("")}</div></section>`}
 async function kmLoad(){
-  VIDS=(await sb.from("dish_videos").select("*")).data||[];
+  const dv=await sb.from("dish_videos").select("*");VERR=dv.error?dv.error.message:"";VIDS=dv.data||[];
   const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
   KMERR=x.error?x.error.message:"";KM=x.data||[];
   KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu")draw();kmCount()}
