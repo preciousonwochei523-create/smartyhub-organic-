@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow"/>
 <meta name="theme-color" content="#1B5E20"/>
 <script>try{var __t=localStorage.getItem("sh-theme");if(__t)document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
+<link rel="icon" href="favicon.ico?v=2" sizes="any"/><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"/><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"/>
 <title>SmartyHub Kitchen</title>
 <script src="/supabase-config.js"></script>
 <style>
@@ -51,6 +52,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
 .logo i{width:34px;height:34px;border-radius:10px;background:var(--g);color:#fff;display:grid;place-items:center;font-style:normal}
 .logo i svg{width:19px;height:19px}
+.logo .lgm{height:34px;width:auto;flex:none;display:block;object-fit:contain}.side .logo .lgm{background:#fff;border-radius:9px;padding:3px 4px;height:38px}
 @media(min-width:900px){#login{grid-template-columns:1.05fr 1fr}.lbrand{display:flex}}
 
 /* shell */
@@ -170,7 +172,7 @@ select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius
 <div id="shell">
   <div class="scrim" id="scrim"></div>
   <aside class="side" id="side" aria-label="Main menu">
-    <div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div>
+    <div class="logo"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="38" height="34"/>SmartyHub</div>
     <nav class="nav" id="nav">
       <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
@@ -237,8 +239,8 @@ function loginView(msg,mode,note){
    :mode==="reset"?"Choose the new password you want to use."
    :mode==="create"?"After you sign up, SmartyHub sends you an activation code on WhatsApp. Then you add your bank details, address and delivery areas inside your dashboard."
    :"Enter the code SmartyHub sent you on WhatsApp. It is used once.";
-  $("#login").innerHTML=`<section class="lbrand"><div class="logo"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub</div><div><h1>${PH?"Your pharmacy, connected to every order.":"Your kitchen, connected to every order."}</h1><p>${PH?"Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><span style="opacity:.6;font-size:13px">${PH?"Pharmacy":"Kitchen"} partner portal</span></section>
-  <section class="lform"><div class="lbox"><div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><div class="seg">${tab("login","Log in")}${tab("create","Create account")}${tab("code","Have a code?")}</div>
+  $("#login").innerHTML=`<section class="lbrand"><div class="logo"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="38" height="34"/>SmartyHub</div><div><h1>${PH?"Your pharmacy, connected to every order.":"Your kitchen, connected to every order."}</h1><p>${PH?"Keep your stock and cost up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><span style="opacity:.6;font-size:13px">${PH?"Pharmacy":"Kitchen"} partner portal</span></section>
+  <section class="lform"><div class="lbox"><div class="logo" style="display:flex"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="38" height="34"/>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><div class="seg">${tab("login","Log in")}${tab("create","Create account")}${tab("code","Have a code?")}</div>
   <form id="lf">${fields}<p class="err" id="er">${esc(msg||"")}</p>${note?`<p style="color:var(--g);font-weight:600;margin:10px 0 0">${esc(note)}</p>`:""}<button class="btn f" id="lb" style="margin-top:12px">${btn}</button></form>
   <p class="mu" style="margin-top:14px">${help}</p></div></section>`;
   document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
@@ -255,7 +257,7 @@ function loginView(msg,mode,note){
       if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,access_token:RT,password:f.w.value});RT="";history.replaceState(null,"",location.pathname);loginView("","login","Password changed. Log in with your new password.");return}
       if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
       if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
-        $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
+        $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="38" height="34"/>SmartyHub ${PH?"Pharmacy":"Kitchen"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
         $("#goc").onclick=()=>loginView("","code");return}
       const body={action:"activate",kind:PAGE_KIND,phone:f.p.value,code:f.c.value};if(pwOn)body.password=f.w.value;
       const j=await api(body,URLR);
