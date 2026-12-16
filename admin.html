@@ -1582,9 +1582,9 @@ function bkLine(g){if(BANKS===null||BKS||g.name==="Unassigned")return"";const r=
   return r?`<p class="mt-1 text-xs text-neutral-600">🏦 ${esc(r.bank_name||"")} <b>${esc(r.account_number)}</b> · ${esc(r.account_name||"")} <button type="button" class="font-bold text-g2 underline" onclick="bkCopy('${esc(r.account_number)}')">Copy</button></p>`:'<p class="mt-1 text-xs text-amber-700">No bank details yet. Partners add them in their own dashboard.</p>'}
 async function bkCopy(n){try{await navigator.clipboard.writeText(n);toast("Account number copied")}catch(e){toast("Could not copy")}}
 function bankReadyHtml(){
-  if(BANKS===null||BKS)return"";const all=[...(D.kitchens||[]).map(x=>["kitchens",x.name]),...(D.suppliers||[]).map(x=>["suppliers",x.name]),...(D.riders||[]).map(x=>["riders",x.name])];
-  if(!all.length)return"";const ok=all.filter(([k,n])=>{const r=bankOf(k,n);return r&&r.subaccount_code}).length;
-  return `<div class="mb-3 rounded-2xl ${ok===all.length?"bg-green-50 text-g1":"bg-amber-50 text-amber-900"} p-3 text-sm"><b>${ok} of ${all.length}</b> partners are ready for auto-split.${ok<all.length?` <button class="underline font-bold" onclick="go('ops')">Add bank details</button>`:""}</div>`}
+  if(BANKS===null||BKS)return"";const all=[...(D.kitchens||[]).map(x=>["kitchens",x.name]),...(D.suppliers||[]).map(x=>["suppliers",x.name])];
+  if(!all.length)return"";const ok=all.filter(([k,n])=>{const r=bankOf(k,n);return r&&r.account_number}).length;
+  return `<div class="mb-3 rounded-2xl ${ok===all.length?"bg-green-50 text-g1":"bg-amber-50 text-amber-900"} p-3 text-sm"><b>${ok} of ${all.length}</b> kitchens and pharmacies have payout details. Riders and delivery companies add theirs in the logistics app.${ok<all.length?` <button class="underline font-bold" onclick="go('ops')">Add bank details</button>`:""}</div>`}
 
 /* ---------- auto-split readiness + rider pay after delivery ---------- */
 function autoReadyHtml(){
