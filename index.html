@@ -1203,6 +1203,13 @@ loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(locati
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});
+/* keep stock and prices live: re-check the menu when the customer comes back to the page, and every minute while it is open */
+let CATT=Date.now(),CATBUSY=false;
+async function refreshCat(force){if(CATBUSY||/[?&]preview/.test(location.search))return;if(!force&&Date.now()-CATT<15000)return;CATBUSY=true;try{const c=await sbCatalog();if(c&&Array.isArray(c.eats)){const j=JSON.stringify(c);let old=null;try{old=localStorage.getItem("sho-cat")}catch(e){}if(j!==old){await applyCat(c,false);try{localStorage.setItem("sho-cat",j)}catch(e){}render();drawCart()}}CATT=Date.now()}catch(e){}CATBUSY=false}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshCat()});
+addEventListener("focus",()=>refreshCat());
+addEventListener("pageshow",e=>{if(e.persisted)refreshCat(true)});
+setInterval(()=>{if(!document.hidden)refreshCat()},60000);
 /* back from Paystack */
 (function(){try{const q=new URLSearchParams(location.search);if(q.get("paid")==="1"){history.replaceState(null,"",location.pathname);setTimeout(()=>modal(`<div class="flex justify-end">${xBtn}</div><div class="pb-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-g2"><i data-lucide="check" class="h-8 w-8"></i></div><h2 class="mt-4 font-serif text-2xl font-bold">Payment received</h2><p class="mt-2 text-neutral-600">Thank you! We are confirming your payment now. Track your order any time from <b>My orders</b> in your profile.</p><button type="button" onclick="openOrders()" class="pill mt-5 w-full rounded-2xl bg-g2 py-4 text-base font-bold text-white">Track my order</button><button data-a="mclose" class="pill mt-2 w-full rounded-2xl border border-neutral-200 bg-white py-3.5 text-base font-bold text-neutral-700">Back to menu</button></div>`),600)}}catch(e){}})();
 </script>
