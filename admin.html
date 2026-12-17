@@ -522,7 +522,7 @@ function edit(k,id){
 }
 async function quickDel(k,id){const it=D[k].find(x=>String(x.id)===String(id));if(!it||!confirm('Delete "'+(it.n||"this item")+'" from the live site?'))return;
   const {error}=await sb.from("items").delete().eq("id",id);if(error){toast("Delete failed: "+error.message);return}
-  if(k==="supps"){try{await sb.from("supplier_stock").delete().eq("item",it.n);await sb.from("supp_price_lock").delete().eq("item",it.n)}catch(e){}}
+  if(k==="supps"){try{await sb.from("supplier_stock").delete().eq("item",it.n);await sb.from("supp_price_lock").delete().eq("item",it.n);await sb.from("supp_item_markup").delete().eq("item",it.n)}catch(e){}}
   D[k]=D[k].filter(x=>String(x.id)!==String(id));draw();toast("Deleted")}
 let PC={vc:"",dc:"",pm:"",vds:[],rv:{}},PCS="load",EO="";
 async function finCfgEnsure(){
@@ -534,15 +534,17 @@ async function finCfgEnsure(){
 async function psInit(){
   const b=$("#psblock");if(!b||EK!=="supps")return;
   if(!E||!E.n){b.innerHTML="";return}
-  const [st,lk,cf]=await Promise.all([sb.from("supplier_stock").select("*").eq("item",E.n).order("cost",{ascending:true}),sb.from("supp_price_lock").select("item").eq("item",E.n),sb.from("supp_settings").select("*").limit(1)]);
+  const [st,lk,cf,im]=await Promise.all([sb.from("supplier_stock").select("*").eq("item",E.n).order("cost",{ascending:true}),sb.from("supp_price_lock").select("item").eq("item",E.n),sb.from("supp_settings").select("*").limit(1),sb.from("supp_item_markup").select("pct").eq("item",E.n).maybeSingle()]);
   if(st.error){b.innerHTML="";return}
   const data=st.data||[],locked=(lk.data||[]).length>0,mk=cf.data&&cf.data[0]?+cf.data[0].markup_pct:15,p=+E.p||0;
-  b.innerHTML=`<div class="blk"><h3>Pharmacy stock and cost</h3><p class="pt-1 text-xs text-neutral-500">${locked?"You set this price yourself.":"The price is automatic: the highest cost among pharmacies with stock plus "+mk+"%. Orders go to the cheapest pharmacy, so you keep the difference. It updates whenever a pharmacy changes its cost or stock."} Customers pay ${fmt(p)}.</p><label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="pslock" style="width:auto" ${locked?"checked":""}/> Set this price myself (turn off the automatic price)</label>`
-  +(data.length?data.map(r=>{const has=r.in_stock&&(r.qty==null||r.qty>0)&&r.cost!=null;return `<div class="mt-2 flex items-start justify-between gap-2 text-sm"><span>${esc(r.supplier)}${has?"":' <span class="text-neutral-400">(not offered)</span>'}</span><span class="text-right">${r.cost==null?"no cost set":fmt(r.cost)+" · margin "+fmt(p-r.cost)}${r.qty!=null?" · qty "+r.qty:""}</span></div>`}).join(""):'<p class="mt-2 text-xs text-neutral-500">No pharmacy has set stock for this item yet. Until one does, the price you set above is used.</p>')+'</div>';
+  const own=im&&im.data&&im.data.pct!=null?+im.data.pct:null,eff=own!=null?own:mk,adm=ROLE==="super";
+  b.innerHTML=`<div class="blk"><h3>Pharmacy cost and markup</h3><p class="pt-1 text-xs text-neutral-500">${locked?"This price was set by hand earlier.":"The price is automatic: the highest cost among pharmacies with stock plus the markup below. Orders go to the cheapest pharmacy, so you keep the difference. It updates whenever a pharmacy changes its cost or stock."} Customers pay ${p>0?fmt(p):"nothing yet (waiting for a pharmacy cost)"}.</p>
+  ${adm?`<label>Markup for this item (%)</label><input name="mk" type="number" min="0" max="300" step="any" inputmode="decimal" value="${own!=null?esc(own):""}" placeholder="Leave empty to use the ${mk}% default"/><p class="mt-1 text-xs text-neutral-500">Now using ${eff}% ${own!=null?"(set for this item)":"(the default for all supplements)"}. It applies when you press Save.</p>`:""}
+  ${locked&&adm?'<label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" id="pslock" style="width:auto" checked/> Keep the hand-set price (untick to go back to automatic)</label>':""}`
+  +(data.length?data.map(r=>{const has=r.in_stock&&(r.qty==null||r.qty>0)&&r.cost!=null;return `<div class="mt-2 flex items-start justify-between gap-2 text-sm"><span>${esc(r.supplier)}${has?"":' <span class="text-neutral-400">(not offered)</span>'}</span><span class="text-right">${r.cost==null?"no cost set":fmt(r.cost)+" · margin "+fmt(p-r.cost)}${r.qty!=null?" · qty "+r.qty:""}</span></div>`}).join(""):'<p class="mt-2 text-xs text-neutral-500">No pharmacy has set a cost for this item yet. It shows as "Awaiting price" until one does.</p>')+'</div>';
   const c=$("#pslock");
-  if(c)c.onchange=async()=>{const q=c.checked?await sb.from("supp_price_lock").insert({item:E.n}):await sb.from("supp_price_lock").delete().eq("item",E.n);if(q.error)return toast(q.error.message);
-    if(!c.checked)await sb.rpc("supp_reprice_now",{p_item:E.n});
-    toast(c.checked?"Price locked. Set the price above and save.":"Automatic price is back on. Close and reopen this item to see it.")}}
+  if(c)c.onchange=async()=>{if(c.checked)return;const q=await sb.from("supp_price_lock").delete().eq("item",E.n);if(q.error)return toast(q.error.message);
+    await sb.rpc("supp_reprice_now",{p_item:E.n});toast("Automatic price is back on. Close and reopen this item to see it.")}}
 async function zcLoad(name){const {data}=await sb.from("supplier_zones").select("zone").eq("supplier",name);return (data||[]).map(r=>r.zone)}
 function zcBlock(name){
   setTimeout(async()=>{const b=$("#zcblock");if(!b)return;const on=await zcLoad(name);
@@ -596,11 +598,11 @@ function sheet(){
       <label>Photos <span class="font-normal text-neutral-400">(the first one is the cover. Customers can slide through all of them.)</span></label>
       <div id="pv" class="grid grid-cols-4 gap-2">${gThumbs()}</div>
       <label class="btn mt-2 inline-block cursor-pointer bg-g2 !text-white" style="margin-top:.5rem">+ Upload photos<input type="file" accept="image/*" multiple class="hidden" onchange="pickImgs(this)"/></label>
-      <label>Name</label><input name="n" required value="${esc(E.n)}"/>
+      <label>Name</label><input name="n" required value="${esc(E.n)}" ${eats?"":`onblur="collect();psInit()"`}/>
       ${eats?"":`<label>Brand (optional)</label><input name="b" value="${esc(E.b||"")}"/><label>Pack size or tablet count</label><input name="pk" value="${esc(E.pack||"")}" placeholder="e.g. 60 tablets, 2lb (907g), 500ml"/>`}
       <label>${eats?"Category":"Health goal / category"}</label><select name="cat" onchange="pcalc()">${cats.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("")}</select>
-      ${eats?kitchenSel()+mealBlock():""}<div id="pcalc">${pcBlock()}</div>${EK==="supps"?'<div id="psblock"></div>'+phBlock():""}
-      <label>Price shown on the site (₦)</label><input name="p" type="number" min="0" step="50" inputmode="numeric" value="${E.p}"/>
+      ${eats?kitchenSel()+mealBlock():""}${eats?`<div id="pcalc">${pcBlock()}</div>`:""}${EK==="supps"?'<div id="psblock"></div>'+phBlock():""}
+      ${eats?`<label>Price shown on the site (₦)</label><input name="p" type="number" min="0" step="50" inputmode="numeric" value="${E.p}"/>`:`<input type="hidden" name="p" value="${E.p}"/>`}
       <label>Description</label><textarea name="d" rows="3">${esc(E.d)}</textarea>
       ${eats?"":`<label>Dosage</label><input name="dose" value="${esc(E.dose||"")}" placeholder="1 tablet daily"/>
       <label>Key ingredients (comma separated)</label><input name="ing" value="${esc((E.ing||[]).join(", "))}"/>
@@ -643,10 +645,19 @@ async function saveItem2(){
   collect();if(!E.n){toast("Add a name");return}
   const pf=$("#f").elements,pv=PCS==="ok"&&pf.vc?{vc:pf.vc.value.trim(),dc:pf.dc?pf.dc.value.trim():""}:null;
   const btn=$("#f button.flex-1");if(btn){btn.disabled=true;btn.textContent="Saving…"}
+  if(EK==="supps"&&!isNew){try{const cp=await sb.from("items").select("data").eq("id",E.id).maybeSingle();if(cp.data&&cp.data.data&&cp.data.data.p!=null)E.p=cp.data.data.p}catch(e){}} /* keep the automatic price the database has now */
   const sort=SORT[E.id]??Math.floor(Date.now()/1000);
   const {error}=await sb.from("items").upsert({id:E.id,kind:EK==="eats"?"eat":"supp",data:E,sort,updated_at:new Date().toISOString()});
   if(error){toast("Save failed: "+error.message);if(btn){btn.disabled=false;btn.textContent="Save"}return}
   if(EK==="supps"&&EO&&EO!==E.n)await sb.from("supplier_stock").update({item:E.n}).eq("item",EO);
+  if(EK==="supps"){try{
+    if(EO&&EO!==E.n)await sb.from("supp_item_markup").update({item:E.n}).eq("item",EO);
+    const mkf=$("#f").elements.mk;
+    if(mkf){const mv=mkf.value.trim();
+      if(mv===""){await sb.from("supp_item_markup").delete().eq("item",E.n)}
+      else{const pc=Math.min(300,Math.max(0,+mv));if(!isNaN(pc))await sb.from("supp_item_markup").upsert({item:E.n,pct:pc,updated_at:new Date().toISOString()})}
+      const fr=await sb.from("items").select("data").eq("id",E.id).maybeSingle();if(fr.data&&fr.data.data&&fr.data.data.p!=null)E.p=fr.data.data.p}
+  }catch(e){console.error(e)}}
   if(EK==="supps"&&E.ph&&E.ph.length)await sb.from("supplier_stock").update({in_stock:false}).eq("item",E.n).not("supplier","in","("+E.ph.map(n=>'"'+String(n).replace(/"/g,'\\"')+'"').join(",")+")");
   if(REQPEND&&EK==="supps"){const r=REQPEND;REQPEND=null;
     if(r.cost!=null)await sb.from("supplier_stock").upsert({supplier:r.supplier,item:E.n,in_stock:r.in_stock!==false,qty:r.qty,cost:r.cost,updated_at:new Date().toISOString()},{onConflict:"supplier,item"});
@@ -663,7 +674,7 @@ async function delItem(){
   if(!confirm("Delete this item from the live site?"))return;
   const {error}=await sb.from("items").delete().eq("id",E.id);
   if(error){toast("Delete failed: "+error.message);return}
-  if(EK==="supps"){await sb.from("supplier_stock").delete().eq("item",E.n);await sb.from("supp_price_lock").delete().eq("item",E.n)}
+  if(EK==="supps"){await sb.from("supplier_stock").delete().eq("item",E.n);await sb.from("supp_price_lock").delete().eq("item",E.n);await sb.from("supp_item_markup").delete().eq("item",E.n)}
   D[EK]=D[EK].filter(x=>x.id!==E.id);closeSheet();draw();toast("Deleted");
 }
 function gThumbs(){
@@ -862,10 +873,12 @@ function contentView(){
   return `<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">What's new banners</h2>
   <p class="text-xs text-neutral-500">The sliding “What's new” banners at the bottom of the Breakfast &amp; Eats page. Add up to 6 banners; they slide automatically and you can reorder them. Customers tap a banner to see it full size.</p>
   ${F.map((f,i)=>`<div class="mt-3 flex gap-3 rounded-2xl border border-neutral-200 p-3">
-    <img src="${esc(f.img)}" class="h-28 w-20 shrink-0 rounded-xl bg-green-50 object-cover object-top" onerror="this.style.opacity=.2"/>
+    ${f.video?`<video src="${esc(f.video)}#t=0.1" muted playsinline preload="metadata" class="h-28 w-20 shrink-0 rounded-xl bg-black object-cover"></video>`:`<img src="${esc(f.img)}" class="h-28 w-20 shrink-0 rounded-xl bg-green-50 object-cover object-top" onerror="this.style.opacity=.2"/>`}
     <div class="min-w-0 flex-1"><input value="${esc(f.title)}" placeholder="Banner title, e.g. New breakfast menu" oninput="CT.flyers[${i}].title=this.value"/>
-    <div class="mt-2 flex flex-wrap gap-2"><label class="btn cursor-pointer border border-neutral-300 bg-white" style="margin:0;display:inline-block">Change image<input type="file" accept="image/*" class="hidden" onchange="ctImg('flyers',${i},this,1600)"/></label>${ctMoves("flyers",i,F.length)}</div></div></div>`).join("")}
-  <label class="btn mt-3 inline-block cursor-pointer bg-g2 text-center !text-white" style="margin-top:.75rem">+ Add a banner (max 6)<input type="file" accept="image/*" class="hidden" onchange="ctAddFlyer(this)"/></label></div>
+    <div class="mt-2 flex flex-wrap gap-2">${f.video?`<label class="btn cursor-pointer border border-neutral-300 bg-white" style="margin:0;display:inline-block">Change video<input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" onchange="ctVid(${i},this)"/></label>`:`<label class="btn cursor-pointer border border-neutral-300 bg-white" style="margin:0;display:inline-block">Change image<input type="file" accept="image/*" class="hidden" onchange="ctImg('flyers',${i},this,1600)"/></label>`}${ctMoves("flyers",i,F.length)}</div></div></div>`).join("")}
+  <label class="btn mt-3 inline-block cursor-pointer bg-g2 text-center !text-white" style="margin-top:.75rem">+ Add a banner (max 6)<input type="file" accept="image/*" class="hidden" onchange="ctAddFlyer(this)"/></label>
+  <label class="btn mt-3 ml-2 inline-block cursor-pointer border border-g2 bg-white text-center !text-g2" style="margin-top:.75rem">+ Add a video (max 2)<input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" onchange="ctAddVideo(this)"/></label>
+  <p class="mt-2 text-xs text-neutral-500">Videos: MP4 works best, up to 40 MB. They play silently on the site and customers can tap to turn the sound on. A video counts as one of the 6 banners.</p></div>
 
   <div class="mt-5 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Story cards</h2>
   <p class="text-xs text-neutral-500">The cards in “Our food story” on the Breakfast &amp; Eats page: a picture, a headline and a short paragraph for each.</p>
@@ -882,11 +895,25 @@ function contentView(){
   <p class="mt-2 text-xs text-neutral-500">Nothing goes live until you tap Save &amp; publish. If you remove every card, that section is hidden on the site.</p>`;
 }
 async function ctImg(k,i,inp,max){const f=inp.files[0];if(!f)return;toast("Uploading…");try{CT[k][i].img=await upload(f,max);draw();toast("Image ready. Tap Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"check bucket policies"))}}
+async function uploadVideo(file){
+  if(!/^video\//.test(file.type||"")&&!/\.(mp4|mov|webm)$/i.test(file.name))throw new Error("Please choose an MP4, MOV or WebM video");
+  if(file.size>41943040)throw new Error("That video is "+Math.round(file.size/1048576)+" MB. The limit is 40 MB. Trim it or lower its quality and try again");
+  const ext=(file.name.split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"mp4",path=Date.now()+"-"+Math.random().toString(36).slice(2,7)+"."+ext;
+  const {error}=await sb.storage.from("banner-videos").upload(path,file,{contentType:file.type||"video/mp4",cacheControl:"31536000"});
+  if(error)throw error;return sb.storage.from("banner-videos").getPublicUrl(path).data.publicUrl;
+}
+async function ctAddVideo(inp){const f=inp.files[0];inp.value="";if(!f)return;
+  if(CT.flyers.length>=6){toast("Maximum 6 banners. Remove one first.");return}
+  if(CT.flyers.filter(x=>x.video).length>=2){toast("Maximum 2 videos. Remove one first.");return}
+  toast("Uploading video… keep this page open");
+  try{CT.flyers.push({video:await uploadVideo(f),title:"New video"});draw();toast("Video added. Give it a title, then Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"try again"))}}
+async function ctVid(i,inp){const f=inp.files[0];inp.value="";if(!f)return;toast("Uploading video… keep this page open");
+  try{CT.flyers[i].video=await uploadVideo(f);draw();toast("Video ready. Tap Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"try again"))}}
 async function ctAddFlyer(inp){const f=inp.files[0];if(!f)return;if(CT.flyers.length>=6){toast("Maximum 6 banners. Remove one first.");return}toast("Uploading…");try{CT.flyers.push({img:await upload(f,1600),title:"New banner"});draw();toast("Added. Give it a title, then Save & publish.")}catch(e){toast("Upload failed: "+(e.message||"check bucket policies"))}}
 function ctMove(k,i,d){const a=CT[k];[a[i],a[i+d]]=[a[i+d],a[i]];draw()}
 function ctDel(k,i){if(!confirm("Remove this card?"))return;CT[k].splice(i,1);draw()}
 async function ctSave(){
-  const fl=CT.flyers.filter(f=>f.img).slice(0,6).map(f=>({img:f.img,title:(f.title||"").trim()||"Menu"}));
+  const fl=CT.flyers.filter(f=>f.img||f.video).slice(0,6).map(f=>f.video?{video:f.video,title:(f.title||"").trim()||"Video"}:{img:f.img,title:(f.title||"").trim()||"Menu"});
   const st=CT.story.filter(c=>c.img||(c.title||"").trim()||(c.text||"").trim()).map(c=>({img:c.img||"",title:(c.title||"").trim(),text:(c.text||"").trim(),...(c.fit==="contain"?{fit:"contain"}:{})}));
   if(await setting("eatFlyers",fl)&&await setting("eatStory",st)){D.eatFlyers=fl;D.eatStory=st;CT=null;draw();toast("Saved. Live on the site now.")}
 }
