@@ -641,7 +641,7 @@ function rmGroup(i){collect();E.o.splice(i,1);sheet()}
 async function saveItem(){try{await saveItem2()}catch(e){console.error(e);toast('Save failed: '+(e&&e.message||e));const b=$('#f button.flex-1');if(b){b.disabled=false;b.textContent='Save'}}}
 async function saveItem2(){
   collect();if(!E.n){toast("Add a name");return}
-  const pf=$("#f").elements,pv=PCS==="ok"&&pf.vc?{vc:pf.vc.value.trim(),dc:pf.dc.value.trim()}:null;
+  const pf=$("#f").elements,pv=PCS==="ok"&&pf.vc?{vc:pf.vc.value.trim(),dc:pf.dc?pf.dc.value.trim():""}:null;
   const btn=$("#f button.flex-1");if(btn){btn.disabled=true;btn.textContent="Saving…"}
   const sort=SORT[E.id]??Math.floor(Date.now()/1000);
   const {error}=await sb.from("items").upsert({id:E.id,kind:EK==="eats"?"eat":"supp",data:E,sort,updated_at:new Date().toISOString()});
