@@ -58,6 +58,10 @@ input[type=range]{accent-color:#2E7D32}
 body{overflow-x:hidden}
 #mbox>.flex.items-start.justify-between:first-child,#mbox>.flex.justify-end:first-child{position:sticky;top:0;z-index:5;background:#fff;margin:-24px -24px 12px;padding:20px 24px 10px}
 #mbox{overscroll-behavior:contain}
+.jp-card{transition:transform .2s,box-shadow .2s}.jp-card:hover{transform:translateY(-3px)}.jp-card:active{transform:scale(.985)}
+#jpop{background:rgba(10,20,10,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#jpop .jp-box{animation:jpin .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes jpin{from{opacity:0;transform:scale(.9) translateY(10px)}}
 .lgm-d{transition:opacity .4s}.lgm-d.off{opacity:0}
 .lgm-r{transform-box:fill-box;transform-origin:center;animation:lgp 2.4s ease-out infinite}
 @keyframes lgp{0%{transform:scale(.5);opacity:.75}100%{transform:scale(3.4);opacity:0}}
@@ -513,23 +517,20 @@ function homeFaq(){
     <div class="mt-6 overflow-hidden rounded-3xl bg-white shadow-sm">${Q.map(q=>`<details class="group border-b border-neutral-100 last:border-0"><summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden"><span>${q[0]}</span><span class="shrink-0 transition-transform group-open:rotate-90">${chev}</span></summary><div class="px-5 pb-4 text-sm text-neutral-600">${q[1]}</div></details>`).join("")}</div>
     <button type="button" data-a="pf" data-v="faq" class="pill mt-5 rounded-full border-2 border-g2 px-5 py-2.5 text-sm font-bold text-g2 hover:bg-green-50">See all questions</button>
   </section>`}
-const JA='<svg viewBox="0 0 300 130" class="block h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="130" fill="#FFD54F"/><circle cx="246" cy="34" r="56" fill="#FFE082" opacity=".75"/><circle cx="40" cy="112" r="40" fill="#FFCA28" opacity=".7"/><g><rect x="62" y="46" width="68" height="72" rx="9" fill="#fff"/><path d="M82 46 v-9 a14 14 0 0 1 28 0 v9" fill="none" stroke="#2E7D32" stroke-width="5" stroke-linecap="round"/><path d="M96 92 Q91 74 113 70 Q116 90 96 92Z" fill="#2E7D32"/><path d="M96 92 Q101 84 108 78" stroke="#fff" stroke-width="1.8" fill="none"/></g><g><path d="M158 92 h86 a43 30 0 0 1 -86 0Z" fill="#2E7D32"/><circle cx="178" cy="86" r="13" fill="#E53935"/><circle cx="201" cy="82" r="14" fill="#FB8C00"/><circle cx="224" cy="86" r="12" fill="#7CB342"/><path d="M180 66 q-6 -10 0 -18 M201 62 q-6 -10 0 -18 M222 66 q-6 -10 0 -18" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85"/></g></svg>';
-const JB='<svg viewBox="0 0 300 130" class="block h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="130" fill="#2E7D32"/><circle cx="40" cy="30" r="46" fill="#388E3C"/><circle cx="270" cy="118" r="52" fill="#1B5E20" opacity=".6"/><g><path d="M82 30 q-8 -12 0 -22 M104 30 q-8 -12 0 -22 M126 30 q-8 -12 0 -22" stroke="#FFF6DC" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/><rect x="58" y="52" width="96" height="10" rx="5" fill="#FFD54F"/><rect x="64" y="62" width="84" height="52" rx="12" fill="#FFF6DC"/><circle cx="58" cy="82" r="7" fill="#FFF6DC"/><circle cx="154" cy="82" r="7" fill="#FFF6DC"/><path d="M96 98 Q92 84 110 80 Q114 96 96 98Z" fill="#2E7D32"/></g><g transform="rotate(-32 224 74)"><rect x="188" y="60" width="72" height="30" rx="15" fill="#fff"/><path d="M224 60 h21 a15 15 0 0 1 0 30 h-21Z" fill="#FFD54F"/></g><circle cx="256" cy="30" r="16" fill="#FFF6DC"/><path d="M256 22 v16 M248 30 h16" stroke="#2E7D32" stroke-width="5" stroke-linecap="round"/></svg>';
-const JC='<svg viewBox="0 0 300 130" class="block h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="130" fill="#2b1d0e"/><circle cx="244" cy="34" r="17" fill="#FFD54F"/><circle cx="251" cy="30" r="15" fill="#2b1d0e"/><g fill="#3a2a18"><rect x="14" y="66" width="22" height="40" rx="3"/><rect x="40" y="78" width="18" height="28" rx="3"/><rect x="196" y="62" width="24" height="44" rx="3"/><rect x="224" y="74" width="20" height="32" rx="3"/></g><rect y="96" width="300" height="34" fill="#4a3524"/><path d="M0 113 H300" stroke="#FFD54F" stroke-width="2.5" stroke-dasharray="14 10"/><path d="M20 70 h42 M10 82 h52 M24 94 h34" stroke="#FFD54F" stroke-width="3" stroke-linecap="round" opacity=".55"/><g transform="translate(112 104) scale(1.05)">'+RIDER+'</g></svg>';
 function joinPartner(){return coverageHTML()+homeFaq()+`<section class="joinp mt-12 rounded-[2rem] px-5 py-10 sm:px-10 ${isIn()?"hidden":""}" style="background:#FFF6DC;color:#3b2a00">
   <p class="text-sm font-bold uppercase tracking-widest" style="color:#2E7D32">Join SmartyHub</p>
   <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Join SmartyHub your way.</h2>
   <p class="mt-3 max-w-2xl" style="color:#6b4b00">Order your next meal, grow your kitchen or pharmacy, or ride with us. There is a place for you on SmartyHub.</p>
   <div class="mt-7 grid gap-5 md:grid-cols-3">
-    <article class="flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_18px_34px_-22px_rgba(120,70,0,.7)]"><div class="relative h-36">${JA}<span class="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide" style="color:#1B5E20">For customers</span></div>
+    <article role="button" tabindex="0" data-jp="0" aria-haspopup="dialog" class="jp-card cursor-pointer flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_18px_34px_-22px_rgba(120,70,0,.7)]"><div class="relative"><img src="card-customers.jpg" alt="A smiling customer with a SmartyHub bag, a fresh meal bowl and a free vitamin sachet" loading="lazy" decoding="async" class="block aspect-[720/530] w-full object-cover"/></div>
       <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold" style="color:#1f2a1f">Order with SmartyHub</h3><p class="mt-2 flex-1 text-sm text-neutral-600">Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.</p>
-        <div class="mt-5"><button type="button" data-a="eco" data-v="eats" class="pill w-full rounded-full bg-g2 px-5 py-3 text-center text-sm font-bold text-white hover:bg-g1">Order food</button><button type="button" data-a="eco" data-v="supp" class="pill mt-3 block w-full text-center text-sm font-bold text-g2 underline">or shop supplements</button></div></div></article>
-    <article class="flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_18px_34px_-22px_rgba(27,94,32,.9)]" style="background:#1B5E20;color:#fff"><div class="relative h-36">${JB}<span class="absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide" style="background:#FFD54F;color:#3b2a00">Kitchens &amp; pharmacies</span></div>
+        <div class="mt-5"><span class="pill inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-extrabold bg-g2 text-white" style="">Tap to learn more<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div></div></article>
+    <article role="button" tabindex="0" data-jp="1" aria-haspopup="dialog" class="jp-card cursor-pointer flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_18px_34px_-22px_rgba(27,94,32,.9)]" style="background:#1B5E20;color:#fff"><div class="relative"><img src="card-partners.jpg" alt="A chef cooking in a kitchen beside a pharmacy counter with supplements" loading="lazy" decoding="async" class="block aspect-[720/530] w-full object-cover"/></div>
       <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold">Grow your kitchen or pharmacy</h3><p class="mt-2 flex-1 text-sm" style="color:#E8F5E9">Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.</p>
-        <div class="mt-5"><a href="partner.html" class="pill block rounded-full px-5 py-3 text-center text-sm font-extrabold" style="background:#FFD54F;color:#3b2a00">Join as a partner</a></div></div></article>
-    <article class="flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_18px_34px_-22px_rgba(43,29,14,.95)]" style="background:#2b1d0e;color:#fff"><div class="relative h-36">${JC}<span class="absolute left-3 top-3 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide" style="background:#fff;color:#2b1d0e">Dispatch riders</span></div>
+        <div class="mt-5"><span class="pill inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-extrabold " style="background:#FFD54F;color:#3b2a00">Tap to learn more<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div></div></article>
+    <article role="button" tabindex="0" data-jp="2" aria-haspopup="dialog" class="jp-card cursor-pointer flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_18px_34px_-22px_rgba(43,29,14,.95)]" style="background:#2b1d0e;color:#fff"><div class="relative"><img src="card-riders.jpg" alt="A SmartyHub dispatch rider on a motorbike delivering at night" loading="lazy" decoding="async" class="block aspect-[720/530] w-full object-cover"/></div>
       <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold">Ride with SmartyHub Logistics</h3><p class="mt-2 flex-1 text-sm" style="color:#E7D9BE">Ride a bike? Deliver SmartyHub orders and be part of SmartyHub Logistics.</p>
-        <div class="mt-5"><a href="logistics.html" class="pill block rounded-full px-5 py-3 text-center text-sm font-extrabold" style="background:#FFD54F;color:#3b2a00">Ride as a dispatch rider</a></div></div></article>
+        <div class="mt-5"><span class="pill inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-extrabold " style="background:#FFD54F;color:#3b2a00">Tap to learn more<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div></div></article>
   </div>
 </section>`}
 function suppStory(){return `
@@ -1304,6 +1305,39 @@ addEventListener("pageshow",e=>{if(e.persisted)refreshCat(true)});
 setInterval(()=>{if(!document.hidden)refreshCat()},60000);
 /* back from Paystack */
 (function(){try{const q=new URLSearchParams(location.search);if(q.get("paid")==="1"){history.replaceState(null,"",location.pathname);setTimeout(()=>modal(`<div class="flex justify-end">${xBtn}</div><div class="pb-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-g2"><i data-lucide="check" class="h-8 w-8"></i></div><h2 class="mt-4 font-serif text-2xl font-bold">Payment received</h2><p class="mt-2 text-neutral-600">Thank you! We are confirming your payment now. Track your order any time from <b>My orders</b> in your profile.</p><button type="button" onclick="openOrders()" class="pill mt-5 w-full rounded-2xl bg-g2 py-4 text-base font-bold text-white">Track my order</button><button data-a="mclose" class="pill mt-2 w-full rounded-2xl border border-neutral-200 bg-white py-3.5 text-base font-bold text-neutral-700">Back to menu</button></div>`),600)}}catch(e){}})();
+</script>
+<div id="jpop" class="fixed inset-0 z-[70] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="jpt"><div class="jp-box relative flex max-h-[88vh] w-full max-w-sm flex-col overflow-hidden rounded-[1.75rem] shadow-2xl" id="jpbox"></div></div>
+<script>
+(function(){
+const CARDS=[
+ {img:"card-customers.jpg",alt:"A smiling customer with a SmartyHub bag, a fresh meal bowl and a free vitamin sachet",bg:"#fff",fg:"#1f2a1f",sub:"#525252",ic:"#2E7D32",
+  title:"Order with SmartyHub",text:"Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.",
+  pts:["Fresh meals from our kitchens","Trusted health supplements","See your exact delivery fee before you pay"],
+  act:'<button type="button" data-a="eco" data-v="eats" data-jpc class="pill w-full rounded-full bg-g2 px-5 py-3.5 text-center text-sm font-extrabold text-white hover:bg-g1">Order food</button><button type="button" data-a="eco" data-v="supp" data-jpc class="pill mt-3 block w-full text-center text-sm font-bold text-g2 underline">or shop supplements</button>'},
+ {img:"card-partners.jpg",alt:"A chef cooking in a kitchen beside a pharmacy counter with supplements",bg:"#1B5E20",fg:"#fff",sub:"#E8F5E9",ic:"#FFD54F",
+  title:"Grow your kitchen or pharmacy",text:"Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.",
+  pts:["Reach customers across Lagos","Get paid for every order","Delivery handled by SmartyHub Logistics"],
+  act:'<a href="partner.html" class="pill block w-full rounded-full px-5 py-3.5 text-center text-sm font-extrabold" style="background:#FFD54F;color:#3b2a00">Join as a partner</a>'},
+ {img:"card-riders.jpg",alt:"A SmartyHub dispatch rider on a motorbike delivering at night",bg:"#2b1d0e",fg:"#fff",sub:"#E7D9BE",ic:"#FFD54F",
+  title:"Ride with SmartyHub Logistics",text:"Ride a bike? Deliver SmartyHub orders and be part of SmartyHub Logistics.",
+  pts:["Deliver SmartyHub orders across Lagos","Be part of the SmartyHub Logistics team"],
+  act:'<a href="logistics.html" class="pill block w-full rounded-full px-5 py-3.5 text-center text-sm font-extrabold" style="background:#FFD54F;color:#3b2a00">Ride as a dispatch rider</a>'}];
+const tick=c=>`<svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-opacity=".35"/><path d="M8 12.5l3 3 5-6"/></svg>`;
+let last=null;
+function jpOpen(i,from){const c=CARDS[i];if(!c)return;last=from||null;const o=document.getElementById("jpop"),b=document.getElementById("jpbox");
+  b.style.background=c.bg;b.style.color=c.fg;
+  b.innerHTML=`<div class="relative shrink-0"><img src="${c.img}" alt="${c.alt}" class="block aspect-[720/530] w-full object-cover"/><button type="button" data-jpx aria-label="Close" class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <div class="overflow-y-auto p-5"><h3 id="jpt" class="font-serif text-2xl font-bold leading-tight">${c.title}</h3><p class="mt-2 text-sm" style="color:${c.sub}">${c.text}</p>
+   <ul class="mt-4 space-y-2.5 text-sm">${c.pts.map(p=>`<li class="flex gap-2.5">${tick(c.ic)}<span>${p}</span></li>`).join("")}</ul><div class="mt-6">${c.act}</div></div>`;
+  o.classList.remove("hidden");o.classList.add("flex");document.documentElement.style.overflow="hidden";
+  const x=b.querySelector("[data-jpx]");if(x)x.focus({preventScroll:true})}
+function jpClose(){const o=document.getElementById("jpop");if(!o||o.classList.contains("hidden"))return;o.classList.add("hidden");o.classList.remove("flex");document.documentElement.style.overflow="";if(last&&last.isConnected)last.focus({preventScroll:true});last=null}
+document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
+  const card=t.closest("[data-jp]");if(card){jpOpen(+card.dataset.jp,card);return}
+  if(t.closest("[data-jpx]")||t.id==="jpop"||t.closest("[data-jpc]"))jpClose()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")jpClose();
+  if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-jp]")){e.preventDefault();jpOpen(+e.target.dataset.jp,e.target)}});
+})();
 </script>
 </body>
 </html>
