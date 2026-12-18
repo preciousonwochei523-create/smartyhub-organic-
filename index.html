@@ -206,7 +206,7 @@ function render(){
   S.eco==="eats"?drawEats():drawSupp();
   badge();ic();
 }
-function heroHTML(label,title,sub,chips){return `
+function heroHTML(label,title,sub,chips,promo){return `
 <section id="hb" class="relative left-1/2 -ml-[50vw] w-screen overflow-hidden bg-g1" aria-label="${label}">
   <div class="absolute inset-0" aria-hidden="true">${HB_SLIDES.map((u,i)=>`<img src="${u}" alt="" loading="${i?"lazy":"eager"}" class="hb-slide${i?"":" on"}" onerror="this.remove()"/>`).join("")}</div>
   <div class="absolute inset-0 bg-gradient-to-t from-[#0b2413]/90 via-[#0b2413]/60 to-[#0b2413]/30 sm:bg-gradient-to-r sm:from-[#0b2413]/90 sm:via-[#0b2413]/55 sm:to-[#0b2413]/5"></div>
@@ -214,6 +214,7 @@ function heroHTML(label,title,sub,chips){return `
     <h1 class="hb-tx max-w-2xl font-serif text-[1.95rem] font-bold leading-[1.1] text-white sm:text-5xl lg:text-6xl">${title}</h1>
     <p class="hb-tx mt-3 max-w-lg text-[15px] leading-relaxed text-white/95 sm:text-lg">${sub}</p>
     <label class="relative mt-5 block max-w-xl"><span class="sr-only">Search</span><i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400"></i><input id="q" type="search" value="${escH(S.q)}" placeholder="Search" class="w-full rounded-full border-0 bg-white py-4 pl-12 pr-4 text-base shadow-[0_14px_34px_-10px_rgba(0,0,0,.55)] outline-none ring-2 ring-transparent focus:ring-g3"/></label>
+    ${promo?`<button type="button" onclick="{const e=document.getElementById('sachet');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}" class="pill hb-promo mt-3 inline-flex max-w-full items-center gap-2 self-start rounded-full bg-amber-300 px-3.5 py-2 text-left text-[13px] font-extrabold leading-tight text-[#3b2a00] shadow-[0_10px_24px_-10px_rgba(0,0,0,.6)]"><i data-lucide="gift" class="h-4 w-4 shrink-0"></i><span>${promo}</span></button>`:""}
     <div class="hb-chips mt-4 flex flex-wrap gap-2">${chips.map(c=>`<span class="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur">${c}</span>`).join("")}</div>
   </div>
   <div class="absolute bottom-4 left-0 right-0 flex justify-center gap-2" id="hb-dots">${HB_SLIDES.map((u,i)=>`<span class="hb-dot${i?"":" on"}"></span>`).join("")}</div>
@@ -247,7 +248,7 @@ function boostStrip(){const L=SUPP.filter(x=>!x.hide&&!x.out).slice(0,8);if(!L.l
   return `<section class="mt-6" aria-label="Boost your meal"><div class="flex items-end justify-between gap-3"><div><p class="text-[11px] font-extrabold uppercase tracking-wider text-g2">Eat well. Boost well.</p><h2 class="font-serif text-xl font-bold">Pair your meal with a boost</h2><p class="text-xs text-neutral-500">Your free vitamin sachet comes with every food order. Add a supplement for more.</p></div><button type="button" data-a="eco" data-v="supp" class="pill shrink-0 text-sm font-bold text-g2 underline">See all</button></div>
   <div class="noscroll -mx-4 mt-3 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1">${L.map(x=>`<article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)}" class="w-36 shrink-0 snap-start cursor-pointer overflow-hidden rounded-2xl border border-neutral-200 bg-white"><div class="${imgsOf(x).length?"bg-white":"tile"} flex h-24 items-center justify-center text-g2">${suppImg(x,"h-full w-full object-contain p-2")}</div><div class="p-2.5"><p class="line-clamp-2 text-[13px] font-bold leading-tight">${escH(x.n)}</p><p class="mt-1 text-sm font-extrabold text-g2">${fmt(x.p)}</p></div></article>`).join("")}</div></section>`}
 function eatsView(){return `
-${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered to your door.","Fresh drinks, yogurt parfaits, breakfast combos and shawarma, made to order in Lagos. Order from home or the office.",["Made to order","Delivered in Lagos"])}
+${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered to your door.","Fresh drinks, yogurt parfaits, breakfast combos and shawarma, made to order in Lagos. Order from home or the office.",["Made to order","Delivered in Lagos"],"Free sachet of essential vitamins with every food order")}
 ${ecoSwitch()}
 ${kitchenStrip()}
 ${mealChips()}
@@ -429,7 +430,7 @@ function eatsStory(){return `
   </div>
   <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">${BEN("leaf","100% natural","Made from quality natural ingredients.")}${BEN("flask-conical","No preservatives","No additives. No chemicals.")}${BEN("sprout","Rich in nutrients","Packed with fibre, vitamins and minerals.")}${BEN("zap","Supports your energy","Keeps you active and refreshed all day.")}</div>
 </section>
-<section class="mt-12">
+<section id="sachet" class="mt-12 scroll-mt-24">
   <div class="rounded-[2rem] bg-g1 px-5 py-10 text-white sm:px-10">
     <p class="text-sm font-bold uppercase tracking-widest text-green-200">A little extra with every order</p>
     <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Your free sachet of essential vitamins</h2>
@@ -445,11 +446,53 @@ ${EFLYERS.length?`<section class="mt-12">
   <div id="nwDots" class="mt-3 flex justify-center gap-2">${EFLYERS.slice(0,6).map((f,i)=>`<span class="h-2 rounded-full transition-all ${i?"w-2 bg-neutral-300":"w-5 bg-g2"}"></span>`).join("")}</div>
 </section>`:""}
 ${joinPartner()}`}
-function joinPartner(){return `<section class="joinp mt-12 rounded-[2rem] bg-neutral-900 px-5 py-10 text-white sm:px-10 ${isIn()?"hidden":""}" style="background:#171717;color:#fff">
-  <p class="text-sm font-bold uppercase tracking-widest text-green-300">Sell with SmartyHub</p>
-  <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Join as a partner</h2>
-  <p class="mt-3 max-w-2xl text-neutral-300">Run a kitchen or a pharmacy, or ride a bike? Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.</p>
-  <div class="mt-6 grid gap-3 sm:max-w-3xl sm:grid-cols-3"><a href="vendor.html#signup" class="pill rounded-full bg-g2 px-6 py-3.5 text-center font-bold text-white hover:bg-g1">Join as a kitchen</a><a href="pharmacy.html#signup" class="pill rounded-full bg-white px-6 py-3.5 text-center font-bold text-neutral-900 hover:bg-neutral-100">Join as a pharmacy</a><a href="logistics.html" class="pill rounded-full border-2 border-white px-6 py-3.5 text-center font-bold text-white hover:bg-white/10">Ride as a dispatch rider</a></div>
+/* ---------- HOME: DELIVERY COVERAGE, FAQ, JOIN YOUR WAY ---------- */
+function coverageHTML(){
+  const real=ZONES.filter(z=>z&&z.name&&!/^other/i.test(String(z.name))),other=ZONES.filter(z=>z&&z.name&&/^other/i.test(String(z.name)));
+  if(!real.length&&!other.length)return"";
+  const g=new Map();
+  real.forEach(z=>{const p=String(z.name).split(" — "),k=p.length>1?p[0]:"",a=p.length>1?p.slice(1).join(" — "):p[0];if(!g.has(k))g.set(k,[]);g.get(k).push(a)});
+  const chip=a=>`<span class="rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-g1 ring-1 ring-green-100">${escH(a)}</span>`;
+  const card=([k,L])=>`<div class="rounded-2xl border border-neutral-100 bg-white p-4">${k?`<p class="text-[11px] font-extrabold uppercase tracking-[.16em] text-neutral-500">${escH(k)}</p>`:`<p class="text-[11px] font-extrabold uppercase tracking-[.16em] text-neutral-500">Areas</p>`}<div class="mt-2.5 flex flex-wrap gap-2">${L.map(chip).join("")}</div></div>`;
+  const all=[...g.entries()].sort((a,b)=>(a[0]===""?1:0)-(b[0]===""?1:0)||a[0].localeCompare(b[0])),first=all.slice(0,6),rest=all.slice(6);
+  return `<section class="mt-12 rounded-[2rem] border border-neutral-100 bg-white px-5 py-9 shadow-sm sm:px-10" aria-label="Where we deliver">
+    <div class="flex flex-wrap items-end justify-between gap-3"><div><p class="flex items-center gap-1.5 text-sm font-bold uppercase tracking-widest text-g2"><i data-lucide="map-pin" class="h-4 w-4"></i>Delivering across Lagos</p>
+      <h2 class="mt-2 font-serif text-3xl font-bold leading-tight sm:text-4xl">Wherever hunger finds you.</h2>
+      <p class="mt-2 max-w-2xl text-neutral-600">Choose your area at checkout and see your exact delivery fee before you pay.</p></div>
+      ${real.length?`<span class="rounded-full bg-g2 px-4 py-2 text-sm font-extrabold text-white">${real.length} area${real.length===1?"":"s"} covered</span>`:""}</div>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${first.map(card).join("")}</div>
+    ${rest.length?`<details class="mt-3 group"><summary class="pill flex w-full cursor-pointer list-none items-center justify-center gap-2 rounded-full border border-neutral-200 py-3 text-sm font-bold text-g2 [&::-webkit-details-marker]:hidden"><span class="group-open:hidden">Show all ${real.length} areas</span><span class="hidden group-open:inline">Show fewer areas</span></summary><div class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${rest.map(card).join("")}</div></details>`:""}
+    ${other.length?`<p class="mt-4 text-sm text-neutral-600">Not on the list? Another Lagos area? We can usually still help. The delivery fee is confirmed on WhatsApp.</p>`:""}
+    <button type="button" data-a="pf" data-v="dinfo" class="pill mt-4 rounded-full bg-g2 px-5 py-2.5 text-sm font-bold text-white hover:bg-g1">See delivery fees and hours</button>
+  </section>`}
+function homeFaq(){
+  const lk=(v,t)=>`<button type="button" data-a="pf" data-v="${v}" class="pill mt-2 block font-bold text-g2 underline">${t}</button>`;
+  const Q=[
+   ["What comes with my order?","Every food order comes with a free sachet of essential vitamins: Vitamin C, D3, Omega 3 and Zinc."],
+   ["Where do you deliver?","We deliver in Lagos. You pick your area at checkout."+lk("dinfo","See delivery areas")],
+   ["How much is delivery?","Delivery is a flat fee within your area plus a small service fee. You see the exact amount at checkout before you pay."],
+   ["How do I track my order?","Open your profile and tap Orders to see your orders and their progress."+lk("orders","Go to Orders")],
+   ["Do you have promo codes?","Open Offers &amp; coupons and tap a code to save it. It is applied at checkout, or you can type it into the code box in your cart."+lk("offers","Offers &amp; coupons")]
+  ];
+  return `<section class="mt-12 rounded-[2rem] bg-neutral-50 px-5 py-9 sm:px-10" aria-label="Frequently asked questions">
+    <p class="text-sm font-bold uppercase tracking-widest text-g2">Quick answers</p>
+    <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Got questions?</h2>
+    <p class="mt-2 max-w-2xl text-neutral-600">Everything you need to know about ordering, delivery and offers.</p>
+    <div class="mt-6 overflow-hidden rounded-3xl bg-white shadow-sm">${Q.map(q=>`<details class="group border-b border-neutral-100 last:border-0"><summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-semibold [&::-webkit-details-marker]:hidden"><span>${q[0]}</span><span class="shrink-0 transition-transform group-open:rotate-90">${chev}</span></summary><div class="px-5 pb-4 text-sm text-neutral-600">${q[1]}</div></details>`).join("")}</div>
+    <button type="button" data-a="pf" data-v="faq" class="pill mt-5 rounded-full border-2 border-g2 px-5 py-2.5 text-sm font-bold text-g2 hover:bg-green-50">See all questions</button>
+  </section>`}
+function joinPartner(){return coverageHTML()+homeFaq()+`<section class="joinp mt-12 rounded-[2rem] bg-neutral-900 px-5 py-10 text-white sm:px-10 ${isIn()?"hidden":""}" style="background:#171717;color:#fff">
+  <p class="text-sm font-bold uppercase tracking-widest text-green-300">Join SmartyHub</p>
+  <h2 class="mt-2 font-serif text-3xl font-bold sm:text-4xl">Join SmartyHub your way.</h2>
+  <p class="mt-3 max-w-2xl text-neutral-300">Order your next meal, grow your kitchen or pharmacy, or ride with us. There is a place for you on SmartyHub.</p>
+  <div class="mt-6 grid gap-4 md:grid-cols-3">
+    <div class="flex flex-col rounded-3xl p-5 ring-1 ring-white/15" style="background:rgba(255,255,255,.06)"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-g2 text-white"><i data-lucide="shopping-bag" class="h-5 w-5"></i></span><h3 class="mt-4 font-serif text-xl font-bold">For customers</h3><p class="mt-2 flex-1 text-sm text-neutral-300">Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.</p>
+      <div class="mt-5 grid gap-2"><button type="button" data-a="eco" data-v="eats" class="pill rounded-full bg-g2 px-5 py-3 text-center text-sm font-bold text-white hover:bg-g1">Order food</button><button type="button" data-a="eco" data-v="supp" class="pill rounded-full border-2 border-white px-5 py-3 text-center text-sm font-bold text-white hover:bg-white/10">Shop supplements</button></div></div>
+    <div class="flex flex-col rounded-3xl p-5 ring-1 ring-white/15" style="background:rgba(255,255,255,.06)"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-g2 text-white"><i data-lucide="chef-hat" class="h-5 w-5"></i></span><h3 class="mt-4 font-serif text-xl font-bold">For kitchens &amp; pharmacies</h3><p class="mt-2 flex-1 text-sm text-neutral-300">Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.</p>
+      <div class="mt-5 grid gap-2"><a href="vendor.html#signup" class="pill rounded-full bg-g2 px-5 py-3 text-center text-sm font-bold text-white hover:bg-g1">Join as a kitchen</a><a href="pharmacy.html#signup" class="pill rounded-full bg-white px-5 py-3 text-center text-sm font-bold text-neutral-900 hover:bg-neutral-100">Join as a pharmacy</a></div></div>
+    <div class="flex flex-col rounded-3xl p-5 ring-1 ring-white/15" style="background:rgba(255,255,255,.06)"><span class="flex h-11 w-11 items-center justify-center rounded-full bg-g2 text-white"><i data-lucide="bike" class="h-5 w-5"></i></span><h3 class="mt-4 font-serif text-xl font-bold">For dispatch riders</h3><p class="mt-2 flex-1 text-sm text-neutral-300">Ride a bike? Deliver SmartyHub orders and be part of SmartyHub Logistics.</p>
+      <div class="mt-5 grid gap-2"><a href="logistics.html" class="pill rounded-full border-2 border-white px-5 py-3 text-center text-sm font-bold text-white hover:bg-white/10">Ride as a dispatch rider</a></div></div>
+  </div>
 </section>`}
 function suppStory(){return `
 <section class="mt-16 rounded-[2rem] bg-green-50 px-5 py-10 sm:px-10">
