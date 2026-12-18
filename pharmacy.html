@@ -155,6 +155,7 @@ a{color:var(--g)}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
 .sheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 .sheet h3{margin:0 0 6px;font-size:17px}
+.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.shx{position:sticky;top:-18px;z-index:3;margin:-18px -16px 8px;padding:10px 12px 8px;background:var(--card);text-align:right;border-radius:18px 18px 0 0}.shx button{border:1px solid var(--bd,#ddd);background:var(--card);color:var(--tx,#222);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
 @media(min-width:760px){.sheet{align-items:center}.sheet>div{border-radius:18px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rq{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bd)}
@@ -361,7 +362,8 @@ function go(v){
   if(v==="mybank"){openNav(false);myBank();return}
   if(VIEW==="stock"&&Object.keys(DIRTY).length&&v!=="stock"&&!confirm("You have unsaved stock changes. Leave without saving?"))return;
   if(v!==VIEW&&VIEW==="stock"&&Object.keys(DIRTY).length){DIRTY={};STK=null}
-  VIEW=v;openNav(false);paint();window.scrollTo(0,0)}
+  VIEW=v;openNav(false);paint();window.scrollTo(0,0);
+  if(v==="home"){if(VG){VG=false;IGN=1;try{history.back()}catch(e){IGN=0}}}else if(!VG){VG=true;hpush()}}
 function homeView(){
   const bs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!b.hidden&&b.dataset.v!=="home");
   $("#bar").classList.remove("on");
@@ -521,8 +523,22 @@ document.addEventListener("click",e=>{
     <div class="kv">${x.cat?`<b>Category</b><span>${esc(x.cat)}</span>`:""}${x.pack?`<b>Pack size</b><span>${esc(x.pack)}</span>`:""}${x.dose?`<b>Dosage</b><span>${esc(x.dose)}</span>`:""}${x.d?`<b>About</b><span>${esc(x.d)}</span>`:""}</div>
     <button class="btn o f" style="margin-top:16px" data-close>Close</button>`);return}
   const th=e.target.closest("[data-th]");if(th){const b=$("#bigimg");if(b)b.src=th.dataset.th;document.querySelectorAll(".thm img").forEach(i=>i.classList.toggle("on",i===th))}});
-function openSheet(h){$("#sheetc").innerHTML=h;$("#sheet").classList.add("on")}
-function closeSheet(){if(window.SHEETLOCK)return;$("#sheet").classList.remove("on")}
+/* sheets: close button, no background scroll, phone back button */
+let HG=0,IGN=0,SG=false,VG=false;
+const hpush=()=>{try{history.pushState({g:1},"")}catch(e){}};
+function lockBody(on){document.documentElement.style.overflow=on?"hidden":"";document.body.style.overflow=on?"hidden":""}
+function openSheet(h){
+  $("#sheetc").innerHTML=(window.SHEETLOCK?"":'<div class="shx"><button type="button" aria-label="Close" onclick="closeSheet()">&#10005; Close</button></div>')+h;
+  $("#sheet").classList.add("on");lockBody(true);$("#sheetc").parentNode.scrollTop=0;
+  if(!SG){SG=true;hpush()}}
+function closeSheet(){if(window.SHEETLOCK)return;const s=$("#sheet");if(!s.classList.contains("on"))return;s.classList.remove("on");lockBody(false);
+  if(SG){SG=false;IGN=1;try{history.back()}catch(e){IGN=0}}}
+addEventListener("popstate",()=>{
+  if(IGN){IGN=0;return}
+  const s=$("#sheet");
+  if(s&&s.classList.contains("on")){if(window.SHEETLOCK){hpush();return}s.classList.remove("on");lockBody(false);SG=false;return}
+  if(typeof VIEW!=="undefined"&&VIEW!=="home"){VG=false;go("home")}
+});
 $("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))closeSheet()};
 
 

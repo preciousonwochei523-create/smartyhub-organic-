@@ -236,9 +236,9 @@ function catDrawer(k){
   const cs=catCounts(k),it=(c,l,n)=>`<button type="button" data-c="${esc(c)}" class="flex w-full items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5 text-left text-sm ${qc===c?"bg-green-50 font-bold text-g1":"font-semibold"}" onclick="setQc(this.dataset.c);catDrawerClose()"><span>${esc(l)}</span><span class="shrink-0 text-xs text-neutral-500">${n}</span></button>`;
   const o=document.createElement("div");o.id="cdr";o.style.cssText="position:fixed;inset:0;z-index:80;background:#0008;display:flex;align-items:flex-end;justify-content:center";
   o.onclick=e=>{if(e.target===o)catDrawerClose()};
-  o.innerHTML=`<div style="width:100%;max-width:520px;max-height:78vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column"><div class="flex items-center justify-between px-5 pb-2 pt-4"><b class="text-base">Categories</b><button type="button" class="rounded-full bg-neutral-100 px-3 py-1.5 text-sm font-bold" onclick="catDrawerClose()">Close</button></div><div style="overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)">${it("","All categories",D[k].length)}${cs.map(([c,n])=>it(c,c,n)).join("")}</div></div>`;
-  document.body.appendChild(o)}
-function catDrawerClose(){const o=document.getElementById("cdr");if(o)o.remove()}
+  o.innerHTML=`<div style="width:100%;max-width:520px;max-height:78vh;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column"><div class="flex items-center justify-between px-5 pb-2 pt-4"><b class="text-base">Categories</b><button type="button" class="rounded-full bg-neutral-100 px-3 py-1.5 text-sm font-bold" onclick="catDrawerClose()">Close</button></div><div style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom)">${it("","All categories",D[k].length)}${cs.map(([c,n])=>it(c,c,n)).join("")}</div></div>`;
+  document.body.appendChild(o);document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden"}
+function catDrawerClose(){const o=document.getElementById("cdr");if(o)o.remove();document.documentElement.style.overflow="";document.body.style.overflow=""}
 function rows(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase())&&(!qc||(x.cat||x.g||"Other")===qc));
   if(!L.length)return '<p class="py-10 text-center text-neutral-500">Nothing here yet.</p>';
@@ -1158,10 +1158,10 @@ function fcalc(o){
   let vendor=0;const miss=[];(o.items||[]).forEach(i=>{const u=unitCost(i,c);if(u==null)miss.push(i.n);else vendor+=u*(+i.q||1)});
   const auto=has("gateway_ref"),tot=+o.total||0,dlv=+o.delivery_fee||0,amt=tot-dlv;
   const zr=c.rider[o.zone],noR=dlv>0?false:(!has("rider_cost")&&(zr==null||zr===""));
-  const vend=has("vendor_cost")?+F.vendor_cost:vendor,rid=dlv>0?0:(has("rider_cost")?+F.rider_cost:(noR?0:+zr));
+  const paidAmt=!has("vendor_cost")&&F.vendor_paid&&has("vendor_amount")&&+F.vendor_amount>0,vend=has("vendor_cost")?+F.vendor_cost:(paidAmt?+F.vendor_amount:vendor),rid=dlv>0?0:(has("rider_cost")?+F.rider_cost:(noR?0:+zr));
   const ops=dlv>0?0:(has("ops_cost")?+F.ops_cost:(+c.opsFee||0)),pack=has("packaging_cost")?+F.packaging_cost:0;
   const gw=has("gateway_fee")?+F.gateway_fee:(auto?gwFee(tot,c):0);
-  return {amt,vend,rid,ops,gw,pack,svc:dlv>0?(+c.opsFee||300):0,net:amt-vend-rid-ops-gw-pack+(dlv>0?(+c.opsFee||300):0),sp,F,auto,miss:has("vendor_cost")?[]:miss,missRider:noR,vSet:!!F.vendor_settled||(!!F.vendor_paid&&!F.vendor_transfer_ref),rSet:!!F.delivery_settled||!!F.rider_paid,vSent:!!F.vendor_paid&&!!F.vendor_transfer_ref&&!F.vendor_settled,rSent:!!F.rider_transfer_ref&&!F.delivery_settled&&!F.rider_paid,dSet:dlv>0?!!F.delivery_settled:true,vAuto:auto&&!!F.vendor_paid,rAuto:false};
+  return {amt,vend,rid,ops,gw,pack,svc:dlv>0?(+c.opsFee||300):0,net:amt-vend-rid-ops-gw-pack+(dlv>0?(+c.opsFee||300):0),sp,F,auto,miss:has("vendor_cost")||paidAmt?[]:miss,missRider:noR,vSet:!!F.vendor_settled||(!!F.vendor_paid&&!F.vendor_transfer_ref),rSet:!!F.delivery_settled||!!F.rider_paid,vSent:!!F.vendor_paid&&!!F.vendor_transfer_ref&&!F.vendor_settled,rSent:!!F.rider_transfer_ref&&!F.delivery_settled&&!F.rider_paid,dSet:dlv>0?!!F.delivery_settled:true,vAuto:auto&&!!F.vendor_paid,rAuto:false};
 }
 const fset=()=>(FIN.orders||[]).filter(o=>o.status!=="cancelled").map(o=>({o,c:fcalc(o)}));
 const fbasis=()=>{const L=fset();return FB==="paid"?L.filter(x=>x.o.payment_status==="paid"):L};
