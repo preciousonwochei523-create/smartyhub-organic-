@@ -1314,7 +1314,7 @@ const CARDS=[
   title:"Order with SmartyHub",text:"Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.",
   pts:["Fresh meals from our kitchens","Trusted health supplements","See your exact delivery fee before you pay"],
   act:'<button type="button" data-a="eco" data-v="eats" data-jpc class="pill w-full rounded-full bg-g2 px-5 py-3.5 text-center text-sm font-extrabold text-white hover:bg-g1">Order food</button><button type="button" data-a="eco" data-v="supp" data-jpc class="pill mt-3 block w-full text-center text-sm font-bold text-g2 underline">or shop supplements</button>'},
- {img:"card-partners.jpg",alt:"A chef cooking in a kitchen beside a pharmacy counter with supplements",bg:"#1B5E20",fg:"#fff",sub:"#E8F5E9",ic:"#FFD54F",
+ {img:"card-partners.jpg",ar:"720/395",pos:"bottom",alt:"A chef cooking in a kitchen beside a pharmacy counter with supplements",bg:"#1B5E20",fg:"#fff",sub:"#E8F5E9",ic:"#FFD54F",
   title:"Grow your kitchen or pharmacy",text:"Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.",
   pts:["Reach customers across Lagos","Get paid for every order","Delivery handled by SmartyHub Logistics"],
   act:'<a href="partner.html" class="pill block w-full rounded-full px-5 py-3.5 text-center text-sm font-extrabold" style="background:#FFD54F;color:#3b2a00">Join as a partner</a>'},
@@ -1326,7 +1326,7 @@ const tick=c=>`<svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="no
 let last=null;
 function jpOpen(i,from){const c=CARDS[i];if(!c)return;last=from||null;const o=document.getElementById("jpop"),b=document.getElementById("jpbox");
   b.style.background=c.bg;b.style.color=c.fg;
-  b.innerHTML=`<div class="relative shrink-0"><img src="${c.img}" alt="${c.alt}" class="block aspect-[720/530] w-full object-cover"/><button type="button" data-jpx aria-label="Close" class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  b.innerHTML=`<div class="relative shrink-0"><img src="${c.img}" alt="${c.alt}" class="block w-full object-cover" style="aspect-ratio:${c.ar||"720/530"};object-position:${c.pos||"center"}"/><button type="button" data-jpx aria-label="Close" class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-neutral-800 shadow"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
    <div class="overflow-y-auto p-5"><h3 id="jpt" class="font-serif text-2xl font-bold leading-tight">${c.title}</h3><p class="mt-2 text-sm" style="color:${c.sub}">${c.text}</p>
    <ul class="mt-4 space-y-2.5 text-sm">${c.pts.map(p=>`<li class="flex gap-2.5">${tick(c.ic)}<span>${p}</span></li>`).join("")}</ul><div class="mt-6">${c.act}</div></div>`;
   o.classList.remove("hidden");o.classList.add("flex");document.documentElement.style.overflow="hidden";
