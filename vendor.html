@@ -162,7 +162,8 @@ select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
 .sheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
 .sheet h3{margin:0 0 6px;font-size:17px}
-.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.shx{position:sticky;top:-18px;z-index:3;margin:-18px -16px 8px;padding:10px 12px 8px;background:var(--card);text-align:right;border-radius:18px 18px 0 0}.shx button{border:1px solid var(--bd,#ddd);background:var(--card);color:var(--tx,#222);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.bkbar{position:sticky;bottom:-18px;margin:12px -16px -18px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd,#e5e5e5)}
+.shx{position:sticky;top:-18px;z-index:3;margin:-18px -16px 8px;padding:10px 12px 8px;background:var(--card);text-align:right;border-radius:18px 18px 0 0}.shx button{border:1px solid var(--bd,#ddd);background:var(--card);color:var(--tx,#222);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
 @media(min-width:760px){.sheet{align-items:center}.sheet>div{border-radius:18px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rq{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bd)}
@@ -788,9 +789,14 @@ async function brBank(name){
   <label class="l">Bank</label><input id="bk_q" autocomplete="off" placeholder="Search your bank, e.g. GTBank or OPay"/><input type="hidden" id="bk_b"/><div id="bk_l" class="bl"></div>
   <label class="l">Account number</label><input id="bk_n" inputmode="numeric" maxlength="10" placeholder="10 digits"/>
   <p class="mu" id="bk_r" style="margin:8px 0 0;min-height:20px"></p>
-  <div class="two" style="margin-top:12px"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`);
+  <div class="two bkbar"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`);
   bankList("")}
-function bankList(q){const l=$("#bk_l");if(!l)return;q=String(q||"").toLowerCase().trim();const r=(BANKL||[]).filter(b=>!q||b.name.toLowerCase().includes(q)).slice(0,6);
+function pickBank(){const h=$("#bk_b");if(!h)return false;if(h.value)return true;
+  const q=String($("#bk_q").value||"").toLowerCase().trim();if(!q)return false;
+  const m=(BANKL||[]).filter(b=>b.name.toLowerCase().includes(q)),ex=m.find(b=>b.name.toLowerCase()===q),c=ex||(m.length===1?m[0]:null);
+  if(!c)return false;h.value=c.code;h.dataset.name=c.name;$("#bk_q").value=c.name;$("#bk_l").innerHTML="";return true}
+function bkMsg(t,bad){const r=$("#bk_r");if(!r)return;r.textContent=t;r.style.color=bad?"#b91c1c":"";r.style.fontWeight=bad?"700":""}
+function bankList(q){const l=$("#bk_l");if(!l)return;q=String(q||"").toLowerCase().trim();const r=(BANKL||[]).filter(b=>!q||b.name.toLowerCase().includes(q)).slice(0,8);
   l.innerHTML=r.map(b=>`<button type="button" data-bank="${esc(b.code)}" data-bn="${esc(b.name)}">${esc(b.name)}</button>`).join("")||'<p class="mu" style="padding:8px">No bank found.</p>'}
 document.addEventListener("click",async e=>{
   const g=s=>e.target.closest(s);
@@ -810,12 +816,12 @@ document.addEventListener("click",async e=>{
     try{const j=await api({action:"branch_save",token:T,name:n||undefined,label:n?undefined:($("#br_l").value||""),phone:$("#br_p").value,address:$("#br_a").value,zones},URLB);
       closeSheet();await branchView();if(j.code)brCode(j.name,ph,j.code);else toast("Saved")}
     catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent=n?"Save changes":"Create branch"}return}
-  if(g("#bk_v")){const r=$("#bk_r");r.textContent="Checking…";
-    try{const j=await api({action:"bank_resolve",token:T,name:$("#bk_s").dataset.n,bank_code:$("#bk_b").value,account_number:$("#bk_n").value},URLB);r.textContent="Account name: "+j.account_name;$("#bk_s").disabled=false}
-    catch(err){r.textContent=err.message;$("#bk_s").disabled=true}return}
-  if(t=g("#bk_s")){t.disabled=true;t.textContent="Saving…";const sel=$("#bk_b");
+  if(g("#bk_v")){if(!pickBank())return bkMsg("Tap your bank name in the list above first.",true);bkMsg("Checking…");
+    try{const j=await api({action:"bank_resolve",token:T,name:$("#bk_s").dataset.n,bank_code:$("#bk_b").value,account_number:$("#bk_n").value},URLB);bkMsg("Account name: "+j.account_name+". Now tap Save.");$("#bk_s").disabled=false;$("#bk_s").scrollIntoView({block:"nearest"})}
+    catch(err){bkMsg(err.message,true);$("#bk_s").disabled=true}return}
+  if(t=g("#bk_s")){if(!pickBank())return bkMsg("Tap your bank name in the list first.",true);t.disabled=true;t.textContent="Saving…";const sel=$("#bk_b");
     try{await api({action:"bank_save",token:T,name:t.dataset.n,bank_code:sel.value,bank_name:sel.dataset.name||"",account_number:$("#bk_n").value},URLB);toast("Bank details saved");closeSheet();if(!ISBR)branchView()}
-    catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent="Save"}return}
+    catch(err){if(err.message!=="auth"){toast(err.message);bkMsg(err.message,true)}t.disabled=false;t.textContent="Save"}return}
 });
 document.addEventListener("input",e=>{if(e.target.id==="bk_q"){bankList(e.target.value);const h=$("#bk_b");if(h)h.value="";const s2=$("#bk_s");if(s2)s2.disabled=true}
   if(e.target.id==="bk_n"||e.target.id==="bk_b"){const s=$("#bk_s");if(s)s.disabled=true;const r=$("#bk_r");if(r)r.textContent=""}});
