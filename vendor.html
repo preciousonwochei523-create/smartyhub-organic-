@@ -180,6 +180,7 @@ select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius
     <nav class="nav" id="nav">
       <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="share" data-k><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Share my menu link</button>
       <button data-v="menu" data-k><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>My menu</button>
       <button data-v="places"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Locations</button>
       <button data-v="sales"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Branch sales</button>
@@ -212,7 +213,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={home:"Home",places:"Locations",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My menu"};
+const TITLES={home:"Home",places:"Locations",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My menu",share:"Share my menu link"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -391,6 +392,7 @@ function paint(){
   else if(VIEW==="bulk")bulkView();
   else if(VIEW==="menu")menuView();
   else if(VIEW==="places")locationView();
+  else if(VIEW==="share")shareView();
   else requestView()}
 function start(){
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);document.querySelectorAll("[data-k]").forEach(b=>b.hidden=PH);
@@ -664,6 +666,26 @@ const URLK=(C.url||"")+"/functions/v1/kitchen-menu";
 const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snacks","Snacks"]],MEALHRS={breakfast:["06:00","11:00"],lunch:["11:30","16:00"],dinner:["16:30","22:00"],snacks:["",""]};
 let MLOGO="",MENU=null,MCATS=[],MCAT="all",MQ="",MDIRTY={};
 const mCats=()=>{const m=new Map();MENU.forEach(x=>m.set(x.category,(m.get(x.category)||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))};
+
+/* ---- Share my menu link: opens this kitchen's own menu on the website ---- */
+function shareView(){
+  const url="https://smartyhuborganic.com/#k="+encodeURIComponent(NAME),
+    cap="Hungry? Order "+NAME+" fresh and get it delivered. Tap to see our menu and order: "+url,
+    wa="https://wa.me/?text="+encodeURIComponent(cap);
+  $("#app").innerHTML=`<div class="card"><b>Your menu link</b><p class="mu" style="margin:6px 0 10px">Put this link on Instagram, WhatsApp, Facebook or TikTok. When your customers tap it, they land straight on <b>${esc(NAME)}</b> menu on SmartyHub and can order.</p>
+  <input id="shl" readonly value="${esc(url)}" style="width:100%;padding:12px;border:1px solid #d7ddd7;border-radius:12px;font-size:14px" onclick="this.select()"/>
+  <div style="display:grid;gap:10px;margin-top:12px">
+   <button class="btn" id="shcp" type="button">Copy link</button>
+   <a class="btn" id="shwa" href="${wa}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Share on WhatsApp</a>
+   <button class="btn" id="shnat" type="button" style="display:none">Share on other apps</button>
+  </div></div>
+  <div class="card"><b>Ready caption</b><p class="mu" id="shcap" style="margin:6px 0 10px;white-space:pre-wrap">${esc(cap)}</p>
+  <button class="btn" id="shcc" type="button">Copy caption</button></div>
+  <div class="card"><b>Where to put it</b><p class="mu" style="margin:6px 0 0">Instagram: paste it in your bio link, or add a link sticker to your story.<br>WhatsApp: set it in your business profile and status.<br>Facebook and TikTok: paste it in your bio or post.</p></div>`;
+  const cp=(t,m)=>{const d=()=>toast(m);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(d,()=>{$("#shl").select();document.execCommand("copy");d()});else{$("#shl").select();document.execCommand("copy");d()}};
+  $("#shcp").onclick=()=>cp(url,"Link copied");
+  $("#shcc").onclick=()=>cp(cap,"Caption copied");
+  if(navigator.share){const n=$("#shnat");n.style.display="block";n.onclick=()=>navigator.share({title:NAME,text:cap,url}).catch(()=>{})}}
 async function menuView(){
   if(MENU){drawMenu();return}
   $("#app").innerHTML='<p class="empty">Loading your menu…</p>';

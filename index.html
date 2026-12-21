@@ -265,7 +265,7 @@ ${catBar()}
   <div class="flex items-end justify-between gap-3 px-1 pb-4 pt-2">
     <div class="min-w-0"><p class="text-[10.5px] font-extrabold uppercase tracking-[.18em] text-g2">Cooked fresh to order</p><h2 id="eft" class="font-serif text-[1.45rem] font-bold leading-tight text-[#1f3a1f]">From our kitchens</h2></div>
     <p id="efc" class="shrink-0 rounded-full border border-g2/25 px-3 py-1 text-xs font-bold text-g1"></p></div>
-  <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4"></div><div id="pager"></div></section><div id="reelbox">${reelStrip()}</div>${boostStrip()}${eatsStory()}`}
+  <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3 lg:grid-cols-4"></div><div id="pager" class="pr-16"></div></section><div id="reelbox">${reelStrip()}</div>${boostStrip()}${eatsStory()}`}
 
 
 /* ---------- kitchen video reels ---------- */
@@ -353,7 +353,7 @@ ${ecoSwitch()}
     <div><h2 class="mb-2 text-sm font-bold">Ingredient</h2><div class="flex flex-wrap gap-2">${INGS.map(g=>`<button data-a="ing" data-v="${g}" class="${pillCls(S.ing.has(g))} !px-3 !py-1.5 !text-xs">${g}</button>`).join("")}</div></div>
     <button data-a="reset" class="text-sm font-bold text-g2 underline">Clear filters</button>
   </aside>
-  <div class="min-w-0 flex-1"><div id="tops"></div><p id="count" class="mb-3 text-sm font-semibold text-neutral-500"></p><div id="grid" class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4"></div><div id="pager"></div></div>
+  <div class="min-w-0 flex-1"><div id="tops"></div><p id="count" class="mb-3 text-sm font-semibold text-neutral-500"></p><div id="grid" class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4"></div><div id="pager" class="pr-16"></div></div>
 </div>
 ${suppStory()}${joinPartner()}`}
 
@@ -363,11 +363,11 @@ function suppImg(x,cls){const im=imgsOf(x)[0];return im?`<img src="${im}" alt="$
 function suppCard(x){const n=imgsOf(x).length;return `
   <article data-a="qv" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)} details" class="rise flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition hover:shadow-md">
     <div class="${n?"bg-white":"tile"} relative flex aspect-square w-full items-center justify-center text-g2">${suppImg(x,"h-full w-full object-contain p-2")}
-      ${x.dose?`<span class="absolute left-1.5 top-1.5 line-clamp-2 max-w-[88%] rounded bg-g2 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-white">${x.dose}</span>`:""}
       ${n>1?`<span class="absolute bottom-1.5 right-1.5 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">${n} photos</span>`:""}</div>
     <div class="flex flex-1 flex-col p-2.5">
       <p class="line-clamp-1 text-[11px] font-semibold text-neutral-500">${x.b||x.g}</p>
       <h3 class="line-clamp-2 min-h-[2.2rem] text-[13px] font-semibold leading-snug text-neutral-800">${x.n}</h3>
+      ${x.dose?`<p class="mt-1 line-clamp-1 text-[11px] font-semibold text-g2">${x.dose}</p>`:""}
       ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-1">${stars(x.r)}<span class="text-[11px] text-neutral-400">(${x.rv})</span></div>`:""}
       <div class="mt-auto flex items-end justify-between gap-2 pt-2">
         <p class="min-w-0 truncate text-base font-extrabold">${fmt(x.p)}</p>

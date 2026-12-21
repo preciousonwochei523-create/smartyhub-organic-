@@ -20,6 +20,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
 button,input,select{font:inherit;color:inherit}
+select#rq_c{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);font-size:16px}
 button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:2px solid var(--g);outline-offset:2px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -179,7 +180,7 @@ a{color:var(--g)}
       <button data-v="branches"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Branch accounts</button>
       <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
       <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
-      <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
+      <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Add a new product</button>
       <button data-v="places" data-ph><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Locations</button>
     </nav>
     <div class="who"><b id="sn"></b><span id="role"></span> partner<button id="out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button></div>
@@ -204,7 +205,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={home:"Home",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",places:"Locations"};
+const TITLES={home:"Home",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Add a new product",places:"Locations"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[],PACKS={},PACKOK=false,BRS=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -652,20 +653,40 @@ async function bulkView(){
   const g=$("#goto");if(g)g.onclick=()=>go("stock");
   const un=$("#rq_un");if(un)un.onclick=async()=>{un.disabled=true;try{const j=await api({action:"request_product",token:T,items:UNM.slice(0,20).map(n=>({name:n}))},URLX);toast(j.sent?"Request sent to SmartyHub":"Already requested");UNM=[];UPMSG="";await loadReqs();bulkView()}catch(e){if(e.message!=="auth")toast(e.message);un.disabled=false}}}
 
-/* ---------- request a product ---------- */
+/* ---------- add a new product (photo, reviewed by SmartyHub before it goes live) ---------- */
+let RQIMG="";
+function shrinkPhoto(file){return new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=()=>no(new Error("Could not read that photo."));
+  fr.onload=()=>{const im=new Image();im.onerror=()=>no(new Error("That file is not a photo."));
+    im.onload=()=>{let w=im.width,h=im.height;const m=1000;if(Math.max(w,h)>m){const k=m/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
+      const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+      let q=.82,u=c.toDataURL("image/jpeg",q);while(u.length>760000&&q>.35){q-=.1;u=c.toDataURL("image/jpeg",q)}
+      if(u.length>800000)return no(new Error("That photo is too big. Try another."));ok(u)};im.src=fr.result};fr.readAsDataURL(file)})}
 async function requestView(){
-  const label={new:"Waiting",added:"Added ✓",declined:"Not added"};
-  try{await loadReqs()}catch(e){return}
+  const label={new:"Waiting for approval",added:"Approved and live ✓",approved:"Approved and live ✓",declined:"Not added"};
+  RQIMG="";
+  try{await ensureStock();await loadReqs()}catch(e){return}
   if(VIEW!=="request")return;
-  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Can't find a product?</b><p class="mu">Ask SmartyHub to add it to the catalog. When it is added it appears in your list.</p>
+  const cats=[...new Set((STK||[]).map(x=>catOf(x)).filter(Boolean))].sort();
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Add a new product</b><p class="mu">Not in the list? Take a photo or choose one from your gallery and fill in the details. SmartyHub checks it first. Once approved it goes live in the shop.</p>
+  <label class="l">Photo of the product</label>
+  <div class="two"><label class="btn o" style="cursor:pointer;text-align:center">Take a photo<input id="rq_cam" type="file" accept="image/*" capture="environment" hidden/></label><label class="btn o" style="cursor:pointer;text-align:center">From gallery<input id="rq_gal" type="file" accept="image/*" hidden/></label></div>
+  <div id="rq_pv" style="margin-top:10px"></div>
   <label class="l">Product name (with strength and pack size)</label><input id="rq_n" placeholder="e.g. Vitamin D3 2000IU, 60 capsules"/>
-  <label class="l">Pack size you carry (SmartyHub confirms it)</label><input id="rq_k" placeholder="e.g. 60 tablets, 500ml"/>
+  <label class="l">Category</label><select id="rq_c"><option value="">Choose a category</option>${cats.map(c=>`<option>${esc(c)}</option>`).join("")}<option value="Other">Other</option></select>
+  <label class="l">Pack size you carry</label><input id="rq_k" placeholder="e.g. 60 tablets, 500ml"/>
   <label class="l">Brand (optional)</label><input id="rq_b"/>
-  <label class="l">Note (optional)</label><input id="rq_t"/><button class="btn f" id="rq_send" style="margin-top:16px">Send request</button></div>
-  ${REQ.length?`<div class="card"><b>Your requests</b>${REQ.slice(0,10).map(r=>`<div class="rq"><span>${esc(r.name)}</span><span class="mu">${label[r.status]||esc(r.status)}</span></div>`).join("")}</div>`:""}</div>`;
-  $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
-    try{const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");requestView()}
-    catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
+  <div class="two"><div><label class="l">Your cost (₦)</label><input id="rq_p" inputmode="decimal" placeholder="e.g. 4000"/></div><div><label class="l">Quantity in stock</label><input id="rq_q" inputmode="numeric" placeholder="e.g. 10"/></div></div>
+  <label class="l">What it is used for / how to take it (optional)</label><input id="rq_t"/>
+  <button class="btn f" id="rq_send" style="margin-top:16px">Send for approval</button></div>
+  ${REQ.length?`<div class="card"><b>Your products sent for approval</b>${REQ.slice(0,10).map(r=>`<div class="rq" style="align-items:center;gap:10px">${r.image_url?`<img src="${esc(r.image_url)}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none"/>`:""}<span style="flex:1;min-width:0">${esc(r.name)}</span><span class="mu">${label[r.status]||esc(r.status)}</span></div>`).join("")}</div>`:""}</div>`;
+  const pick=async fl=>{const file=fl&&fl[0];if(!file)return;try{RQIMG=await shrinkPhoto(file);$("#rq_pv").innerHTML=`<img src="${RQIMG}" alt="Your photo" style="max-width:180px;border-radius:12px;display:block"/><button class="btn o s" id="rq_rm" style="margin-top:8px">Remove photo</button>`;$("#rq_rm").onclick=()=>{RQIMG="";$("#rq_pv").innerHTML=""}}catch(e){toast(e.message)}};
+  $("#rq_cam").onchange=e=>{pick(e.target.files);e.target.value=""};$("#rq_gal").onchange=e=>{pick(e.target.files);e.target.value=""};
+  $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");if(!RQIMG)return toast("Add a photo of the product");
+    const cat=$("#rq_c").value,use=($("#rq_t").value||"").trim(),note=((cat?"Category: "+cat+". ":"")+use).slice(0,300);
+    s.disabled=true;s.textContent="Sending…";
+    try{const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note,pack:$("#rq_k").value,image:RQIMG,cost:$("#rq_p").value,qty:$("#rq_q").value,in_stock:true},URLX);
+      toast(j.sent?"Sent to SmartyHub for approval":"That product is already in the shop or already sent");RQIMG="";requestView()}
+    catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false;s.textContent="Send for approval"}}}
 
 /* ---------- branch accounts (main accounts only) ---------- */
 const URLB=(C.url||"")+"/functions/v1/branch-api";
