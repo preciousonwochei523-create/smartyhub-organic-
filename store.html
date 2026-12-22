@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="robots" content="noindex,nofollow"/>
+<meta name="theme-color" content="#1B5E20"/>
+<script>try{var __t=localStorage.getItem("sh-theme");if(__t)document.documentElement.setAttribute("data-theme",__t)}catch(e){}</script>
+<link rel="icon" href="favicon.ico?v=2" sizes="any"/><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"/><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"/>
+<title>SmartyHub Store</title>
+<script src="/supabase-config.js"></script>
+<style>
+:root{color-scheme:light dark;--g:#2E7D32;--g1:#1B5E20;--gl:rgba(46,125,50,.1);--bg:#f4f6f3;--tx:#14181a;--mu:#667085;--bd:#e3e7e2;--card:#fff;--in:#f9faf8;--w:#b45309;--wl:#fef3c7;--r:#b91c1c;--sb:#12331a;--sh:0 1px 2px rgba(16,24,20,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1210;--tx:#eef1ee;--mu:#98a29b;--bd:#262d29;--card:#171c19;--in:#121614;--gl:rgba(76,175,80,.14);--wl:#3a2c0b;--w:#f2b04c;--r:#f08a8a;--sb:#0a1c0f;--sh:none}}
+:root[data-theme=dark]{--bg:#0e1210;--tx:#eef1ee;--mu:#98a29b;--bd:#262d29;--card:#171c19;--in:#121614;--gl:rgba(76,175,80,.14);--wl:#3a2c0b;--w:#f2b04c;--r:#f08a8a;--sb:#0a1c0f;--sh:none}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+#login{--bg:#ffffff;--tx:#14181a;--mu:#667085;--bd:#e3e7e2;--card:#fff;--in:#f9faf8;--gl:rgba(46,125,50,.1);--wl:#fef3c7;--w:#b45309;--r:#b91c1c;--sh:0 1px 2px rgba(16,24,20,.06);color-scheme:light;background:var(--bg);color:var(--tx)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mu{color:var(--mu);font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:10px;font-weight:650;background:var(--g);color:#fff;min-height:44px}
+.btn:hover{background:var(--g1)}.btn:disabled{opacity:.5;cursor:default}
+.btn.o{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.btn.o:hover{background:var(--in)}
+.btn.d{background:var(--card);color:var(--r);border:1px solid var(--bd)}
+.btn.s{padding:7px 12px;min-height:34px;font-size:13px}
+.btn.f{width:100%}
+input[type=text],input[type=tel],input[type=password],input[type=number],input[type=search],input[type=time],input[type=email],input:not([type]){width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
+label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:var(--sh)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:650;background:var(--bd);color:var(--mu);white-space:nowrap}
+.tag.g{background:#dcfce7;color:#166534}.tag.w{background:var(--wl);color:var(--w)}.tag.b{background:#dbeafe;color:#1e40af}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tag.g{background:#12361d;color:#86efac}:root:not([data-theme=light]) .tag.b{background:#14284d;color:#93c5fd}}
+:root[data-theme=dark] .tag.g{background:#12361d;color:#86efac}:root[data-theme=dark] .tag.b{background:#14284d;color:#93c5fd}
+.err{color:var(--r);font-weight:600;min-height:20px;margin:10px 0 0;font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;display:none;z-index:60;max-width:90vw;text-align:center}
+
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1fr;background:#fff}
+.lbrand{display:none;background:linear-gradient(160deg,var(--g1),#0f3d16);color:#fff;padding:56px;flex-direction:column;justify-content:space-between}
+.lbrand h1{font-size:34px;line-height:1.15;margin:0 0 14px;max-width:14em}.lbrand p{opacity:.85;max-width:26em;margin:0}
+.lform{display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{width:100%;max-width:420px}
+.lbox .logo{margin-bottom:22px}
+.seg{display:flex;background:var(--bd);border-radius:10px;padding:3px;margin:18px 0 4px}
+.seg button{flex:1;padding:9px;border-radius:8px;font-weight:650;color:var(--mu)}.seg button.on{background:var(--card);color:var(--tx);box-shadow:var(--sh)}
+.pw{position:relative}.pw input{padding-right:46px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:9px;color:var(--mu)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--g);color:#fff;display:grid;place-items:center;font-style:normal}
+.logo i svg{width:19px;height:19px}
+.logo .lgm{height:40px;width:auto;flex:none;display:block;object-fit:contain}.side .logo .lgm{background:#fff;border-radius:10px;padding:4px 6px}
+.lhead{text-align:center;margin-bottom:8px}.lhead .lgl{height:96px;width:auto;display:block;margin:0 auto 14px}.lhead h1{font-size:23px;line-height:1.2;margin:0 0 8px;font-weight:800}.lhead p{font-size:14px;color:var(--mu);margin:0 auto;max-width:30em;line-height:1.5}
+
+
+/* shell */
+#shell{display:none}body.in #shell{display:block}body.in #login{display:none}
+.side{position:fixed;inset:0 auto 0 0;width:260px;background:var(--sb);color:#e7efe8;display:flex;flex-direction:column;padding:18px 12px calc(18px + env(safe-area-inset-bottom));z-index:40;transform:translateX(-100%);transition:transform .22s}
+body.nav .side{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:35;display:none}body.nav .scrim{display:block}
+.side .logo{color:#fff;padding:2px 8px 18px}.side .logo i{background:#fff;color:var(--g1)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#cfe0d2;font-weight:600;text-align:left;min-height:44px}
+.nav button:hover{background:rgba(255,255,255,.07)}.nav button.on{background:rgba(255,255,255,.14);color:#fff}
+.nav b{margin-left:auto;background:#f59e0b;color:#1a1200;border-radius:999px;font-size:12px;padding:1px 8px}
+.side .who{margin-top:auto;border-top:1px solid rgba(255,255,255,.12);padding:14px 8px 0;font-size:13px}.side .who b{display:block;color:#fff;font-size:14px}
+.side .who button{margin-top:10px;color:#cfe0d2;display:flex;gap:8px;align-items:center;padding:8px 0}
+.main{min-height:100vh}
+.top{position:sticky;top:0;z-index:30;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
+.top .burger{padding:9px;border-radius:10px;min-width:44px;min-height:44px;display:grid;place-items:center}.top .burger:hover{background:var(--in)}
+.top h1{font-size:17px;margin:0;line-height:1.2}.top small{display:block;color:var(--mu);font-size:12px}
+.live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.live::before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e}
+.pg{max-width:1180px;margin:0 auto;padding:16px 14px calc(110px + env(safe-area-inset-bottom))}
+@media(min-width:900px){.top{padding:12px 28px}.pg{padding:24px 28px 110px}}
+
+/* home cards */
+.hp{margin:0 0 14px;font-size:14px}.hg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.hc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 10px;min-height:128px;box-shadow:0 1px 3px rgba(0,0,0,.05);text-align:center}
+.hc:hover{border-color:var(--g);box-shadow:0 4px 14px rgba(0,0,0,.08)}.hc:active{transform:scale(.98)}
+.hi{position:relative;width:56px;height:56px;border-radius:16px;background:var(--gl);color:var(--g);display:grid;place-items:center}
+.hi svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hi em{position:absolute;top:-6px;right:-8px;background:#f59e0b;color:#1a1200;border-radius:999px;font-size:12px;font-style:normal;font-weight:700;padding:1px 7px}
+.hl{font-weight:700;font-size:14px}
+.top .hb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:600px){.hg{grid-template-columns:repeat(3,1fr)}}@media(min-width:900px){.hg{grid-template-columns:repeat(4,1fr)}.top .hb{display:grid}}
+
+/* orders */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{padding:14px}.stat span{display:block;color:var(--mu);font-size:12px}.stat b{display:block;font-size:20px;margin-top:4px}
+@media(max-width:560px){.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center}.stat b{margin:0}}
+h2.sh{font-size:14px;margin:22px 2px 10px;color:var(--mu);font-weight:700}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.ord .hd{display:flex;justify-content:space-between;gap:10px}.ord .ref{font-weight:800}
+.ord .earn{text-align:right}.ord .earn b{font-size:20px;display:block}
+.ord ul{margin:12px 0;padding-left:18px}
+.note{background:var(--gl);border-radius:10px;padding:9px 11px;margin-top:10px;font-size:14px}
+a{color:var(--g)}
+.empty{text-align:center;padding:36px 16px;color:var(--mu)}
+
+/* stock */
+.stk{display:grid;gap:14px}
+@media(min-width:1200px){.stk{grid-template-columns:230px 1fr;align-items:start}}
+.cats{display:none}
+@media(min-width:1200px){.cats{display:block;position:sticky;top:84px;padding:8px;max-height:calc(100vh - 110px);overflow:auto}}
+.cat{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:8px;font-weight:600;font-size:14px}
+.cat:hover{background:var(--in)}.cat.on{background:var(--gl);color:var(--g)}.cat span{color:var(--mu);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 6px}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);font-weight:600;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+@media(min-width:1200px){.chips.m{display:none}}
+.tb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tb .sr{flex:1 1 220px;position:relative}.tb select{padding:10px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);min-height:44px}
+.cnt{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px;flex-wrap:wrap;gap:6px}.cnt b{font-size:16px}
+.lh,.prow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 120px;gap:12px;align-items:center}
+.lh{padding:8px 16px;color:var(--mu);font-size:12px;font-weight:700}
+.prow{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin-bottom:8px}
+.pn{font-weight:650;overflow-wrap:anywhere}.pn .mu{display:block;font-weight:400}
+.ns{grid-column:2/-1;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fl{display:none;font-size:12px;color:var(--mu);margin-bottom:3px}
+.sw{display:flex;align-items:center;gap:8px;justify-content:flex-start;cursor:pointer;font-weight:600;font-size:14px;min-height:44px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{width:40px;height:23px;border-radius:99px;background:var(--bd);position:relative;transition:.15s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:20px}.sw input:focus-visible+i{outline:2px solid var(--g);outline-offset:2px}
+@media(max-width:759px){.lh{display:none}.prow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
+.mlogo{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}.lg{width:56px;height:56px;border-radius:50%;background:var(--in);border:1px solid var(--bd);display:grid;place-items:center;overflow:hidden;flex:none;color:var(--mu)}.lg img{width:100%;height:100%;object-fit:cover}.lg svg{width:22px;height:22px;opacity:.5}
+.th{width:52px;height:52px;border-radius:10px;object-fit:cover;background:var(--bd);flex:none}
+.mn{display:flex;gap:12px;align-items:center;min-width:0}
+select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--in);min-height:44px}
+@media(min-width:760px){.mh,.mrow{grid-template-columns:minmax(0,1fr) 130px 120px}}
+.pg{container-type:inline-size}
+@container (max-width:700px){.stk{grid-template-columns:1fr}.cats{display:none}.chips.m{display:flex}.lh,.mh{display:none}.prow,.mrow{grid-template-columns:1fr 1fr;gap:10px}.pn,.ns{grid-column:1/-1}.fl{display:block}.prow .sw,.mrow .sw{grid-column:1/-1;justify-content:space-between;border-top:1px solid var(--bd);padding-top:10px}}
+.mrow{display:flex!important;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.mrow .pn{flex:1 1 230px;min-width:0}
+.mrow>div:not(.pn){flex:0 0 130px}
+.mrow .sw{flex:0 0 130px;border:0!important;padding:0!important;justify-content:flex-start!important}
+.mrow .fl{display:block}
+.mh{display:none!important}
+.mrow .pn .mu,.mrow .pn .st{display:block}
+.mrow .pn .st{margin-top:4px}
+.mrow .pn .btn{margin-top:8px}
+.zq{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.zq input{flex:1 1 200px}.zqa{display:flex;gap:6px}
+.zp{border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+.zdr{border:1px solid var(--bd);border-radius:14px;margin-top:10px;overflow:hidden}.zdr>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;min-height:52px}.zdr>summary::-webkit-details-marker{display:none}.zdr>summary::after{content:"\25BE";color:var(--mu)}.zdr[open]>summary::after{content:"\25B4"}.zdn{margin-left:auto;color:var(--mu);font-size:13px}.zdr .zp{max-height:55vh;overflow:auto}.lga{border-bottom:1px solid var(--bd)}.lga:last-child{border:0}
+.lga summary{display:flex;align-items:center;gap:10px;padding:14px 16px;cursor:pointer;list-style:none;min-height:52px}
+.lga summary::-webkit-details-marker{display:none}
+.lga summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:.15s;flex:none}
+.lga[open] summary::before{transform:rotate(45deg)}
+.ln{font-weight:700;flex:1}.lc{color:var(--mu);font-size:13px}.la{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);padding:6px 4px}
+.za{display:flex;flex-wrap:wrap;gap:8px;padding:2px 16px 16px}
+.zc{position:relative;cursor:pointer}.zc input{position:absolute;opacity:0;pointer-events:none}
+.zc span{display:inline-block;padding:9px 14px;border:1px solid var(--bd);border-radius:999px;font-size:14px;background:var(--in)}
+.zc input:checked+span{background:var(--g);border-color:var(--g);color:#fff}.zc input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.bl{margin-top:6px}.bl button{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid var(--bd);border-top:0;background:var(--card)}.bl button:first-child{border-top:1px solid var(--bd);border-radius:10px 10px 0 0}.bl button:last-child{border-radius:0 0 10px 10px}.bl button:hover{background:var(--in)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}
+.bar.on{display:flex}@media(min-width:900px){.bar{padding-left:28px;padding-right:28px}}
+
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center}.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:17px}
+.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.bkbar{position:sticky;bottom:-18px;margin:12px -16px -18px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--bd,#e5e5e5)}
+.shx{position:sticky;top:-18px;z-index:3;margin:-18px -16px 8px;padding:10px 12px 8px;background:var(--card);text-align:right;border-radius:18px 18px 0 0}.shx button{border:1px solid var(--bd,#ddd);background:var(--card);color:var(--tx,#222);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer}
+@media(min-width:760px){.sheet{align-items:center}.sheet>div{border-radius:18px}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rq{display:flex;justify-content:space-between;padding:9px 0;border-top:1px solid var(--bd)}
+.tools{display:grid;gap:14px;max-width:640px}
+/* app-style home */.hg{grid-template-columns:repeat(3,1fr)!important;gap:22px 6px!important}@media(min-width:640px){.hg{grid-template-columns:repeat(4,1fr)!important}}@media(min-width:1000px){.hg{grid-template-columns:repeat(6,1fr)!important}}.hg .hc{background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;padding:0!important;gap:8px!important;font-size:13px;font-weight:700;justify-content:flex-start;line-height:1.2}.hg .hi{width:68px!important;height:68px!important;border-radius:20px!important;color:#fff!important;transition:transform .15s;box-shadow:0 6px 14px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}.hg .hc:hover .hi{transform:translateY(-3px)}.hg .hc:active .hi{transform:scale(.92)}.hg .hi svg{width:34px!important;height:34px!important;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}.hg .hi em{background:#ef4444!important;color:#fff!important;border:2px solid var(--card,#fff);font-weight:800}.hg .hc small{font-size:11px;font-weight:600}.hg .hc:nth-child(8n+1) .hi{background:linear-gradient(145deg,#fb923c,#ea580c)!important}.hg .hc:nth-child(8n+2) .hi{background:linear-gradient(145deg,#34d399,#059669)!important}.hg .hc:nth-child(8n+3) .hi{background:linear-gradient(145deg,#60a5fa,#2563eb)!important}.hg .hc:nth-child(8n+4) .hi{background:linear-gradient(145deg,#fbbf24,#d97706)!important}.hg .hc:nth-child(8n+5) .hi{background:linear-gradient(145deg,#f472b6,#db2777)!important}.hg .hc:nth-child(8n+6) .hi{background:linear-gradient(145deg,#a78bfa,#7c3aed)!important}.hg .hc:nth-child(8n+7) .hi{background:linear-gradient(145deg,#2dd4bf,#0d9488)!important}.hg .hc:nth-child(8n+8) .hi{background:linear-gradient(145deg,#f87171,#dc2626)!important}</style>
+</head>
+<body>
+<div id="login"></div>
+
+<div id="shell">
+  <div class="scrim" id="scrim"></div>
+  <aside class="side" id="side" aria-label="Main menu">
+    <div class="logo"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="52" height="46"/>SmartyHub</div>
+    <nav class="nav" id="nav">
+      <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
+      <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="share" data-k><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Share my store link</button>
+      <button data-v="menu" data-k><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>My products</button>
+      <button data-v="places"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Locations</button>
+      <button data-v="sales"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 14l4-4 3 3 5-6"/></svg>Branch sales</button>
+      <button data-v="mybank"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Bank details</button>
+      <button data-v="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Profile &amp; documents</button>
+      <button data-v="branches"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6"/></svg>Branch accounts</button>
+      <button data-v="stock" data-ph><svg viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v9"/></svg>My stock</button>
+      <button data-v="bulk" data-ph><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Bulk upload</button>
+      <button data-v="request" data-ph><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>Request a product</button>
+    </nav>
+    <div class="who"><b id="sn"></b><span id="role"></span> partner<button id="out"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <button class="burger" id="burger" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <button class="burger hb" id="thm" aria-label="Switch light or dark mode" title="Light or dark mode" onclick="quickTheme()"></button>
+      <button class="burger hb" id="homeb" aria-label="Home" title="Home" onclick="go('home')"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+      <div><h1 id="pt">Orders</h1><small id="hn"></small></div>
+      <span class="live" title="This page checks for new orders every 20 seconds">Live</span>
+    </header>
+    <main class="pg" id="app"></main>
+  </div>
+  <div class="bar" id="bar"><span id="barn" class="mu"></span><button class="btn" id="ssave">Save changes</button></div>
+</div>
+<div class="sheet" id="sheet"><div id="sheetc"></div></div>
+<div id="toast"></div>
+
+<script>
+const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-store",PAGE_KIND="kitchens",HINT=" Pharmacies sign in at /pharmacy. Kitchens sign in at /vendor.";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Store";
+const TITLES={home:"Home",places:"Locations",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My products",share:"Share my store link"};
+let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[];
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
+async function api(body,u){
+  const r=await fetch(u||URL_,{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&body.action!=="login"&&body.action!=="activate"){logout(j.error);throw new Error("auth")}
+  if(!r.ok)throw new Error(j.error||"Something went wrong");return j}
+function logout(msg){ISBR=false;T=null;try{localStorage.removeItem(KEY)}catch(e){}clearInterval(timer);seen=null;STK=null;DIRTY={};document.body.classList.remove("in","nav");document.title="SmartyHub Store";loginView(msg)}
+$("#out").onclick=()=>logout();
+
+/* ---------- login ---------- */
+const EYE='<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const pw=(n,a)=>`<div class="pw"><input name="${n}" type="password" autocomplete="${a}" minlength="6" required/><button type="button" class="eye" data-eye aria-label="Show password">${EYE}</button></div>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-eye]");if(!b)return;const i=b.previousElementSibling,h=i.type==="password";i.type=h?"text":"password";b.setAttribute("aria-label",h?"Hide password":"Show password")});
+let RP="",RT="";
+function loginView(msg,mode,note){
+  mode=mode||"login";const K=PH?"pharmacy":"kitchen",URLR=(C.url||"")+"/functions/v1/partner-register";
+  const tab=(m,l)=>`<button data-m="${m}" class="${mode===m?"on":""}">${l}</button>`;
+  const fields=mode==="login"?`<label class="l">Phone number (your WhatsApp number)</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Password</label>${pw("w","current-password")}`
+   :mode==="create"?`<label class="l">Store name</label><input name="b" maxlength="60" autocomplete="organization" required/><label class="l">WhatsApp number</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" placeholder="08012345678" required/><label class="l">Email (optional)</label><input name="e" type="email" autocomplete="email"/><label class="l">Choose a password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}<label style="display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;font-size:14px"><input type="checkbox" name="ag" style="margin-top:3px"/><span>I agree to the <a href="partner-terms.html" target="_blank" rel="noopener">Partner Terms</a>.</span></label>`
+   :mode==="forgot"?`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" value="${esc(RP)}" required/>`
+   :mode==="reset"?`<label class="l">New password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}`
+   :`<label class="l">Phone number you registered with</label><input name="p" type="tel" inputmode="numeric" autocomplete="username" required/><label class="l">Activation code</label><input name="c" autocapitalize="characters" autocomplete="off" required/><fieldset id="npw" hidden disabled style="border:0;padding:0;margin:0"><label class="l">Choose your password</label>${pw("w","new-password")}<label class="l">Type the password again</label>${pw("w2","new-password")}</fieldset>`;
+  const btn=mode==="login"?"Log in":mode==="create"?"Create account":mode==="forgot"?"Send me a code":mode==="reset"?"Save new password":"Activate";
+  const help=mode==="login"?`<a href="#" id="fgl" style="font-weight:700">Forgot password?</a>`
+   :mode==="forgot"?"We email a reset link to the email you used to sign up. No email on your account? Message SmartyHub on WhatsApp and we will send a new activation code."
+   :mode==="reset"?"Choose the new password you want to use."
+   :mode==="create"?"After you sign up, SmartyHub sends you an activation code on WhatsApp. Then you add your bank details, address and delivery areas inside your dashboard."
+   :"Enter the code SmartyHub sent you on WhatsApp. It is used once.";
+  $("#login").innerHTML=`<section class="lform"><div class="lbox"><div class="lhead"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgl" width="120" height="107"/><h1>SmartyHub ${PH?"Pharmacy":"Store"}</h1><p>${PH?"Keep your stock and prices up to date. Orders go to the cheapest pharmacy that has everything.":"Keep this page open and new paid orders appear here automatically."}</p></div><div class="seg">${tab("login","Log in")}${tab("create","Create account")}${tab("code","Have a code?")}</div>
+  <form id="lf">${fields}<p class="err" id="er">${esc(msg||"")}</p>${note?`<p style="color:var(--g);font-weight:600;margin:10px 0 0">${esc(note)}</p>`:""}<button class="btn f" id="lb" style="margin-top:12px">${btn}</button></form>
+  <p class="mu" style="margin-top:14px">${help}</p></div></section>`;
+  document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>loginView("",b.dataset.m));
+  const fg=$("#fgl");if(fg)fg.onclick=e=>{e.preventDefault();loginView("","forgot")};
+  $("#lf").onsubmit=async e=>{e.preventDefault();const f=e.target,b=$("#lb"),er=$("#er");er.textContent="";
+    const pwOn=f.w&&!f.w.disabled;
+    if(pwOn&&mode!=="login"&&f.w.value!==f.w2.value){er.textContent="The two passwords do not match.";return}
+    if(mode==="create"&&!f.ag.checked){er.textContent="Please tick the box to agree to the Partner Terms.";return}
+    b.disabled=true;b.textContent="Please wait…";
+    try{
+      if(mode==="forgot"){const j=await api({action:"reset_request",kind:PAGE_KIND,phone:f.p.value});RP=f.p.value;
+        if(j.sent){loginView("","login","We emailed a reset link to "+(j.hint||"your email")+". Open it on this phone to choose a new password. Check spam too.");return}
+        er.textContent="We have no email for this number, or it is not an active account. Message SmartyHub on WhatsApp and we will send a new activation code.";b.disabled=false;b.textContent=btn;return}
+      if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,access_token:RT,password:f.w.value});RT="";history.replaceState(null,"",location.pathname);loginView("","login","Password changed. Log in with your new password.");return}
+      if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
+      if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
+        $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="52" height="46"/>SmartyHub ${PH?"Pharmacy":"Store"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
+        $("#goc").onclick=()=>loginView("","code");return}
+      const body={action:"activate",kind:PAGE_KIND,phone:f.p.value,code:f.c.value};if(pwOn)body.password=f.w.value;
+      const j=await api(body,URLR);
+      if(j.need_password){$("#npw").hidden=false;$("#npw").disabled=false;er.textContent="Choose your password to finish.";b.disabled=false;b.textContent="Activate";return}
+      loginView("","login","Your account is active. Log in with your password.")}
+    catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;er.textContent=m+(mode==="login"&&/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=btn}}}
+
+
+/* ---------- shell + nav ---------- */
+const openNav=o=>document.body.classList.toggle("nav",o);
+$("#burger").onclick=()=>openNav(true);$("#scrim").onclick=()=>openNav(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){openNav(false);closeSheet()}});
+$("#nav").onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;go(b.dataset.v)};
+const dirtyN=()=>VIEW==="stock"?Object.keys(DIRTY).length:VIEW==="menu"?Object.keys(MDIRTY).length:0;
+/* ---------- light / dark mode + profile and documents ---------- */
+const DK=typeof PAGE_KIND!=="undefined"?PAGE_KIND:(location.pathname.includes("pharmacy")?"suppliers":"kitchens");
+const SUN='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',MOON='<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+function setTheme(t){try{if(t==="auto"){localStorage.removeItem("sh-theme");document.documentElement.removeAttribute("data-theme")}else{localStorage.setItem("sh-theme",t);document.documentElement.setAttribute("data-theme",t)}}catch(e){}const b=$("#thm");if(b)b.innerHTML=isDark()?SUN:MOON}
+function curTheme(){try{return localStorage.getItem("sh-theme")||"auto"}catch(e){return"auto"}}
+function isDark(){const t=curTheme();return t==="dark"||(t==="auto"&&matchMedia("(prefers-color-scheme:dark)").matches)}
+function quickTheme(){setTheme(isDark()?"light":"dark")}
+{const b=$("#thm");if(b)b.innerHTML=isDark()?SUN:MOON}
+function b64(f){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=()=>no(new Error("Could not read the file."));r.readAsDataURL(f)})}
+async function fileData(f){
+  if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){if(f.size>3e6)throw new Error("That PDF is too big. Keep it under 3 MB.");return{mime:"application/pdf",b64:await b64(f)}}
+  if(!/^image\//.test(f.type))throw new Error("Upload a photo or a PDF.");
+  const url=URL.createObjectURL(f);
+  const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("Could not read that photo."));i.src=url});
+  const s=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  return{mime:"image/jpeg",b64:c.toDataURL("image/jpeg",.82).split(",")[1]}}
+/* ---- profile, verification, terms, notifications ---- */
+let PJ=null,STG={},LASTST=null;
+const BELL='<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>';
+const ST_TAG={approved:'<span class="tag g">Approved</span>',pending:'<span class="tag w">Awaiting approval</span>',declined:'<span class="tag r" style="background:#fde8e8;color:#b42318">Declined</span>',none:'<span class="tag w">Not submitted</span>'};
+async function profileSheet(gate,cached){
+  if(!cached||!PJ){try{PJ=await api({action:"doc_list",token:T})}catch(e){if(e.message==="auth")return;toast(e.message);return}}
+  const j=PJ,th=curTheme(),PHm=DK==="suppliers",st=j.state||(j.verified?"approved":"none"),locked=st==="approved";
+  const has=k=>STG[k]||(j.docs||[]).find(x=>x.doc===k);
+  const row=(k,label,req)=>{const d=(j.docs||[]).find(x=>x.doc===k),s=STG[k];
+    const line=s?`<span style="color:var(--g)">Ready to send · ${esc(s.name)}</span>`:d?"Uploaded "+new Date(d.created_at).toLocaleDateString("en-NG",{day:"numeric",month:"short"})+" · "+esc(d.filename||""):"Not uploaded yet";
+    return `<div class="rq" style="align-items:center;gap:10px"><div style="min-width:0"><b>${label}</b> <span class="mu">${req}</span><div class="mu" style="word-break:break-all">${line}</div></div>${locked?"":`<label class="btn o s" style="cursor:pointer;flex:none">${d||s?"Replace":"Choose file"}<input type="file" accept="image/*,.pdf" data-doc="${k}" hidden/></label>`}</div>`};
+  const ready=has("nin")&&(!PHm||has("cac")),staged=Object.keys(STG).length>0;
+  let verif="";
+  if(j.branch)verif='<p class="mu">Documents are managed by the main account.</p>';
+  else{
+    const msg=st==="approved"?"SmartyHub has verified you. You can receive orders.":st==="pending"?"SmartyHub has your documents and will review them soon. We will notify you here.":st==="declined"?`<b style="color:#b42318">Declined:</b> ${esc(j.reason||"Please check your documents.")} Fix it and submit again.`:(PHm?"Pharmacies must upload NIN and CAC, then tap Submit.":"Upload your NIN, then tap Submit. CAC is optional for home kitchens with no business name.");
+    verif=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>Verification</b>${ST_TAG[st]||""}</div><p class="mu" style="margin:0 0 6px">${msg}</p>
+    ${row("nin","NIN (ID)","Required")}${row("cac","CAC certificate",PHm?"Required":"Optional")}
+    ${locked?"":`<button class="btn f" id="docsub" style="margin-top:12px" ${ready&&(st!=="pending"||staged)?"":"disabled"}>${st==="pending"?"Send updated documents":"Submit for approval"}</button>`}
+    <p class="mu" style="margin:10px 0 0">A clear photo or a PDF. Only SmartyHub can see these documents.</p>`}
+  openSheet(`<h3>Profile and documents</h3>
+  <p class="mu" style="margin:0 0 6px"><b>Appearance</b></p>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">${[["light","Light"],["dark","Dark"],["auto","Auto"]].map(([k,l])=>`<button type="button" class="btn ${th===k?"":"o"} s" data-theme="${k}">${l}</button>`).join("")}</div>
+  ${verif}
+  ${j.branch?"":`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px"><div><b>Policies</b><div class="mu">Partner Terms${j.terms_at?" · accepted "+new Date(j.terms_at).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):""}</div></div><button class="btn o s" id="termsb">Read</button></div>`}
+  <button class="btn o f" style="margin-top:16px" data-close>${gate?"Later":"Close"}</button>`)}
+async function termsSheet(force){
+  let html="";
+  try{const r=await fetch("partner-terms.html",{cache:"no-cache"});const d=new DOMParser().parseFromString(await r.text(),"text/html");html=(d.querySelector("#terms")||{}).innerHTML||""}catch(e){}
+  if(!html)html='<p>Could not load the terms here. <a href="partner-terms.html" target="_blank" rel="noopener">Open the Partner Terms</a>.</p>';
+  if(force)window.SHEETLOCK=true;
+  openSheet(`<h3>SmartyHub Partner Terms</h3><div style="max-height:52vh;overflow:auto;border:1px solid var(--bd);border-radius:12px;padding:4px 14px;margin-bottom:12px;font-size:14px">${html}</div>
+  ${force?`<label style="display:flex;gap:10px;align-items:flex-start;margin:6px 0 12px"><input type="checkbox" id="tag" style="margin-top:4px"/><span>I have read and I agree to the SmartyHub Partner Terms.</span></label><button class="btn f" id="tacc" disabled>Agree and continue</button>`:`<button class="btn o f" data-close>Close</button>`}`)}
+async function afterLoad(){
+  try{
+    PJ=await api({action:"doc_list",token:T});
+    bellPoll();setInterval(bellPoll,60000);
+    if(PJ.terms_ok===false){await termsSheet(true);return}
+    gateCheck();
+  }catch(e){}
+}
+function gateCheck(){
+  const st=PJ&&PJ.state;if(st!=="none"&&st!=="declined")return;
+  let seen="";try{seen=sessionStorage.getItem("sh-gate")||""}catch(e){}
+  if(seen===st)return;try{sessionStorage.setItem("sh-gate",st)}catch(e){}
+  profileSheet(true,true)}
+function bellMount(){if($("#bell"))return;const b=document.createElement("button");b.className="burger hb";b.id="bell";b.setAttribute("aria-label","Notifications");b.style.position="relative";b.innerHTML=BELL+'<span id="bellb" style="display:none;position:absolute;top:4px;right:4px;min-width:17px;height:17px;border-radius:9px;background:#d92d20;color:#fff;font:700 11px/17px system-ui;text-align:center;padding:0 4px"></span>';b.onclick=bellSheet;$("#thm").after(b)}
+async function bellPoll(){
+  try{const j=await api({action:"notices_list",token:T});bellMount();const x=$("#bellb");x.style.display=j.unread?"block":"none";x.textContent=j.unread>9?"9+":j.unread;
+    if(LASTST&&j.state!==LASTST){PJ=null;if(j.state==="declined"){toast("Your verification was declined. Tap the bell to see why.");PJ=await api({action:"doc_list",token:T});profileSheet(true,true)}else if(j.state==="approved")toast("You are approved. You can now receive orders.")}
+    LASTST=j.state}catch(e){}}
+async function bellSheet(){
+  try{const j=await api({action:"notices_list",token:T});
+    openSheet(`<h3>Notifications</h3>${(j.notices||[]).length?(j.notices||[]).map(n=>`<div class="rq" style="display:block;${n.read_at?"":"border-left:4px solid var(--g);padding-left:10px"}"><b>${esc(n.title)}</b><div>${esc(n.body||"")}</div><div class="mu">${new Date(n.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</div></div>`).join(""):'<p class="mu">No notifications yet.</p>'}<button class="btn o f" style="margin-top:16px" data-close>Close</button>`);
+    if(j.unread){await api({action:"notices_read",token:T});const x=$("#bellb");if(x)x.style.display="none"}}
+  catch(e){if(e.message!=="auth")toast(e.message)}}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-theme]");if(b){setTheme(b.dataset.theme);profileSheet(false,true);return}
+  if(e.target.id==="termsb"){termsSheet(false);return}
+  if(e.target.id==="docsub"){docSubmit(e.target);return}
+  if(e.target.id==="tacc"){termsAccept(e.target)}});
+document.addEventListener("change",async e=>{const t=e.target;if(!t.matches)return;
+  if(t.id==="tag"){const a=$("#tacc");if(a)a.disabled=!t.checked;return}
+  if(!t.matches("input[data-doc]"))return;const f=t.files&&t.files[0];if(!f)return;
+  try{const d=await fileData(f);STG[t.dataset.doc]={name:f.name,mime:d.mime,b64:d.b64};profileSheet(false,true)}
+  catch(err){toast(err.message||"Could not read that file")}});
+async function docSubmit(btn){
+  btn.disabled=true;btn.textContent="Sending…";
+  try{for(const k of Object.keys(STG)){const s=STG[k];await api({action:"doc_upload",token:T,doc:k,filename:s.name,mime:s.mime,data:s.b64});delete STG[k]}
+    await api({action:"doc_submit",token:T});PJ=await api({action:"doc_list",token:T});toast("Sent. SmartyHub will review and notify you.");LASTST=PJ.state;profileSheet(false,true)}
+  catch(err){if(err.message!=="auth"){toast(err.message||"Could not send");btn.disabled=false;btn.textContent="Submit for approval"}}}
+async function termsAccept(btn){
+  btn.disabled=true;
+  try{await api({action:"terms_accept",token:T});window.SHEETLOCK=false;closeSheet();PJ=await api({action:"doc_list",token:T});toast("Thank you. Terms accepted.");gateCheck()}
+  catch(err){if(err.message!=="auth"){toast(err.message||"Could not save");btn.disabled=false}}}
+function go(v){
+  if(v==="profile"){openNav(false);profileSheet();return}
+  if(v==="mybank"){openNav(false);myBank();return}
+  if(v!==VIEW&&dirtyN()){if(!confirm("You have unsaved changes. Leave without saving?"))return;if(VIEW==="stock"){DIRTY={};STK=null}else{MDIRTY={};MENU=null}}
+  VIEW=v;openNav(false);paint();window.scrollTo(0,0);
+  if(v==="home"){if(VG){VG=false;IGN=1;try{history.back()}catch(e){IGN=0}}}else if(!VG){VG=true;hpush()}}
+function homeView(){
+  const bs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!b.hidden&&b.dataset.v!=="home");
+  $("#bar").classList.remove("on");
+  $("#app").innerHTML='<p class="mu hp">Tap a card to open it. The menu button still works as a shortcut.</p><div class="hg">'+bs.map(b=>{const lab=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim(),nb=b.querySelector("b"),n=nb&&!nb.hidden?nb.textContent:"";return `<button class="hc" data-v="${b.dataset.v}"><span class="hi">${b.querySelector("svg").outerHTML}${n?`<em>${esc(n)}</em>`:""}</span><span class="hl">${esc(lab)}</span></button>`}).join("")+'</div>';
+  $("#app").querySelectorAll(".hc").forEach(c=>c.onclick=()=>go(c.dataset.v))}
+function paint(){
+  $("#homeb").style.display=VIEW==="home"?"none":"";
+  if(VIEW==="home"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES.home;$("#hn").textContent=NAME;$("#sn").textContent=NAME;homeView();return}
+  if(VIEW==="sales"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#bar").classList.remove("on");salesView();return}
+  if(VIEW==="branches"){document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));$("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#bar").classList.remove("on");branchView();return}
+  document.querySelectorAll("#nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===VIEW));
+  $("#pt").textContent=TITLES[VIEW];$("#hn").textContent=NAME;$("#sn").textContent=NAME;
+  $("#bar").classList.remove("on");
+  if(VIEW==="orders")drawOrders();
+  else if(VIEW==="stock")stockView();
+  else if(VIEW==="bulk")bulkView();
+  else if(VIEW==="menu")menuView();
+  else if(VIEW==="places")locationView();
+  else if(VIEW==="share")shareView();
+  else requestView()}
+function start(){
+  $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);document.querySelectorAll("[data-k]").forEach(b=>b.hidden=PH);
+  document.body.classList.add("in");sndBar();VIEW="home";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
+  load(true);clearInterval(timer);timer=setInterval(()=>{load()},20000)}
+
+/* ---------- orders ---------- */
+const ago=d=>{const m=Math.max(0,Math.round((Date.now()-new Date(d))/60000));return m<1?"just now":m<60?m+" min ago":m<1440?Math.floor(m/60)+" h ago":Math.floor(m/1440)+" d ago"};
+function action(o){if(o.status==="new")return["accept","Accept and call a rider"];if(o.status==="preparing"&&!o.ready)return["ready","Mark ready for pickup"];return null}
+function stat(o){
+  if(o.status==="new")return'<span class="tag w">New</span>';
+  if(o.status==="preparing")return o.ready?'<span class="tag b">Ready for pickup</span>':'<span class="tag w">Preparing</span>';
+  if(o.status==="out")return'<span class="tag b">On the way</span>';
+  return'<span class="tag g">Delivered</span>'}
+function card(o,i){
+  const a=action(o),done=o.status==="delivered";
+  const items=`<ul>${o.items.map(x=>`<li><b>${esc(x.q)} ×</b> ${esc(x.n)}${x.o?` <span class="mu">(${esc(x.o)})</span>`:""}</li>`).join("")}</ul>`;
+  const rb=o.rider?`<div class="note"><b>Rider:</b> ${esc(o.rider)}${o.rider_phone?` · <a href="tel:${esc(o.rider_phone)}">${esc(o.rider_phone)}</a>`:""}</div>`:(o.status==="preparing"?`<div class="note mu">${o.sent?"Looking for a rider…":"Sending to riders…"}</div>`:"");
+  const picked=o.status==="out"||o.status==="delivered",pb=o.paid?`<div class="note"><b>Paid ✓</b> ${fmt(o.earn)} sent to your bank account.</div>`:(picked?`<div class="note mu">Your payment is on its way. It can take a few minutes.</div>`:(o.rider?`<div class="note mu">You are paid as soon as the rider confirms pickup.</div>`:""));
+  return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}${o.branch&&String(o.branch).toLowerCase()!==String(NAME).toLowerCase()?` <span class="tag">${esc(o.branch)}</span>`:""}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
+  ${items}${o.note?`<p class="mu">Note: ${esc(o.note)}</p>`:""}<p class="mu" style="margin:0">Area: ${esc(o.zone||"")}</p>${rb}${pb}
+  ${a&&!done?`<button class="btn f" style="margin-top:12px" data-i="${i}" data-a="${a[0]}">${a[1]}</button>`:""}${PH&&o.status==="new"?`<button class="btn d f" style="margin-top:8px" data-i="${i}" data-a="decline">I can't supply this order</button>`:""}</article>`}
+let OTAB='active';function otab(t){OTAB=t;drawOrders()}
+function drawOrders(){
+  const act=LIST.filter(o=>o.status!=="delivered").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)),dn=LIST.filter(o=>o.status==="delivered").sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const wk=o=>Date.now()-new Date(o.created_at)<864e5*7,pk=o=>o.status==="out"||o.status==="delivered";
+  const paid=LIST.filter(o=>o.paid&&wk(o)).reduce((a,o)=>a+o.earn,0),wait=LIST.filter(o=>pk(o)&&!o.paid).reduce((a,o)=>a+o.earn,0),prog=LIST.filter(o=>!pk(o)).reduce((a,o)=>a+o.earn,0);
+  $("#app").innerHTML=`<div class="stats"><div class="card stat"><span>Paid to your bank (7 days)</span><b>${fmt(paid)}</b></div><div class="card stat"><span>Picked up, waiting for payment</span><b>${fmt(wait)}</b></div><div class="card stat"><span>In progress</span><b>${fmt(prog)}</b></div></div>
+  <div class="seg" style="margin-top:0"><button class="${OTAB==='done'?'':'on'}" onclick="otab('active')">Active (${act.length})</button><button class="${OTAB==='done'?'on':''}" onclick="otab('done')">History (${dn.length})</button></div>${OTAB==='done'?`${dn.length?`<div class="ogrid">${dn.slice(0,60).map(o=>`<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(o.ref)}</b><span>${fmt(o.earn)}</span></div><div class="mu">${o.items.map(x=>x.q+"× "+esc(x.n)).join(", ")}</div></div>`).join("")}</div>`:'<div class="card empty">Nothing delivered yet.</div>'}`:`${act.length?`<div class="ogrid">${act.map(o=>card(o,LIST.indexOf(o))).join("")}</div>`:'<div class="card empty">No active orders right now. New paid orders appear here automatically.</div>'}`}`}
+function render(d){
+  LIST=d.orders;NAME=d.name;ISBR=!!d.parent;BRA=d.branch_accounts||[];applyRole();if(!window.__chk){window.__chk=1;afterLoad()}const n=LIST.filter(o=>o.status!=="delivered").length,b=$("#nb");
+  b.hidden=!n;b.textContent=n;if(VIEW==="home")homeView();document.title=(n?"("+n+") ":"")+"SmartyHub Store";$("#hn").textContent=NAME;$("#sn").textContent=NAME;
+  if(VIEW==="orders")drawOrders()}
+async function load(first){
+  if(busy)return;busy=true;
+  try{const d=await api({action:"orders",token:T});
+    const fresh=d.orders.filter(o=>o.status==="new").map(o=>o.ref);
+    updateRing(fresh);seen=new Set(fresh);render(d)}
+  catch(e){if(e.message!=="auth"&&first&&VIEW==="orders")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}
+  busy=false}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-a]");if(!b)return;const o=LIST[+b.dataset.i];if(!o)return;
+  
+  if(b.dataset.a==="decline"&&!confirm("Decline "+o.ref+"? It will be offered to another pharmacy."))return;
+  b.disabled=true;b.textContent="Please wait…";
+  try{await api({action:"update",action2:b.dataset.a,ref:o.ref,token:T});toast("Updated");busy=false;load()}
+  catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;busy=false;load()}});
+
+/* ---------- stock by category ---------- */
+const catOf=x=>x.cat||"Other";
+async function loadReqs(){
+  try{const q=await api({action:"request_list",token:T},URLX);REQ=q.requests||[]}catch(e){if(e.message==="auth")throw e;REQ=[]}}
+async function stockView(){
+  if(STK){drawStock();return}
+  $("#app").innerHTML='<p class="empty">Loading your products…</p>';
+  try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};await loadReqs();if(VIEW==="stock")drawStock()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function catList(){const m=new Map();STK.forEach(x=>m.set(catOf(x),(m.get(catOf(x))||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))}
+function catBtns(cl,cls){return`<button class="${cls} ${CAT==="all"?"on":""}" data-cat="all">All products <span>${STK.length}</span></button>`+cl.map(([c,n])=>`<button class="${cls} ${CAT===c?"on":""}" data-cat="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join("")}
+function drawStock(){
+  const cl=catList();if(CAT!=="all"&&!cl.some(c=>c[0]===CAT))CAT="all";
+  $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${catBtns(cl,"cat")}</aside><section>
+  <div class="chips m"><button class="chip on" id="catopen" style="background:var(--card);color:var(--tx)"><span style="display:inline-flex;gap:6px;align-items:center"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Categories</span></button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${CAT===c?"on":""}" data-cat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
+  <div class="tb"><div class="sr"><input type="search" id="sq" placeholder="Search by name, brand or size" value="${esc(Q)}"/></div><select id="sf" aria-label="Filter"><option value="all">All items</option><option value="need">Needs cost</option><option value="in">In stock</option><option value="out">Out of stock</option></select></div>
+  <div class="cnt"><b id="ct"></b><span class="mu" id="cs"></span></div>
+  <div class="lh"><span>Product</span><span>Your cost (₦)</span><span>Quantity</span><span>Availability</span></div><div id="rows"></div></section></div>`;
+  $("#sf").value=FLT;drawRows();bar()}
+function match(x){
+  if(CAT!=="all"&&catOf(x)!==CAT)return false;
+  if(Q&&!norm(x.n+" "+x.b+" "+catOf(x)+" "+(x.pack||"")).includes(norm(Q)))return false;
+  if(FLT==="need")return x.cost==null||x.cost==="";if(FLT==="in")return!!x.in_stock;if(FLT==="out")return!x.in_stock;return true}
+function offer(x){return!x.in_stock?'<span class="tag">Not offered</span>':(x.cost==null||x.cost===""?'<span class="tag w">Needs cost</span>':'<span class="tag g">Offered</span>')}
+function row(x){
+  const n=esc(x.n);
+  return`<div class="prow" data-r="${n}"><div class="pn">${n}<span class="mu">${esc(x.b||"")}${x.pack?(x.b?" · ":"")+esc(x.pack):""}</span><span class="st">${offer(x)}</span></div>
+  <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${n}" data-n="${n}" data-f="cost" value="${x.cost??""}"/></div>
+  <div><span class="fl">Quantity</span><input type="number" min="0" inputmode="numeric" aria-label="Quantity for ${n}" data-n="${n}" data-f="qty" value="${x.qty??""}"/></div>
+  <label class="sw"><span>In stock</span><input type="checkbox" data-n="${n}" data-f="in_stock" ${x.in_stock?"checked":""}/><i></i></label></div>`}
+function drawRows(){
+  const r=STK.filter(match);$("#ct").textContent=CAT==="all"?"All products":CAT;$("#cs").textContent=r.length+" of "+STK.length+" shown";
+  $("#rows").innerHTML=r.map(row).join("")||'<div class="card empty">No products match. Try another category or clear the search.</div>'}
+function bar(){const n=dirtyN();$("#bar").classList.toggle("on",n>0);$("#barn").textContent=n+" unsaved change"+(n===1?"":"s")}
+function setCat(c){CAT=c;closeSheet();drawStock();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-cat]");if(c&&STK)return setCat(c.dataset.cat);
+  if(e.target.closest("#catopen"))openSheet(`<h3>Categories</h3><p class="mu" style="margin:0 0 10px">Choose a category to see its products.</p><div class="catlist">${catBtns(catList(),"cat")}</div>`)});
+document.addEventListener("input",e=>{if(e.target.id==="sq"){Q=e.target.value;drawRows()}});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="sf"){FLT=t.value;drawRows();return}
+  if(t.id==="m_f"&&t.files[0]){const i=$("#m_i"),f=t.files[0];PHOTO=shrink(f);PHOTO.then(d=>{i.src=d;i.style.display="block"}).catch(e=>{PHOTO=null;t.value="";toast(e.message)})}
+  if(t.id==="m_v"&&t.files[0]){const f=t.files[0];if(!/^video\/(mp4|webm|quicktime)$/.test(f.type)||f.size>30e6){t.value="";toast("Use an MP4 video under 30 MB (about 30 seconds).");return}VIDEO=f.arrayBuffer().then(b=>new Blob([b],{type:f.type}));VIDEO.catch(()=>{VIDEO=null;t.value="";toast("Could not read that video. Save it to your phone gallery, then pick it again.")});const p=$("#m_vp");p.src=URL.createObjectURL(f);p.style.display="block"}});
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  const t=e.target;if(!t||!t.dataset||!t.dataset.n||!STK)return;const it=STK.find(x=>x.n===t.dataset.n);if(!it)return;
+  if(ev==="input"&&t.type==="checkbox")return;
+  it[t.dataset.f]=t.type==="checkbox"?t.checked:(t.value===""?null:+t.value);it.set=true;DIRTY[it.n]=1;
+  const r=t.closest(".prow");if(r)r.querySelector(".st").innerHTML=offer(it);bar()}));
+async function saveStock(){
+  const s=$("#ssave"),rows=Object.keys(DIRTY).map(n=>{const x=STK.find(y=>y.n===n);return{n,in_stock:x.in_stock,qty:x.qty,cost:x.cost}});
+  if(!rows.length)return;s.disabled=true;s.textContent="Saving…";
+  try{for(let i=0;i<rows.length;i+=100)await api({action:"stock_save",token:T,rows:rows.slice(i,i+100)});
+    const noCost=rows.some(r=>r.in_stock&&r.cost==null);DIRTY={};if(VIEW==="stock")drawStock();bar();toast(noCost?"Saved. Items with no cost are not offered until you add a cost.":"Saved")}
+  catch(err){if(err.message!=="auth")toast(err.message)}
+  s.disabled=false;s.textContent="Save changes"}
+$("#ssave").onclick=()=>VIEW==="menu"?saveMenu():saveStock();
+window.addEventListener("beforeunload",e=>{if(Object.keys(DIRTY).length||Object.keys(MDIRTY).length){e.preventDefault();e.returnValue=""}});
+
+/* ---------- sheets ---------- */
+/* sheets: close button, no background scroll, phone back button */
+let HG=0,IGN=0,SG=false,VG=false;
+const hpush=()=>{try{history.pushState({g:1},"")}catch(e){}};
+function lockBody(on){document.documentElement.style.overflow=on?"hidden":"";document.body.style.overflow=on?"hidden":""}
+function openSheet(h){
+  $("#sheetc").innerHTML=(window.SHEETLOCK?"":'<div class="shx"><button type="button" aria-label="Close" onclick="closeSheet()">&#10005; Close</button></div>')+h;
+  $("#sheet").classList.add("on");lockBody(true);$("#sheetc").parentNode.scrollTop=0;
+  if(!SG){SG=true;hpush()}}
+function closeSheet(){if(window.SHEETLOCK)return;const s=$("#sheet");if(!s.classList.contains("on"))return;s.classList.remove("on");lockBody(false);
+  if(SG){SG=false;IGN=1;try{history.back()}catch(e){IGN=0}}}
+addEventListener("popstate",()=>{
+  if(IGN){IGN=0;return}
+  const s=$("#sheet");
+  if(s&&s.classList.contains("on")){if(window.SHEETLOCK){hpush();return}s.classList.remove("on");lockBody(false);SG=false;return}
+  if(typeof VIEW!=="undefined"&&VIEW!=="home"){VG=false;go("home")}
+});
+$("#sheet").onclick=e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]"))closeSheet()};
+async function shrink(file){
+  const bad=()=>new Error("Could not read that photo. Save it to your phone gallery or screenshot it, then pick it again.");
+  const load=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u});
+  let img;
+  try{const d=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});img=await load(d)}
+  catch(e){try{img=await createImageBitmap(file)}catch(x){throw bad()}}
+  let w=1000,q=.72,out="";
+  const run=()=>{const s=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);out=c.toDataURL("image/jpeg",q)};
+  run();while(out.length*.75>450000&&w>400){w-=200;q=Math.max(.5,q-.05);run()}
+  return out}
+let PHOTO=null,VIDEO=null,VSTAT={};
+const URLV=(C.url||"")+"/functions/v1/dish-video";
+async function sendVideo(id,f){
+  const j=await api({action:"sign",token:T,id,type:f.type},URLV);
+  let r;try{r=await fetch(j.url,{method:"PUT",headers:{"Content-Type":f.type},body:f})}catch(e){throw new Error("The network dropped while sending the file.")}
+  if(!r.ok)throw new Error("Video upload failed. Check your network and try again.");
+  await api({action:"save",token:T,id,path:j.path},URLV)}
+
+
+/* ---------- delivery areas (coverage) + full address ---------- */
+const lgaOf=z=>String(z).split(" — ")[0],areaOf=z=>String(z).split(" — ").slice(1).join(" — ")||String(z);
+function zonePicker(all,sel,nm){
+  const g=new Map();(all||[]).forEach(z=>{const k=lgaOf(z);if(!g.has(k))g.set(k,[]);g.get(k).push(z)});
+  const S=new Set(sel||[]),tot=(all||[]).filter(z=>S.has(z)).length;
+  return`<details class="zdr" ${tot?"":"open"}><summary><b>Choose delivery areas</b><span class="zdn">${tot} selected</span></summary><div class="zq"><input type="search" id="zq" placeholder="Search an area, e.g. Lekki" autocomplete="off"/><div class="zqa"><button type="button" class="btn o s" data-zall="1">All Lagos</button><button type="button" class="btn o s" data-zall="0">Clear</button></div></div>
+  <div class="zp">${[...g].map(([lga,zs])=>{const n=zs.filter(z=>S.has(z)).length;return`<details class="lga" ${n?"open":""}><summary><span class="ln">${esc(lga)}</span><span class="lc">${n}/${zs.length}</span><label class="la" onclick="event.stopPropagation()"><input type="checkbox" data-lga style="width:auto" ${n===zs.length?"checked":""}/> All</label></summary><div class="za">${zs.map(z=>`<label class="zc"><input type="checkbox" name="${nm}" value="${esc(z)}" ${S.has(z)?"checked":""}/><span>${esc(areaOf(z))}</span></label>`).join("")}</div></details>`}).join("")||'<span class="mu">SmartyHub has not added delivery areas yet.</span>'}</div></details>`}
+function zoneCount(root){const dn=(root.closest?root.closest(".zdr"):null)||document.querySelector(".zdr");if(dn){const c=dn.querySelectorAll(".za input:checked").length,e=dn.querySelector(".zdn");if(e)e.textContent=c+" selected"}root.querySelectorAll(".lga").forEach(l=>{const a=[...l.querySelectorAll(".za input")],n=a.filter(i=>i.checked).length;l.querySelector(".lc").textContent=n+"/"+a.length;l.querySelector("input[data-lga]").checked=n===a.length});const c=$("#cv_n");if(c)c.textContent=root.querySelectorAll(".za input:checked").length}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.matches)return;
+  if(t.matches("input[data-lga]")){t.closest(".lga").querySelectorAll(".za input").forEach(i=>{i.checked=t.checked})}
+  if(t.matches("input[data-lga], .za input")){zoneCount(t.closest(".zp")||document)}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-zall]");if(!b)return;const z=document.querySelector(".zp");if(!z)return;z.querySelectorAll(".za input").forEach(i=>{i.checked=b.dataset.zall==="1"});z.querySelectorAll(".lga").forEach(l=>{l.open=b.dataset.zall==="1"});zoneCount(z)});
+document.addEventListener("input",e=>{if(e.target.id!=="zq")return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll(".zp .lga").forEach(l=>{let any=false;l.querySelectorAll(".zc").forEach(c=>{const m=!q||c.textContent.toLowerCase().includes(q)||l.querySelector(".ln").textContent.toLowerCase().includes(q);c.style.display=m?"":"none";if(m)any=true});l.style.display=any?"":"none";if(q&&any)l.open=true})});
+/* ---------- Locations: pickup location (branch name, full address, nearest bus stop) + delivery areas ---------- */
+const MAPS=!!window.SHO_MAPS_KEY; /* the map pin appears here as soon as a map key is connected (window.SHO_MAPS_KEY in supabase-config.js) */
+let LOC=null,LATLNG=null;
+async function locationView(){
+  $("#app").innerHTML='<p class="empty">Loading…</p>';
+  try{LOC=await api({action:"location_get",token:T});if(!LOC||!Array.isArray(LOC.mine)||!Array.isArray(LOC.zones))throw new Error("The Locations feature is not on your server yet. Deploy the latest partner-api (in the Smartyhub organic project), then reload this page.");LATLNG=null;if(VIEW==="places")drawLocation()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function drawLocation(){
+  $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="card"><b>Pickup location</b>
+  <label class="l">Branch name</label><input id="lc_n" maxlength="60" value="${esc(LOC.label)}" placeholder="e.g. Ikeja"/>
+  <label class="l">Full address</label><input id="lc_a" maxlength="200" value="${esc(LOC.address)}" placeholder="e.g. 12 Allen Avenue, Ikeja, Lagos"/>
+  <label class="l">Nearest bus stop</label><input id="lc_b" maxlength="80" value="${esc(LOC.bus_stop)}" placeholder="e.g. Allen Roundabout"/>
+  ${MAPS?`<label class="l">Map pin</label><button class="btn o" id="lc_pin" type="button">Use my current location</button><p class="mu" id="lc_pr" style="margin:6px 0 0">${LOC.pin?"Pin saved ✓":""}</p>`:""}</div>
+  <div class="card"><b>Delivery areas</b> <span class="mu">(<span id="cv_n">${LOC.mine.length}</span> selected)</span>${zonePicker(LOC.zones,LOC.mine,"cv_z")}</div>
+  <button class="btn f" id="lc_s">Save</button></div>`}
+document.addEventListener("click",async e=>{
+  const pin=e.target.closest("#lc_pin");
+  if(pin){if(!navigator.geolocation)return toast("This phone cannot share its location.");pin.disabled=true;pin.textContent="Getting location…";
+    navigator.geolocation.getCurrentPosition(p=>{LATLNG={lat:p.coords.latitude,lng:p.coords.longitude};pin.disabled=false;pin.textContent="Use my current location";$("#lc_pr").textContent="Pin ready ✓ Save to keep it"},()=>{pin.disabled=false;pin.textContent="Use my current location";toast("Allow location access, or save without the pin.")},{enableHighAccuracy:true,timeout:15000});return}
+  const b=e.target.closest("#lc_s");if(!b)return;
+  const zones=[...document.querySelectorAll('input[name="cv_z"]:checked')].map(i=>i.value);
+  b.disabled=true;b.textContent="Saving…";
+  try{await api({action:"location_save",token:T,label:$("#lc_n").value,address:$("#lc_a").value,bus_stop:$("#lc_b").value,zones,...(LATLNG||{})});toast("Saved");locationView()}
+  catch(err){if(err.message!=="auth")toast(err.message);b.disabled=false;b.textContent="Save"}});
+
+
+/* ---------- new-order alert: loud repeating sound, vibration, notification, screen stays on ---------- */
+let AU=null,UNL=false,RING=null,RSEEN=new Set(),WL=null;
+function lockScreen(){try{if("wakeLock"in navigator&&!WL)navigator.wakeLock.request("screen").then(l=>{WL=l;l.addEventListener("release",()=>{WL=null})}).catch(()=>{})}catch(e){}}
+function unlockAudio(){
+  try{if(!AU)AU=new (window.AudioContext||window.webkitAudioContext)();if(AU.state==="suspended")AU.resume();UNL=true;
+    const o=AU.createOscillator(),g=AU.createGain();g.gain.value=.0001;o.connect(g);g.connect(AU.destination);o.start();o.stop(AU.currentTime+.05)}catch(e){}
+  lockScreen();try{if("Notification"in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+  const bar=$("#sndbar");if(bar)bar.remove()}
+function beep(){
+  try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}
+  try{if(!AU)return;if(AU.state==="suspended")AU.resume();
+    [0,.35,.7].forEach((t,i)=>{const o=AU.createOscillator(),g=AU.createGain(),n=AU.currentTime+t;o.type="square";o.frequency.value=i===1?1175:880;
+      g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.6,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.3);o.connect(g);g.connect(AU.destination);o.start(n);o.stop(n+.32)})}catch(e){}}
+function updateRing(refs){
+  const fresh=refs.filter(r=>!RSEEN.has(r));
+  if(refs.length&&!RING){beep();RING=setInterval(beep,8000)}
+  if(!refs.length&&RING){clearInterval(RING);RING=null}
+  fresh.forEach(r=>RSEEN.add(r));
+  if(fresh.length&&document.hidden){try{if("Notification"in window&&Notification.permission==="granted")new Notification("New order "+fresh[0],{body:"Open SmartyHub to accept it.",tag:"order"})}catch(e){}}}
+function sndBar(){
+  if(UNL||$("#sndbar"))return;const b=document.createElement("button");b.id="sndbar";b.type="button";
+  b.style.cssText="display:block;width:100%;background:#f59e0b;color:#1a1200;font-weight:700;padding:12px 16px;text-align:center;position:sticky;top:0;z-index:29";
+  b.textContent="🔔 Tap here to turn on the new-order sound and keep the screen awake";
+  const top=document.querySelector(".top");top.parentNode.insertBefore(b,top.nextSibling)}
+document.addEventListener("pointerdown",()=>{if(!UNL)unlockAudio()},{passive:true});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){lockScreen();if(T)load()}});
+
+/* ---------- bulk upload ---------- */
+function parseCSV(t){const rows=[];let r=[],c="",q=false;t=String(t).replace(/^\uFEFF/,"");
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===","||ch===";"||ch==="\t"){r.push(c);c=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&t[i+1]==="\n")i++;r.push(c);c="";if(r.some(x=>x.trim()!==""))rows.push(r);r=[]}
+    else c+=ch}
+  r.push(c);if(r.some(x=>x.trim()!==""))rows.push(r);return rows}
+function colMap(h){const m={n:-1,cost:-1,stock:-1,qty:-1};
+  h.forEach((x,i)=>{x=norm(x);
+    if(m.qty<0&&/(qty|quantity)/.test(x))m.qty=i;
+    else if(m.n<0&&/(product|item|name)/.test(x))m.n=i;
+    else if(m.cost<0&&/(cost|price|amount)/.test(x))m.cost=i;
+    else if(m.stock<0&&/(stock|available)/.test(x))m.stock=i});return m}
+function loadSheet(text){
+  const rows=parseCSV(text);if(rows.length<1){UPMSG='<p class="mu">That file looks empty.</p>';return}
+  let m=colMap(rows[0]),data=rows.slice(1);if(m.n<0){m={n:0,cost:1,stock:2,qty:3};data=rows}
+  const by=new Map(STK.map(x=>[norm(x.n),x]));let ok=0;UNM=[];
+  for(const r of data){const nm=String(r[m.n]||"").trim();if(!nm)continue;const it=by.get(norm(nm));
+    if(!it){if(!UNM.includes(nm))UNM.push(nm);continue}
+    if(m.cost>=0){const v=String(r[m.cost]||"").replace(/[^0-9.]/g,"");if(v!=="")it.cost=+v}
+    if(m.stock>=0){const v=norm(r[m.stock]);if(v!=="")it.in_stock=!/^(n|no|0|out|false|nil|none)$/.test(v)}
+    if(m.qty>=0){const v=String(r[m.qty]||"").replace(/[^0-9]/g,"");if(v!=="")it.qty=+v}
+    it.set=true;DIRTY[it.n]=1;ok++}
+  UPMSG=`<p><b>${ok}</b> product${ok===1?"":"s"} loaded from your file. Open <b>My stock</b> to check them, then tap <b>Save changes</b>.</p>`
+    +(UNM.length?`<p class="mu">${UNM.length} not in SmartyHub's catalog: ${esc(UNM.slice(0,8).join(", "))}${UNM.length>8?"…":""}</p><button class="btn" id="rq_un">Ask SmartyHub to add ${UNM.length>20?"the first 20":"these"}</button>`:"")}
+function downloadTemplate(){
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+  const lines=["Category,Product,Your cost,In stock,Quantity"].concat(STK.slice().sort((a,b)=>catOf(a).localeCompare(catOf(b))||a.n.localeCompare(b.n)).map(x=>[q(catOf(x)),q(x.n),x.cost??"",x.in_stock?"yes":"no",x.qty??""].join(",")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"}));a.download="smartyhub-stock.csv";document.body.appendChild(a);a.click();a.remove()}
+async function ensureStock(){if(STK)return true;try{const j=await api({action:"stock_list",token:T});STK=j.items||[];DIRTY={};await loadReqs();return true}catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`;return false}}
+async function bulkView(){
+  $("#app").innerHTML='<p class="empty">Loading…</p>';if(!await ensureStock()||VIEW!=="bulk")return;
+  const nd=Object.keys(DIRTY).length;
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Fill in many items at once</b><p class="mu">Download the template with all your products, grouped by category. Fill in your cost and stock in Excel or Google Sheets, save it as CSV and upload it. Product names must match the template.</p>
+  <div class="two"><button class="btn" id="tpl">Download template</button><button class="btn o" id="upb">Upload CSV</button></div><input type="file" id="csvf" accept=".csv,text/csv,text/plain" hidden/>
+  <div id="upm" style="margin-top:12px">${UPMSG}</div>${nd?`<button class="btn f" id="goto" style="margin-top:12px">Review ${nd} change${nd===1?"":"s"} in My stock</button>`:""}</div></div>`;
+  $("#tpl").onclick=downloadTemplate;const f=$("#csvf");$("#upb").onclick=()=>f.click();
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;if(file.size>1e6)return toast("That file is too big. Keep it under 1 MB.");loadSheet(await file.text());bulkView()};
+  const g=$("#goto");if(g)g.onclick=()=>go("stock");
+  const un=$("#rq_un");if(un)un.onclick=async()=>{un.disabled=true;try{const j=await api({action:"request_product",token:T,items:UNM.slice(0,20).map(n=>({name:n}))},URLX);toast(j.sent?"Request sent to SmartyHub":"Already requested");UNM=[];UPMSG="";await loadReqs();bulkView()}catch(e){if(e.message!=="auth")toast(e.message);un.disabled=false}}}
+
+/* ---------- request a product ---------- */
+async function requestView(){
+  const label={new:"Waiting",added:"Added ✓",declined:"Not added"};
+  try{await loadReqs()}catch(e){return}
+  if(VIEW!=="request")return;
+  $("#app").innerHTML=`<div class="tools"><div class="card"><b>Can't find a product?</b><p class="mu">Ask SmartyHub to add it to the catalog. When it is added it appears in your list.</p>
+  <label class="l">Product name (with strength and pack size)</label><input id="rq_n" placeholder="e.g. Vitamin D3 2000IU, 60 capsules"/>
+  <label class="l">Pack size or tablet count</label><input id="rq_k" placeholder="e.g. 60 tablets, 500ml"/>
+  <label class="l">Brand (optional)</label><input id="rq_b"/><label class="l">Photo (optional)</label><input id="rq_f" type="file" accept="image/*"/>
+  <label class="l">Note (optional)</label><input id="rq_t"/><button class="btn f" id="rq_send" style="margin-top:16px">Send request</button></div>
+  ${REQ.length?`<div class="card"><b>Your requests</b>${REQ.slice(0,10).map(r=>`<div class="rq"><span>${esc(r.name)}</span><span class="mu">${label[r.status]||esc(r.status)}</span></div>`).join("")}</div>`:""}</div>`;
+  $("#rq_send").onclick=async()=>{const s=$("#rq_send"),n=($("#rq_n").value||"").trim();if(n.length<2)return toast("Enter the product name");s.disabled=true;
+    try{const ph=$("#rq_f").files[0],image=ph?await shrink(ph):"";const j=await api({action:"request_product",token:T,name:n,brand:$("#rq_b").value,note:$("#rq_t").value,pack:$("#rq_k").value,image},URLX);toast(j.sent?"Request sent to SmartyHub":"That product is already in the catalog or already requested");requestView()}
+    catch(e){if(e.message!=="auth")toast(e.message);s.disabled=false}}}
+
+/* ---------- kitchen menu (kitchens only) ---------- */
+const URLK=(C.url||"")+"/functions/v1/kitchen-menu";
+const MEALS=[["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"],["snacks","Snacks"]],MEALHRS={breakfast:["06:00","11:00"],lunch:["11:30","16:00"],dinner:["16:30","22:00"],snacks:["",""]};
+let MLOGO="",MENU=null,MCATS=[],MCAT="all",MQ="",MDIRTY={};
+const mCats=()=>{const m=new Map();MENU.forEach(x=>m.set(x.category,(m.get(x.category)||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))};
+
+/* ---- Share my store link: opens this store's own page on the website ---- */
+function shareView(){
+  const url="https://smartyhuborganic.com/#k="+encodeURIComponent(NAME),
+    cap="Shop fresh food and groceries from "+NAME+" and get them delivered. Tap to see what we have and order: "+url,
+    wa="https://wa.me/?text="+encodeURIComponent(cap);
+  $("#app").innerHTML=`<div class="card"><b>Your store link</b><p class="mu" style="margin:6px 0 10px">Put this link on Instagram, WhatsApp, Facebook or TikTok. When your customers tap it, they land straight on <b>${esc(NAME)}</b> store on SmartyHub and can order.</p>
+  <input id="shl" readonly value="${esc(url)}" style="width:100%;padding:12px;border:1px solid #d7ddd7;border-radius:12px;font-size:14px" onclick="this.select()"/>
+  <div style="display:grid;gap:10px;margin-top:12px">
+   <button class="btn" id="shcp" type="button">Copy link</button>
+   <a class="btn" id="shwa" href="${wa}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;display:block">Share on WhatsApp</a>
+   <button class="btn" id="shnat" type="button" style="display:none">Share on other apps</button>
+  </div></div>
+  <div class="card"><b>Ready caption</b><p class="mu" id="shcap" style="margin:6px 0 10px;white-space:pre-wrap">${esc(cap)}</p>
+  <button class="btn" id="shcc" type="button">Copy caption</button></div>
+  <div class="card"><b>Where to put it</b><p class="mu" style="margin:6px 0 0">Instagram: paste it in your bio link, or add a link sticker to your story.<br>WhatsApp: set it in your business profile and status.<br>Facebook and TikTok: paste it in your bio or post.</p></div>`;
+  const cp=(t,m)=>{const d=()=>toast(m);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(d,()=>{$("#shl").select();document.execCommand("copy");d()});else{$("#shl").select();document.execCommand("copy");d()}};
+  $("#shcp").onclick=()=>cp(url,"Link copied");
+  $("#shcc").onclick=()=>cp(cap,"Caption copied");
+  if(navigator.share){const n=$("#shnat");n.style.display="block";n.onclick=()=>navigator.share({title:NAME,text:cap,url}).catch(()=>{})}}
+const FRESHC=["Fruits & Vegetables","Rice, Beans & Grains","Meat, Chicken & Fish","Oils & Seasoning","Tubers & Spices"];
+const SEP=" \u2013 ";
+function splitUnit(n){const i=n.lastIndexOf(SEP);return i>0?[n.slice(0,i),n.slice(i+SEP.length)]:[n,""]}
+const FORMS=["Grounded","Ungrounded"];
+function splitForm(n){const m=n.match(/^(.*) \((Grounded|Ungrounded)\)$/);return m?[m[1],m[2]]:[n,""]}
+function unitToggle(){const c=$("#m_c").value,f=FRESHC.includes(c),b=$("#m_ub"),fb=$("#m_fb");if(b)b.style.display=f?"":"none";if(fb)fb.style.display=c==="Tubers & Spices"?"":"none"}
+async function menuView(){
+  if(MENU){drawMenu();return}
+  $("#app").innerHTML='<p class="empty">Loading your menu…</p>';
+  try{const j=await api({action:"menu_list",token:T},URLK);MENU=j.items||[];MCATS=[...FRESHC];MLOGO=j.logo||"";MDIRTY={};try{VSTAT=(await api({action:"list",token:T},URLV)).videos||{}}catch(e){VSTAT={}}if(VIEW==="menu")drawMenu()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function mStatus(m){
+  if(m.status==="rejected")return'<span class="tag w">Not approved</span>';
+  if(m.status==="pending")return'<span class="tag b">Waiting for approval</span>';
+  const x=m.pending?'<span class="tag b">Changes waiting</span> ':"";
+  return x+(m.available?'<span class="tag g">Live</span>':'<span class="tag">Sold out</span>')}
+function mCatBtns(cl,cls){return`<button class="${cls} ${MCAT==="all"?"on":""}" data-mcat="all">All products <span>${MENU.length}</span></button>`+cl.map(([c,n])=>`<button class="${cls} ${MCAT===c?"on":""}" data-mcat="${esc(c)}">${esc(c)} <span>${n}</span></button>`).join("")}
+function drawMenu(){
+  const cl=mCats();if(MCAT!=="all"&&!cl.some(c=>c[0]===MCAT))MCAT="all";
+  $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${mCatBtns(cl,"cat")}</aside><section>
+  <div class="chips m"><button class="chip" id="mcatopen" style="background:var(--card);color:var(--tx)">Categories</button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${MCAT===c?"on":""}" data-mcat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
+  <div class="card mlogo"><span class="lg">${MLOGO?`<img src="${esc(MLOGO)}" alt="Your store logo"/>`:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>'}</span><div style="flex:1;min-width:0"><b>Your kitchen logo</b><p class="mu" style="margin:2px 0 0">Customers see it on your kitchen card and menu page.</p></div><button class="btn o s" id="logo_up">${MLOGO?"Change":"Upload"}</button>${MLOGO?'<button class="btn d s" id="logo_rm">Remove</button>':""}<input type="file" id="logo_f" accept="image/*" hidden/></div>
+  <div class="tb"><div class="sr"><input type="search" id="mq" placeholder="Search your products" value="${esc(MQ)}"/></div><button class="btn" id="madd">Add a product</button></div>
+  <div class="cnt"><b id="mct"></b><span class="mu" id="mcs"></span></div>
+  <div class="lh mh"><span>Product</span><span>Your cost (₦)</span><span>Availability</span></div><div id="mrows"></div></section></div>`;
+  drawMRows();bar()}
+function mRow(m){
+  const id=esc(m.id);
+  return`<div class="prow mrow" data-r="${id}"><div class="pn mn">${m.image?`<img class="th" src="${esc(m.image)}" alt="" loading="lazy"/>`:'<span class="th"></span>'}<div style="min-width:0">${esc(m.name)}<span class="mu">${esc(m.category)}${m.meal?" · "+esc((MEALS.find(x=>x[0]===m.meal)||[0,m.meal])[1])+(m.hours_from?" "+esc(m.hours_from)+"–"+esc(m.hours_to):""):""}</span><span class="st">${mStatus(m)}</span>${m.note?`<span class="mu" style="color:var(--r)">${esc(m.note)}</span>`:""}<button class="btn o s" style="margin-top:6px" data-me="${id}">Edit</button></div></div>
+  <div><span class="fl">Your cost (₦)</span><input type="number" min="0" inputmode="decimal" aria-label="Your cost for ${esc(m.name)}" data-m="${id}" data-f="cost" value="${m.cost??""}"/></div>
+  <label class="sw"><span>Available</span><input type="checkbox" data-m="${id}" data-f="available" ${m.available?"checked":""}/><i></i></label></div>`}
+function drawMRows(){
+  const r=MENU.filter(m=>(MCAT==="all"||m.category===MCAT)&&(!MQ||norm(m.name+" "+m.category).includes(norm(MQ))));
+  $("#mct").textContent=MCAT==="all"?"All products":MCAT;$("#mcs").textContent=r.length+" of "+MENU.length+" shown";
+  $("#mrows").innerHTML=r.map(mRow).join("")||'<div class="card empty">No products yet. Tap Add a product to start your menu.</div>'}
+function mEdit(id){
+  const m=id?MENU.find(x=>x.id===id):null,p=m&&m.pending||{};
+  const v={n:p.n||(m&&m.name)||"",c:p.cat||(m&&m.category)||MCATS[0]||"",d:p.d!=null?p.d:(m&&m.description)||"",img:p.img||(m&&m.image)||""};
+  PHOTO=VIDEO=null;const vs=m&&VSTAT[m.id];
+  openSheet(`<h3>${m?"Edit product":"Add a product"}</h3>
+  <label class="l">Product name</label><input id="m_n" maxlength="70" value="${esc(FRESHC.includes(v.c)?splitForm(splitUnit(v.n)[0])[0]:v.n)}"/>
+  <label class="l">Category</label><select id="m_c" class="sel">${MCATS.map(c=>`<option ${c===v.c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+  <div id="m_fb" style="display:${v.c==="Tubers & Spices"?"":"none"}"><label class="l">Spices: grounded or ungrounded?</label><select id="m_fm" class="sel"><option value="">Not a spice (yam, potato, fresh garlic or ginger)</option>${FORMS.map(f=>`<option ${splitForm(splitUnit(v.n)[0])[1]===f?"selected":""}>${f}</option>`).join("")}</select><p class="mu">Grounded means ground into powder. Ungrounded means whole.</p></div>
+  <div id="m_ub" style="display:${FRESHC.includes(v.c)?"":"none"}"><label class="l">Measurement or number of pieces (required for groceries)</label><input id="m_u" maxlength="30" placeholder="e.g. 3 pieces, 5 kg, 1 litre, 100 g, 1 bunch" value="${esc(FRESHC.includes(v.c)?splitUnit(v.n)[1]:"")}"/><p class="mu">Customers see this next to the name, for example "Yam ${"\u2013"} 3 pieces". Add each size as its own item (Palm oil 1 litre, Palm oil 5 litres).</p></div>
+  <div style="display:none"><select id="m_meal"><option value="" selected></option></select><input id="m_hf" type="time"/><input id="m_ht" type="time"/></div>
+  <label class="l">Description (optional)</label><input id="m_d" maxlength="300" value="${esc(v.d)}"/>
+  <label class="l">Your cost (₦)</label><input id="m_p" type="number" min="0" inputmode="decimal" value="${m&&m.cost!=null?m.cost:""}"/>
+  <label class="l">Photo</label><input id="m_f" type="file" accept="image/*"/><img id="m_i" alt="" src="${esc(v.img)}" style="${v.img?"":"display:none;"}margin-top:8px;max-width:140px;border-radius:10px"/>
+  <label class="l">Short video (optional, MP4, under 30 MB)</label><input id="m_v" type="file" accept="video/mp4,video/webm,video/quicktime"/><video id="m_vp" controls muted playsinline style="display:none;margin-top:8px;max-width:140px;border-radius:10px"></video>${vs?`<p class="mu">Current video: ${vs==="approved"?"live":vs==="rejected"?"not approved":"waiting for approval"}</p>`:""}
+  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="m_save" data-id="${m?esc(m.id):""}">${m?"Save changes":"Send for approval"}</button></div>
+  ${m?`<button class="btn d f" style="margin-top:10px" data-mdel="${esc(m.id)}">Remove this product</button>`:""}`)}
+document.addEventListener("click",async e=>{
+  const mc=e.target.closest("[data-mcat]");if(mc&&MENU){MCAT=mc.dataset.mcat;closeSheet();drawMenu();window.scrollTo(0,0);return}
+  if(e.target.closest("#mcatopen")&&MENU)return openSheet(`<h3>Categories</h3><div class="catlist">${mCatBtns(mCats(),"cat")}</div>`);
+  const ed=e.target.closest("[data-me],#madd");if(ed&&MENU)return mEdit(ed.id==="madd"?null:ed.dataset.me);
+  const dl=e.target.closest("[data-mdel]");
+  if(dl){if(!confirm("Remove this product from your store? It disappears from the site."))return;
+    try{await api({action:"menu_delete",token:T,id:dl.dataset.mdel},URLK);toast("Removed");closeSheet();MENU=null;MDIRTY={};menuView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  const s=e.target.closest("#m_save");if(!s)return;
+  let name=$("#m_n").value.trim();const cost=$("#m_p").value,fr=FRESHC.includes($("#m_c").value),un=($("#m_u")&&$("#m_u").value||"").trim();
+  if(fr){if(un.length<1)return toast("Enter the measurement or number of pieces");const fm=$("#m_c").value==="Tubers & Spices"&&$("#m_fm")?$("#m_fm").value:"";if(fm)name+=" ("+fm+")";name=name+SEP+un}
+  const id=s.dataset.id,f=$("#m_f").files[0],vf=$("#m_v").files[0],old=new Set(MENU.map(x=>x.id));
+  if(name.length<2)return toast("Enter the product name");if(cost===""||+cost<=0)return toast("Enter your cost");if(!id&&!f)return toast("Add a photo of the product");
+  s.disabled=true;s.textContent="Sending…";
+  try{const image=f?await (PHOTO||shrink(f)):undefined;
+    const hf=$("#m_hf").value,ht=$("#m_ht").value;if(!!hf!==!!ht)throw new Error("Enter both serving times, or leave both empty.");
+    const j=await api({action:"menu_save",token:T,id:id||undefined,name,category:$("#m_c").value,description:$("#m_d").value,cost:+cost,image,meal:$("#m_meal").value,hours_from:hf,hours_to:ht},URLK);
+    let msg=j.pending?"Sent to SmartyHub for approval":"Saved";
+    if(vf){s.textContent="Uploading video…";try{let vid=id;if(!vid){const l=await api({action:"menu_list",token:T},URLK);vid=((l.items||[]).find(x=>!old.has(x.id)&&x.name===name)||{}).id}
+      if(!vid)throw new Error("Open the product and add the video again.");await sendVideo(vid,await (VIDEO||vf));msg="Product and video sent for approval"}catch(x){msg="Product saved, but the video did not upload: "+x.message}}
+    toast(msg);closeSheet();MENU=null;MDIRTY={};menuView()}
+  catch(err){if(err.message!=="auth")toast(err.message);s.disabled=false;s.textContent=id?"Save changes":"Send for approval"}});
+document.addEventListener("click",e=>{if(e.target.closest("#logo_up")){const f=$("#logo_f");if(f)f.click()}});
+document.addEventListener("click",async e=>{if(!e.target.closest("#logo_rm"))return;if(!confirm("Remove your logo?"))return;
+  try{await api({action:"logo_save",token:T,logo:""},URLK);MLOGO="";toast("Logo removed");drawMenu()}catch(err){if(err.message!=="auth")toast(err.message)}});
+document.addEventListener("change",async e=>{if(e.target.id!=="logo_f"||!e.target.files[0])return;const f=e.target.files[0];e.target.value="";
+  try{const logo=await shrink(f);const j=await api({action:"logo_save",token:T,logo},URLK);MLOGO=j.logo||"";toast("Logo saved. It shows on the site now.");drawMenu()}catch(err){if(err.message!=="auth")toast(err.message)}});
+document.addEventListener("change",e=>{if(e.target.id==="m_meal"){const h=MEALHRS[e.target.value];if(h&&!$("#m_hf").value&&!$("#m_ht").value){$("#m_hf").value=h[0];$("#m_ht").value=h[1]}}});
+document.addEventListener("change",e=>{if(e.target.id==="m_c")unitToggle()});
+document.addEventListener("input",e=>{if(e.target.id==="mq"){MQ=e.target.value;drawMRows()}});
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
+  const t=e.target;if(!t||!t.dataset||!t.dataset.m||!MENU)return;const it=MENU.find(x=>x.id===t.dataset.m);if(!it)return;
+  if(ev==="input"&&t.type==="checkbox")return;
+  if(t.dataset.f==="cost")it.cost=t.value===""?null:+t.value;else it.available=t.checked;
+  MDIRTY[it.id]=1;bar()}));
+async function saveMenu(){
+  const s=$("#ssave"),ids=Object.keys(MDIRTY);if(!ids.length)return;s.disabled=true;s.textContent="Saving…";
+  try{for(const id of ids){const m=MENU.find(x=>x.id===id);if(m.cost==null||+m.cost<=0){toast("Enter a cost for "+m.name);s.disabled=false;s.textContent="Save changes";return}
+      await api({action:"menu_save",token:T,id,cost:m.cost,available:m.available},URLK)}
+    MDIRTY={};MENU=null;toast("Saved");menuView()}
+  catch(err){if(err.message!=="auth")toast(err.message)}
+  s.disabled=false;s.textContent="Save changes"}
+
+/* ---------- branch accounts (main accounts only) ---------- */
+const URLB=(C.url||"")+"/functions/v1/branch-api";
+let ISBR=false,BRN=null,BZ=[],BANKL=null,BRA=[];
+function applyRole(){document.querySelectorAll("#nav button").forEach(b=>{const base=b.hasAttribute("data-ph")?!PH:b.hasAttribute("data-k")?PH:false;const v=b.dataset.v,allow=["home","orders","mybank","places","coverage",PH?"":"menu"];b.hidden=base||(ISBR&&!allow.includes(v))});if(ISBR&&VIEW!=="orders"&&VIEW!=="home")go("home")}
+const waNo=p=>{const d=String(p||"").replace(/\D/g,"");return d.startsWith("0")?"234"+d.slice(1):d.length===10?"234"+d:d};
+async function branchView(){
+  $("#app").innerHTML='<p class="empty">Loading branches…</p>';
+  try{const j=await api({action:"branch_list",token:T},URLB);BRN=j.branches||[];BZ=j.zones||[];if(VIEW==="branches")drawBranches()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function brCard(x){
+  const n=esc(x.name),lg=x.login==="active"?'<span class="tag g">Login active</span>':x.login==="waiting"?'<span class="tag w">Waiting for first login</span>':'<span class="tag">No login</span>',
+    bk=x.bank?`<span class="tag g">Bank: ${esc(x.bank.bank_name||"account")} ••${esc(x.bank.last4)}</span>`:'<span class="tag w">Bank details missing</span>';
+  return`<div class="card"><b>${n}</b><div class="mu">${esc(x.address)} · ${esc(x.phone)}</div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${lg}${bk}</div>
+  <div class="mu" style="margin-top:8px">Serves: ${x.zones.length?x.zones.map(esc).join(", "):"no areas yet"}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn o s" data-bre="${n}">Edit</button><button class="btn o s" data-brb="${n}">Bank details</button><button class="btn o s" data-brc="${n}">New activation code</button><button class="btn d s" data-brx="${n}">Remove</button></div></div>`}
+function drawBranches(){
+  $("#app").innerHTML=`<div class="tools" style="max-width:820px"><div class="card"><b>Branch accounts</b><p class="mu">Each branch has its own login, bank account and delivery areas. Orders for a branch's areas go to that branch, and it sees and accepts only its own orders. You see all of them${PH?" and manage each branch's stock under My stock":". Each branch runs its own menu, bank details and dashboard. See every branch's sales under Branch sales"}.</p><button class="btn" id="br_add" style="margin-top:10px">Add a branch</button></div>${BRN.map(brCard).join("")||'<div class="card empty">No branches yet. Add your first branch.</div>'}</div>`}
+function brEdit(name){
+  const x=name?BRN.find(b=>b.name===name):null;
+  openSheet(`<h3>${x?"Edit branch":"Add a branch"}</h3><p class="mu" style="margin:0">Riders collect orders at the branch address.</p>
+  ${x?`<p style="margin:10px 0 0"><b>${esc(x.name)}</b></p>`:`<label class="l">Branch name (e.g. Ikeja)</label><input id="br_l" maxlength="40"/>`}
+  <label class="l">Branch WhatsApp number</label><input id="br_p" type="tel" inputmode="numeric" value="${x?esc(x.phone):""}" placeholder="08012345678"/>
+  <label class="l">Branch address</label><input id="br_a" maxlength="200" value="${x?esc(x.address):""}"/>
+  <label class="l">Delivery areas this branch serves</label>
+  ${zonePicker(BZ,x?x.zones:[],"br_z")}
+  <div class="two" style="margin-top:16px"><button class="btn o" data-close>Cancel</button><button class="btn" id="br_save" data-n="${x?esc(x.name):""}">${x?"Save changes":"Create branch"}</button></div>`)}
+function brCode(name,phone,code){
+  const url=location.origin+(PH?"/pharmacy":"/vendor"),msg=`Hello! Your ${name} login on SmartyHub is ready. Open ${url}, tap "First time here", then use your phone number and this activation code: ${code}. You will choose your own password. Keep the page open to receive orders.`;
+  openSheet(`<h3>Activation code</h3><p class="mu" style="margin:0">Give this to ${esc(name)}. It is shown only now. They use it once to create their password.</p>
+  <div class="card" style="text-align:center;font-size:28px;font-weight:800;letter-spacing:4px;margin:14px 0">${esc(code)}</div>
+  <a class="btn f" href="https://wa.me/${waNo(phone)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a>
+  <button class="btn o f" style="margin-top:8px" id="br_copy" data-t="${esc(msg)}">Copy message</button><button class="btn o f" style="margin-top:8px" data-close>Done</button>`)}
+async function myBank(){try{const j=await api({action:"bank_get",token:T},URLB);BRN=[{name:NAME,bank:j.bank}];brBank(NAME)}catch(e){if(e.message!=="auth")toast(e.message)}}
+async function brBank(name){
+  const x=(BRN||[]).find(b=>b.name===name);
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">Payouts for ${esc(name)}'s orders go to this account.</p><p class="mu" id="bk_w">Loading banks…</p>`);
+  try{if(!BANKL){const j=await api({action:"banks",token:T},URLB);BANKL=j.banks||[]}}catch(e){if(e.message!=="auth")toast(e.message);return}
+  openSheet(`<h3>Bank details</h3><p class="mu" style="margin:0">Payouts for ${esc(name)}'s orders go to this account.</p>
+  ${x&&x.bank?`<div class="card" style="margin:12px 0;padding:12px"><b>${esc(x.bank.bank_name||"Bank account")} ••${esc(x.bank.last4)}</b><div class="mu">${esc(x.bank.account_name)}</div></div>`:""}
+  <label class="l">Bank</label><input id="bk_q" autocomplete="off" placeholder="Search your bank, e.g. GTBank or OPay"/><input type="hidden" id="bk_b"/><div id="bk_l" class="bl"></div>
+  <label class="l">Account number</label><input id="bk_n" inputmode="numeric" maxlength="10" placeholder="10 digits"/>
+  <p class="mu" id="bk_r" style="margin:8px 0 0;min-height:20px"></p>
+  <div class="two bkbar"><button class="btn o" id="bk_v">Verify</button><button class="btn" id="bk_s" data-n="${esc(name)}" disabled>Save</button></div>`);
+  bankList("")}
+function pickBank(){const h=$("#bk_b");if(!h)return false;if(h.value)return true;
+  const q=String($("#bk_q").value||"").toLowerCase().trim();if(!q)return false;
+  const m=(BANKL||[]).filter(b=>b.name.toLowerCase().includes(q)),ex=m.find(b=>b.name.toLowerCase()===q),c=ex||(m.length===1?m[0]:null);
+  if(!c)return false;h.value=c.code;h.dataset.name=c.name;$("#bk_q").value=c.name;$("#bk_l").innerHTML="";return true}
+function bkMsg(t,bad){const r=$("#bk_r");if(!r)return;r.textContent=t;r.style.color=bad?"#b91c1c":"";r.style.fontWeight=bad?"700":""}
+function bankList(q){const l=$("#bk_l");if(!l)return;q=String(q||"").toLowerCase().trim();const r=(BANKL||[]).filter(b=>!q||b.name.toLowerCase().includes(q)).slice(0,8);
+  l.innerHTML=r.map(b=>`<button type="button" data-bank="${esc(b.code)}" data-bn="${esc(b.name)}">${esc(b.name)}</button>`).join("")||'<p class="mu" style="padding:8px">No bank found.</p>'}
+document.addEventListener("click",async e=>{
+  const g=s=>e.target.closest(s);
+  if(g("#br_add")&&BRN)return brEdit(null);
+  let t;
+  if(t=g("[data-bank]")){const h=$("#bk_b");h.value=t.dataset.bank;h.dataset.name=t.dataset.bn;$("#bk_q").value=t.dataset.bn;$("#bk_l").innerHTML="";const sv=$("#bk_s");if(sv)sv.disabled=true;$("#bk_r").textContent="";return}
+  if(t=g("[data-bre]"))return brEdit(t.dataset.bre);
+  if(t=g("[data-brb]"))return brBank(t.dataset.brb);
+  if(t=g("[data-brc]")){const n=t.dataset.brc;if(!confirm("Make a new activation code for "+n+"? Their current password stops working until they use it."))return;
+    try{const j=await api({action:"branch_code",token:T,name:n},URLB),x=BRN.find(b=>b.name===n);brCode(n,x&&x.phone,j.code);branchView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  if(t=g("[data-brx]")){const n=t.dataset.brx;if(!confirm("Remove "+n+"? Its login and bank details are deleted."))return;
+    try{await api({action:"branch_remove",token:T,name:n},URLB);toast("Branch removed");branchView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
+  if(g("#br_copy")){try{await navigator.clipboard.writeText(g("#br_copy").dataset.t);toast("Copied")}catch(x){toast("Copy not available. Use WhatsApp.")}return}
+  if(t=g("#br_save")){
+    const zones=[...document.querySelectorAll('input[name="br_z"]:checked')].map(i=>i.value),n=t.dataset.n;
+    const ph=$("#br_p").value;t.disabled=true;t.textContent="Saving…";
+    try{const j=await api({action:"branch_save",token:T,name:n||undefined,label:n?undefined:($("#br_l").value||""),phone:$("#br_p").value,address:$("#br_a").value,zones},URLB);
+      closeSheet();await branchView();if(j.code)brCode(j.name,ph,j.code);else toast("Saved")}
+    catch(err){if(err.message!=="auth")toast(err.message);t.disabled=false;t.textContent=n?"Save changes":"Create branch"}return}
+  if(g("#bk_v")){if(!pickBank())return bkMsg("Tap your bank name in the list above first.",true);bkMsg("Checking…");
+    try{const j=await api({action:"bank_resolve",token:T,name:$("#bk_s").dataset.n,bank_code:$("#bk_b").value,account_number:$("#bk_n").value},URLB);bkMsg("Account name: "+j.account_name+". Now tap Save.");$("#bk_s").disabled=false;$("#bk_s").scrollIntoView({block:"nearest"})}
+    catch(err){bkMsg(err.message,true);$("#bk_s").disabled=true}return}
+  if(t=g("#bk_s")){if(!pickBank())return bkMsg("Tap your bank name in the list first.",true);t.disabled=true;t.textContent="Saving…";const sel=$("#bk_b");
+    try{await api({action:"bank_save",token:T,name:t.dataset.n,bank_code:sel.value,bank_name:sel.dataset.name||"",account_number:$("#bk_n").value},URLB);toast("Bank details saved");closeSheet();if(!ISBR)branchView()}
+    catch(err){if(err.message!=="auth"){toast(err.message);bkMsg(err.message,true)}t.disabled=false;t.textContent="Save"}return}
+});
+document.addEventListener("input",e=>{if(e.target.id==="bk_q"){bankList(e.target.value);const h=$("#bk_b");if(h)h.value="";const s2=$("#bk_s");if(s2)s2.disabled=true}
+  if(e.target.id==="bk_n"||e.target.id==="bk_b"){const s=$("#bk_s");if(s)s.disabled=true;const r=$("#bk_r");if(r)r.textContent=""}});
+
+/* ---------- branch sales (main account) ---------- */
+let SAL=null,SALP="day";
+async function salesView(){
+  $("#app").innerHTML='<p class="empty">Loading sales…</p>';
+  try{SAL=await api({action:"sales",token:T,days:92});if(VIEW==="sales")drawSales()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
+function salKey(t,p){const d=new Date(new Date(t).getTime()+3600e3),iso=d.toISOString().slice(0,10);
+  if(p==="month")return iso.slice(0,7);
+  if(p==="week"){const x=new Date(iso+"T00:00:00Z"),dow=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-dow);return x.toISOString().slice(0,10)}
+  return iso}
+function salLabel(k,p){if(p==="month"){const [y,m]=k.split("-");return new Date(Date.UTC(+y,+m-1,1)).toLocaleDateString("en-NG",{month:"long",year:"numeric",timeZone:"UTC"})}
+  const d=new Date(k+"T00:00:00Z"),f=d.toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});return p==="week"?"Week of "+f:f}
+function drawSales(){
+  const rows=(SAL.rows||[]).filter(r=>r.st==="delivered"),by=new Map();
+  rows.forEach(r=>{const k=salKey(r.t,SALP);if(!by.has(k))by.set(k,new Map());const m=by.get(k),x=m.get(r.b)||{n:0,s:0,e:0};x.n++;x.s+=r.s;x.e+=r.e;m.set(r.b,x)});
+  const keys=[...by.keys()].sort().reverse(),tot=a=>a.reduce((q,x)=>({n:q.n+x.n,s:q.s+x.s,e:q.e+x.e}),{n:0,s:0,e:0}),all=tot(rows.map(r=>({n:1,s:r.s,e:r.e})));
+  $("#app").innerHTML=`<div class="tools" style="max-width:860px"><div class="seg" style="margin:0 0 12px"><button data-sp="day" class="${SALP==="day"?"on":""}">Daily</button><button data-sp="week" class="${SALP==="week"?"on":""}">Weekly</button><button data-sp="month" class="${SALP==="month"?"on":""}">Monthly</button></div>
+  <div class="card"><b>Last 3 months</b><div class="two" style="margin-top:8px"><div><span class="mu">Delivered orders</span><div style="font-size:20px;font-weight:800">${all.n}</div></div><div><span class="mu">Sales</span><div style="font-size:20px;font-weight:800">${fmt(all.s)}</div></div></div><p class="mu" style="margin:8px 0 0">Your earnings after SmartyHub: ${fmt(all.e)}</p></div>
+  ${keys.map(k=>{const m=[...by.get(k)],t=tot(m.map(x=>x[1]));return`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><b>${esc(salLabel(k,SALP))}</b><b>${fmt(t.s)}</b></div><div class="mu">${t.n} order${t.n===1?"":"s"} · earnings ${fmt(t.e)}</div>${m.sort((a,b)=>b[1].s-a[1].s).map(([n,x])=>`<div class="rq"><span>${esc(n)}<span class="mu"> · ${x.n} order${x.n===1?"":"s"}</span></span><span>${fmt(x.s)}</span></div>`).join("")}</div>`}).join("")||'<div class="card empty">No delivered orders yet.</div>'}</div>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(b&&SAL){SALP=b.dataset.sp;drawSales()}});
+
+
+if(!C.url||!C.key)$("#login").innerHTML='<div class="lform"><div class="card err">This page is not connected yet.</div></div>';else (()=>{const m=/access_token=([^&]+)/.exec(location.hash);if(m&&/type=recovery/.test(location.hash)){RT=decodeURIComponent(m[1]);history.replaceState(null,"",location.pathname);loginView("","reset");return}T?start():loginView("",location.hash==="#signup"?"create":undefined)})();
+
+/* ---------- support chat ---------- */
+(function(){
+  const d=document,css=d.createElement("style");css.textContent=`
+#pcf{position:fixed;right:16px;bottom:16px;z-index:60;display:none;align-items:center;justify-content:center;width:54px;height:54px;border:0;border-radius:50%;background:var(--g);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer}
+body.in #pcf{display:flex}
+#pcf b{position:absolute;top:-4px;right:-4px;background:#e11d48;border-radius:99px;padding:1px 6px;font-size:11px}
+#pcp{position:fixed;right:12px;bottom:80px;z-index:70;display:none;flex-direction:column;width:min(360px,calc(100vw - 24px));height:min(56vh,440px);background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.28);overflow:hidden}
+#pcp.on{display:flex}
+#pcp header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd);font-weight:800;font-size:15px}
+#pcp header button{border:0;background:none;color:var(--mu);font-size:22px;cursor:pointer;line-height:1}
+#pcm{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:var(--bg)}
+#pcm .b{max-width:84%;padding:8px 11px;border-radius:13px;font-size:14px;line-height:1.35;white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--bd)}
+#pcm .b.me{align-self:flex-end;background:var(--g);color:#fff;border-color:var(--g)}
+#pcm small{display:block;opacity:.65;font-size:11px;margin-top:3px}
+#pcm .chips{display:flex;flex-wrap:wrap;gap:6px}
+#pcm .chips button{border:1px solid var(--g);background:var(--card);color:var(--g);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+#pcm .chips button.h{background:var(--g);color:#fff}
+#pcp form{display:flex;gap:8px;padding:8px;border-top:1px solid var(--bd)}
+#pcp input{flex:1;min-width:0;border:1px solid var(--bd);border-radius:99px;padding:10px 13px;background:var(--in);color:var(--tx);font-size:15px}
+#pcp form button{border:0;border-radius:99px;background:var(--g);color:#fff;font-weight:700;padding:0 16px;cursor:pointer}
+`;d.head.appendChild(css);
+  const fab=d.createElement("button");fab.id="pcf";fab.type="button";fab.setAttribute("aria-label","Chat with support");fab.innerHTML='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span id="pcb"></span>';
+  const pan=d.createElement("div");pan.id="pcp";pan.innerHTML='<header><span>Support</span><button type="button" id="pcx" aria-label="Close">&times;</button></header><div id="pcm"></div><form id="pcfm"><input id="pci" maxlength="1500" autocomplete="off" placeholder="Type your message"/><button>Send</button></form>';
+  d.body.appendChild(fab);d.body.appendChild(pan);
+  const TOP=[["orders","My orders are not showing"],["pay","Payouts"],["menu",PH?"Update my stock":"Update my menu"],["pw","Password help"]];
+  const ANS={orders:"New paid orders appear on your Home and Orders page by themselves while you are logged in and the page is open. If one is missing, tap Talk to a person and send us the order number.",
+    pay:"Payouts go to the bank account saved in your dashboard. If a payout looks late or wrong, tap Talk to a person and send us the order number.",
+    menu:PH?"Open Stock to update what you have and your prices. Save when you are done.":"Open My products to add or edit products. Switch a product to unavailable when it is out of stock so customers cannot order it.",
+    pw:"On the log in page tap Forgot password. We email a 6-digit code to the email you signed up with. No email on your account? Tap Talk to a person."};
+  const KW={orders:["order","not showing","missing","new order"],pay:["pay","payout","bank","money","transfer"],menu:["menu","stock","price","dish","item","available"],pw:["password","login","log in","forgot","code"]};
+  let last=0,open=false,tm=null,busy=false,bot=null,local=[],staffSeen=false;
+  const t0=()=>new Date().toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});
+  const bub=m=>{const me=m.sender==="partner",t=new Date(m.created_at).toLocaleTimeString("en-NG",{hour:"numeric",minute:"2-digit"});return `<div class="b ${me?"me":""}">${esc(m.body)}<small>${me?"You":"SmartyHub"} · ${t}</small></div>`};
+  const chips=()=>`<div class="chips" id="pcc">${TOP.map(t=>`<button type="button" data-t="${t[0]}">${t[1]}</button>`).join("")}<button type="button" class="h" data-t="human">Talk to a person</button></div>`;
+  function addLocal(html,me){const box=$("#pcm");const o=box.querySelector("#pcc");if(o)o.remove();box.insertAdjacentHTML("beforeend",`<div class="b ${me?"me":""}">${html}</div>`);if(bot)box.insertAdjacentHTML("beforeend",chips());box.scrollTop=box.scrollHeight}
+  function human(){bot=false;const o=$("#pcc");if(o)o.remove();addLocal("Okay, type your message below and our team will reply here.");$("#pci").placeholder="Type your message to our team";$("#pci").focus()}
+  function answer(k){addLocal(ANS[k]);}
+  function match(v){v=v.toLowerCase();for(const k in KW)if(KW[k].some(w=>v.includes(w)))return k;return null}
+  async function poll(text){
+    if(busy||!T)return;busy=true;
+    try{const j=await api({action:"chat",token:T,since:last,text:text||""});const box=$("#pcm");
+      if(j.messages&&j.messages.length){const o=box.querySelector("#pcc");if(o)o.remove();if(last===0)box.innerHTML="";
+        if(j.messages.some(m=>m.sender==="staff"))staffSeen=true;
+        box.insertAdjacentHTML("beforeend",j.messages.map(bub).join(""));last=j.messages[j.messages.length-1].id;bot=false;box.scrollTop=box.scrollHeight;
+        if(text&&!staffSeen&&!box.querySelector(".ack")){box.insertAdjacentHTML("beforeend",'<div class="b ack">Thanks! Our team has your message and will reply here as soon as they can.</div>');box.scrollTop=box.scrollHeight}}
+      else if(last===0&&bot===null){bot=true;box.innerHTML='<div class="b">Hi! I am the SmartyHub assistant. Pick a topic, or tap Talk to a person.</div>'+chips()}}
+    catch(e){}busy=false}
+  async function peek(){if(!T||open||document.hidden)return;try{const j=await api({action:"chat",token:T,peek:true});const b=$("#pcb");if(b)b.innerHTML=j.unread?"<b>"+j.unread+"</b>":""}catch(e){}}
+  function show(o){open=o;pan.classList.toggle("on",o);clearInterval(tm);if(o){const b=$("#pcb");if(b)b.innerHTML="";poll();tm=setInterval(()=>{if(!document.hidden)poll()},4000);setTimeout(()=>{if(!bot)$("#pci").focus()},50)}}
+  fab.onclick=()=>show(!open);$("#pcx").onclick=()=>show(false);
+  $("#pcm").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;const k=b.dataset.t;if(k==="human")human();else{addLocal(b.textContent,true);answer(k)}};
+  $("#pcfm").onsubmit=async e=>{e.preventDefault();const i=$("#pci"),v=i.value.trim();if(!v)return;
+    if(bot){const k=match(v);if(k){i.value="";addLocal(esc(v),true);answer(k);return}bot=false;const o=$("#pcc");if(o)o.remove()}
+    i.value="";for(let n=0;busy&&n<20;n++)await new Promise(r=>setTimeout(r,150));poll(v)};
+  setInterval(peek,20000);setTimeout(peek,3000);
+})();
+</script>
+</body>
+</html>

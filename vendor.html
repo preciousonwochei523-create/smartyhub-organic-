@@ -209,7 +209,7 @@ select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius
 <div id="toast"></div>
 
 <script>
-const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-partner",PAGE_KIND="kitchens",HINT=" Pharmacies sign in at /pharmacy.";
+const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-partner",PAGE_KIND="kitchens",HINT=" Pharmacies sign in at /pharmacy. Food stuff stores sign in at /store.";
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
@@ -686,6 +686,12 @@ function shareView(){
   $("#shcp").onclick=()=>cp(url,"Link copied");
   $("#shcc").onclick=()=>cp(cap,"Caption copied");
   if(navigator.share){const n=$("#shnat");n.style.display="block";n.onclick=()=>navigator.share({title:NAME,text:cap,url}).catch(()=>{})}}
+const FRESHC=["Fruits & Vegetables","Rice, Beans & Grains","Meat, Chicken & Fish","Oils & Seasoning","Tubers & Spices"];
+const SEP=" \u2013 ";
+function splitUnit(n){const i=n.lastIndexOf(SEP);return i>0?[n.slice(0,i),n.slice(i+SEP.length)]:[n,""]}
+const FORMS=["Grounded","Ungrounded"];
+function splitForm(n){const m=n.match(/^(.*) \((Grounded|Ungrounded)\)$/);return m?[m[1],m[2]]:[n,""]}
+function unitToggle(){const c=$("#m_c").value,f=FRESHC.includes(c),b=$("#m_ub"),fb=$("#m_fb");if(b)b.style.display=f?"":"none";if(fb)fb.style.display=c==="Tubers & Spices"?"":"none"}
 async function menuView(){
   if(MENU){drawMenu();return}
   $("#app").innerHTML='<p class="empty">Loading your menu…</p>';
@@ -720,8 +726,10 @@ function mEdit(id){
   const v={n:p.n||(m&&m.name)||"",c:p.cat||(m&&m.category)||MCATS[0]||"",d:p.d!=null?p.d:(m&&m.description)||"",img:p.img||(m&&m.image)||""};
   PHOTO=VIDEO=null;const vs=m&&VSTAT[m.id];
   openSheet(`<h3>${m?"Edit dish":"Add a dish"}</h3>
-  <label class="l">Dish name</label><input id="m_n" maxlength="80" value="${esc(v.n)}"/>
+  <label class="l">Dish or product name</label><input id="m_n" maxlength="70" value="${esc(FRESHC.includes(v.c)?splitForm(splitUnit(v.n)[0])[0]:v.n)}"/>
   <label class="l">Category</label><select id="m_c" class="sel">${MCATS.map(c=>`<option ${c===v.c?"selected":""}>${esc(c)}</option>`).join("")}</select>
+  <div id="m_fb" style="display:${v.c==="Tubers & Spices"?"":"none"}"><label class="l">Spices: grounded or ungrounded?</label><select id="m_fm" class="sel"><option value="">Not a spice (yam, potato, fresh garlic or ginger)</option>${FORMS.map(f=>`<option ${splitForm(splitUnit(v.n)[0])[1]===f?"selected":""}>${f}</option>`).join("")}</select><p class="mu">Grounded means ground into powder. Ungrounded means whole.</p></div>
+  <div id="m_ub" style="display:${FRESHC.includes(v.c)?"":"none"}"><label class="l">Measurement or number of pieces (required for groceries)</label><input id="m_u" maxlength="30" placeholder="e.g. 3 pieces, 5 kg, 1 litre, 100 g, 1 bunch" value="${esc(FRESHC.includes(v.c)?splitUnit(v.n)[1]:"")}"/><p class="mu">Customers see this next to the name, for example "Yam ${"\u2013"} 3 pieces". Add each size as its own item (Palm oil 1 litre, Palm oil 5 litres).</p></div>
   <label class="l">Meal</label><select id="m_meal" class="sel"><option value="">Any time</option>${MEALS.map(([k,l])=>`<option value="${k}" ${m&&m.meal===k?"selected":""}>${l}</option>`).join("")}</select>
   <div class="two"><div><label class="l">Served from (optional)</label><input id="m_hf" type="time" value="${m&&m.hours_from?esc(m.hours_from):""}"/></div><div><label class="l">Served until</label><input id="m_ht" type="time" value="${m&&m.hours_to?esc(m.hours_to):""}"/></div></div>
   <label class="l">Description (optional)</label><input id="m_d" maxlength="300" value="${esc(v.d)}"/>
@@ -738,7 +746,9 @@ document.addEventListener("click",async e=>{
   if(dl){if(!confirm("Remove this dish from your menu? It disappears from the site."))return;
     try{await api({action:"menu_delete",token:T,id:dl.dataset.mdel},URLK);toast("Removed");closeSheet();MENU=null;MDIRTY={};menuView()}catch(err){if(err.message!=="auth")toast(err.message)}return}
   const s=e.target.closest("#m_save");if(!s)return;
-  const name=$("#m_n").value.trim(),cost=$("#m_p").value,id=s.dataset.id,f=$("#m_f").files[0],vf=$("#m_v").files[0],old=new Set(MENU.map(x=>x.id));
+  let name=$("#m_n").value.trim();const cost=$("#m_p").value,fr=FRESHC.includes($("#m_c").value),un=($("#m_u")&&$("#m_u").value||"").trim();
+  if(fr){if(un.length<1)return toast("Enter the measurement or number of pieces");const fm=$("#m_c").value==="Tubers & Spices"&&$("#m_fm")?$("#m_fm").value:"";if(fm)name+=" ("+fm+")";name=name+SEP+un}
+  const id=s.dataset.id,f=$("#m_f").files[0],vf=$("#m_v").files[0],old=new Set(MENU.map(x=>x.id));
   if(name.length<2)return toast("Enter the dish name");if(cost===""||+cost<=0)return toast("Enter your cost");if(!id&&!f)return toast("Add a photo of the dish");
   s.disabled=true;s.textContent="Sending…";
   try{const image=f?await (PHOTO||shrink(f)):undefined;
@@ -755,6 +765,7 @@ document.addEventListener("click",async e=>{if(!e.target.closest("#logo_rm"))ret
 document.addEventListener("change",async e=>{if(e.target.id!=="logo_f"||!e.target.files[0])return;const f=e.target.files[0];e.target.value="";
   try{const logo=await shrink(f);const j=await api({action:"logo_save",token:T,logo},URLK);MLOGO=j.logo||"";toast("Logo saved. It shows on the site now.");drawMenu()}catch(err){if(err.message!=="auth")toast(err.message)}});
 document.addEventListener("change",e=>{if(e.target.id==="m_meal"){const h=MEALHRS[e.target.value];if(h&&!$("#m_hf").value&&!$("#m_ht").value){$("#m_hf").value=h[0];$("#m_ht").value=h[1]}}});
+document.addEventListener("change",e=>{if(e.target.id==="m_c")unitToggle()});
 document.addEventListener("input",e=>{if(e.target.id==="mq"){MQ=e.target.value;drawMRows()}});
 ["input","change"].forEach(ev=>document.addEventListener(ev,e=>{
   const t=e.target;if(!t||!t.dataset||!t.dataset.m||!MENU)return;const it=MENU.find(x=>x.id===t.dataset.m);if(!it)return;
