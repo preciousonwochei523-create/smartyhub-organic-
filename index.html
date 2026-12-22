@@ -264,11 +264,11 @@ function eatsView(){return `
 ${heroHTML("Fresh breakfast delivered to your door","Fresh breakfast, delivered to your door.","Fresh drinks, yogurt parfaits, breakfast combos and shawarma, made to order in Lagos. Order from home or the office.",["Made to order","Delivered in Lagos"])}
 ${ecoSwitch()}
 ${kitchenStrip()}
-${mealChips()}
+${S.fr?"":mealChips()}
 ${catBar()}
 <section id="efeed" class="food-frame mt-3" aria-label="Menu">
   <div class="flex items-end justify-between gap-3 px-1 pb-4 pt-2">
-    <div class="min-w-0"><p class="text-[10.5px] font-extrabold uppercase tracking-[.18em] text-g2">Cooked fresh to order</p><h2 id="eft" class="font-serif text-[1.45rem] font-bold leading-tight text-[#1f3a1f]">From our kitchens</h2></div>
+    <div class="min-w-0"><p class="text-[10.5px] font-extrabold uppercase tracking-[.18em] text-g2">${S.fr?"Raw, fresh &amp; delivered":"Cooked fresh to order"}</p><h2 id="eft" class="font-serif text-[1.45rem] font-bold leading-tight text-[#1f3a1f]">From our kitchens</h2></div>
     <p id="efc" class="shrink-0 rounded-full border border-g2/25 px-3 py-1 text-xs font-bold text-g1"></p></div>
   <div id="grid" class="grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-3 lg:grid-cols-4"></div><div id="pager" class="pr-16"></div></section><div id="reelbox">${reelStrip()}</div>${boostStrip()}${eatsStory()}`}
 
@@ -276,7 +276,7 @@ ${catBar()}
 /* ---------- kitchen video reels ---------- */
 let REELS=[];
 const rDead=x=>!!(x&&(x.out||x.soon||closed(x))),rWhy=x=>x.soon?"Coming soon":x.out?"Out of stock":"Closed now";
-const reelList=()=>REELS.map(r=>({src:r.src,x:EATS.find(e=>e.id===r.item_id&&!e.hide)})).filter(r=>r.x&&(!S.kt||r.x.kitchen===S.kt));
+const reelList=()=>REELS.map(r=>({src:r.src,x:EATS.find(e=>e.id===r.item_id&&!e.hide)})).filter(r=>r.x&&(!S.kt||r.x.kitchen===S.kt)&&(S.kt||(S.fr?isF(r.x):!isF(r.x))));
 function reelStrip(){const L=reelList();if(!L.length)return"";
   return `<section class="mt-6" aria-label="Kitchen videos"><h2 class="font-serif text-xl font-bold">Watch and order</h2><p class="text-sm text-neutral-500">Tap a video to see the meal up close.</p><div class="noscroll mt-3 flex gap-3 overflow-x-auto pb-1">${L.map((r,i)=>`<button class="rl-card" data-reel="${i}"><video src="${escH(r.src)}#t=0.1" muted playsinline preload="metadata"></video><i class="pbtn"></i>${rDead(r.x)?`<em style="position:absolute;left:8px;top:8px;background:#fff;color:#b91c1c;font:700 11px/1 sans-serif;padding:5px 8px;border-radius:99px">${rWhy(r.x)}</em>`:""}<span><b>${escH(r.x.n)}</b>${escH(r.x.kitchen||"")}</span></button>`).join("")}</div></section>`}
 const liked=()=>{try{return JSON.parse(localStorage.getItem("sho-likes")||"[]")}catch(e){return[]}};
@@ -319,9 +319,9 @@ function pg(L){
   return L.slice((S.pg-1)*PER,S.pg*PER)
 }
 function drawEats(){
-  const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(S.kt||(S.fr?isF(x):!isF(x)))&&(m=>m==="all"||(m==="now"?!closed(x):x.meal===m))(mealList())&&(x.n+x.d).toLowerCase().includes(q));
+  const q=S.q.toLowerCase(), L=EATS.filter(x=>!x.hide&&(!S.kt||x.kitchen===S.kt)&&(S.cat==="All"||x.cat===S.cat)&&(S.kt||(S.fr?isF(x):!isF(x)))&&(m=>S.fr||m==="all"||(m==="now"?!closed(x):x.meal===m))(mealList())&&(x.n+x.d).toLowerCase().includes(q));
   const V=pg(L);
-  {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?(S.fr?"Groceries & fresh food":S.kt?S.kt+" menu":"From our kitchens"):S.cat;if(c)c.textContent=L.length+" dish"+(L.length===1?"":"es")}
+  {const h=$("#eft"),c=$("#efc");if(h)h.textContent=S.cat==="All"?(S.fr?"Groceries & fresh food":S.kt?S.kt+" menu":"From our kitchens"):S.cat;if(c)c.textContent=L.length+(S.fr?" item":" dish")+(L.length===1?"":S.fr?"s":"es")}
   const lbl=t=>`<span class="rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-extrabold text-neutral-600 shadow">${t}</span>`;
   $("#grid").innerHTML=L.length?V.map(x=>{const dead=x.soon||x.out||closed(x),im=imgsOf(x)[0];
   return `<article ${dead?"":`data-a="custom" data-v="${x.id}" role="button" tabindex="0" aria-label="View ${escH(x.n)} details"`} class="dcard rise ${dead?"":"cursor-pointer"} min-w-0">
@@ -339,7 +339,7 @@ function drawEats(){
       <p class="mt-1 line-clamp-2 text-[12.5px] leading-snug text-neutral-500">${escH(x.d||"")}</p>
       ${x.from&&x.to&&!x.soon?`<p class="mt-1 text-[11px] font-semibold ${closed(x)?"text-amber-700":"text-neutral-400"}">${t12(x.from)} to ${t12(x.to)}</p>`:""}
       ${x.showr&&x.rv>0?`<div class="mt-1 flex items-center gap-1.5">${stars(x.r)}<span class="text-[11px] text-neutral-400">(${x.rv})</span></div>`:""}
-    </div></article>`}).join(""):`<p class="col-span-full rounded-2xl bg-white/70 py-12 text-center text-neutral-600">No menu items match “${escH(S.q)}”. Clear the search to see everything.</p>`;
+    </div></article>`}).join(""):`<p class="col-span-full rounded-2xl bg-white/70 py-12 text-center text-neutral-600">${S.fr&&!S.q?"Groceries are coming soon. Check back shortly.":`No menu items match “${escH(S.q)}”. Clear the search to see everything.`}</p>`;
   ic();
 }
 

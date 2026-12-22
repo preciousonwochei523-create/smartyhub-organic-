@@ -255,12 +255,12 @@ function loginView(msg,mode,note){
     if(mode==="create"&&!f.ag.checked){er.textContent="Please tick the box to agree to the Partner Terms.";return}
     b.disabled=true;b.textContent="Please wait…";
     try{
-      if(mode==="forgot"){const j=await api({action:"reset_request",kind:PAGE_KIND,phone:f.p.value});RP=f.p.value;
+      if(mode==="forgot"){const j=await api({action:"reset_request",kind:PAGE_KIND,store:true,phone:f.p.value});RP=f.p.value;
         if(j.sent){loginView("","login","We emailed a reset link to "+(j.hint||"your email")+". Open it on this phone to choose a new password. Check spam too.");return}
         er.textContent="We have no email for this number, or it is not an active account. Message SmartyHub on WhatsApp and we will send a new activation code.";b.disabled=false;b.textContent=btn;return}
       if(mode==="reset"){await api({action:"reset_confirm",kind:PAGE_KIND,access_token:RT,password:f.w.value});RT="";history.replaceState(null,"",location.pathname);loginView("","login","Password changed. Log in with your new password.");return}
-      if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:PAGE_KIND});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
-      if(mode==="create"){await api({action:"register",kind:PAGE_KIND,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
+      if(mode==="login"){const j=await api({action:"login",phone:f.p.value,password:f.w.value,want:"stores"});if(j.kind!==PAGE_KIND)throw new Error("Wrong phone number or password.");T=j.token;NAME=j.name;localStorage.setItem(KEY,JSON.stringify({token:T,kind:j.kind,name:NAME}));start();return}
+      if(mode==="create"){await api({action:"register",kind:PAGE_KIND,store:true,business:f.b.value,phone:f.p.value,email:f.e.value,password:f.w.value},URLR);
         $("#login").querySelector(".lbox").innerHTML=`<div class="logo" style="display:flex"><img src="logo-mark.png?v=3" alt="SmartyHub" class="lgm" width="52" height="46"/>SmartyHub ${PH?"Pharmacy":"Store"}</div><h2 style="margin:22px 0 8px">Account created</h2><p>SmartyHub will send your activation code on WhatsApp to <b>${esc(f.p.value)}</b>.</p><p class="mu">When you have the code, tap the button below, enter it, and log in with the password you just chose.</p><button class="btn f" id="goc" style="margin-top:14px">I have my code</button>`;
         $("#goc").onclick=()=>loginView("","code");return}
       const body={action:"activate",kind:PAGE_KIND,phone:f.p.value,code:f.c.value};if(pwOn)body.password=f.w.value;
