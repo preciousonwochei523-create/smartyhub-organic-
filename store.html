@@ -308,7 +308,7 @@ async function profileSheet(gate,cached){
   let verif="";
   if(j.branch)verif='<p class="mu">Documents are managed by the main account.</p>';
   else{
-    const msg=st==="approved"?"SmartyHub has verified you. You can receive orders.":st==="pending"?"SmartyHub has your documents and will review them soon. We will notify you here.":st==="declined"?`<b style="color:#b42318">Declined:</b> ${esc(j.reason||"Please check your documents.")} Fix it and submit again.`:(PHm?"Pharmacies must upload NIN and CAC, then tap Submit.":"Upload your NIN, then tap Submit. CAC is optional for home kitchens with no business name.");
+    const msg=st==="approved"?"SmartyHub has verified you. You can receive orders.":st==="pending"?"SmartyHub has your documents and will review them soon. We will notify you here.":st==="declined"?`<b style="color:#b42318">Declined:</b> ${esc(j.reason||"Please check your documents.")} Fix it and submit again.`:(PHm?"Pharmacies must upload NIN and CAC, then tap Submit.":"Upload your NIN, then tap Submit. CAC is optional for small stores with no business name.");
     verif=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><b>Verification</b>${ST_TAG[st]||""}</div><p class="mu" style="margin:0 0 6px">${msg}</p>
     ${row("nin","NIN (ID)","Required")}${row("cac","CAC certificate",PHm?"Required":"Optional")}
     ${locked?"":`<button class="btn f" id="docsub" style="margin-top:12px" ${ready&&(st!=="pending"||staged)?"":"disabled"}>${st==="pending"?"Send updated documents":"Submit for approval"}</button>`}
@@ -694,7 +694,7 @@ function splitForm(n){const m=n.match(/^(.*) \((Grounded|Ungrounded)\)$/);return
 function unitToggle(){const c=$("#m_c").value,f=FRESHC.includes(c),b=$("#m_ub"),fb=$("#m_fb");if(b)b.style.display=f?"":"none";if(fb)fb.style.display=c==="Tubers & Spices"?"":"none"}
 async function menuView(){
   if(MENU){drawMenu();return}
-  $("#app").innerHTML='<p class="empty">Loading your menu…</p>';
+  $("#app").innerHTML='<p class="empty">Loading your products…</p>';
   try{const j=await api({action:"menu_list",token:T},URLK);MENU=j.items||[];MCATS=[...FRESHC];MLOGO=j.logo||"";MDIRTY={};try{VSTAT=(await api({action:"list",token:T},URLV)).videos||{}}catch(e){VSTAT={}}if(VIEW==="menu")drawMenu()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
 function mStatus(m){
@@ -707,7 +707,7 @@ function drawMenu(){
   const cl=mCats();if(MCAT!=="all"&&!cl.some(c=>c[0]===MCAT))MCAT="all";
   $("#app").innerHTML=`<div class="stk"><aside class="card cats" aria-label="Categories">${mCatBtns(cl,"cat")}</aside><section>
   <div class="chips m"><button class="chip" id="mcatopen" style="background:var(--card);color:var(--tx)">Categories</button>${["all"].concat(cl.map(c=>c[0])).map(c=>`<button class="chip ${MCAT===c?"on":""}" data-mcat="${esc(c)}">${c==="all"?"All":esc(c)}</button>`).join("")}</div>
-  <div class="card mlogo"><span class="lg">${MLOGO?`<img src="${esc(MLOGO)}" alt="Your store logo"/>`:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>'}</span><div style="flex:1;min-width:0"><b>Your kitchen logo</b><p class="mu" style="margin:2px 0 0">Customers see it on your kitchen card and menu page.</p></div><button class="btn o s" id="logo_up">${MLOGO?"Change":"Upload"}</button>${MLOGO?'<button class="btn d s" id="logo_rm">Remove</button>':""}<input type="file" id="logo_f" accept="image/*" hidden/></div>
+  <div class="card mlogo"><span class="lg">${MLOGO?`<img src="${esc(MLOGO)}" alt="Your store logo"/>`:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>'}</span><div style="flex:1;min-width:0"><b>Your store logo</b><p class="mu" style="margin:2px 0 0">Customers see it on your store card and store page.</p></div><button class="btn o s" id="logo_up">${MLOGO?"Change":"Upload"}</button>${MLOGO?'<button class="btn d s" id="logo_rm">Remove</button>':""}<input type="file" id="logo_f" accept="image/*" hidden/></div>
   <div class="tb"><div class="sr"><input type="search" id="mq" placeholder="Search your products" value="${esc(MQ)}"/></div><button class="btn" id="madd">Add a product</button></div>
   <div class="cnt"><b id="mct"></b><span class="mu" id="mcs"></span></div>
   <div class="lh mh"><span>Product</span><span>Your cost (₦)</span><span>Availability</span></div><div id="mrows"></div></section></div>`;
@@ -720,7 +720,7 @@ function mRow(m){
 function drawMRows(){
   const r=MENU.filter(m=>(MCAT==="all"||m.category===MCAT)&&(!MQ||norm(m.name+" "+m.category).includes(norm(MQ))));
   $("#mct").textContent=MCAT==="all"?"All products":MCAT;$("#mcs").textContent=r.length+" of "+MENU.length+" shown";
-  $("#mrows").innerHTML=r.map(mRow).join("")||'<div class="card empty">No products yet. Tap Add a product to start your menu.</div>'}
+  $("#mrows").innerHTML=r.map(mRow).join("")||'<div class="card empty">No products yet. Tap Add a product to start your store.</div>'}
 function mEdit(id){
   const m=id?MENU.find(x=>x.id===id):null,p=m&&m.pending||{};
   const v={n:p.n||(m&&m.name)||"",c:p.cat||(m&&m.category)||MCATS[0]||"",d:p.d!=null?p.d:(m&&m.description)||"",img:p.img||(m&&m.image)||""};

@@ -57,7 +57,7 @@ input[type=range]{accent-color:#2E7D32}
 .hb-tx{text-shadow:0 2px 14px rgba(0,0,0,.5)}
 body{overflow-x:hidden}
 #mbox>.flex.items-start.justify-between:first-child,#mbox>.flex.justify-end:first-child{position:sticky;top:0;z-index:5;background:#fff;margin:-24px -24px 12px;padding:20px 24px 10px}
-#mbox{overscroll-behavior:contain}
+#mbox{overscroll-behavior:contain;scroll-padding-top:120px}#mbox input,#mbox select,#mbox textarea{scroll-margin-top:130px}
 .jp-card{transition:transform .2s,box-shadow .2s}.jp-card:hover{transform:translateY(-3px)}.jp-card:active{transform:scale(.985)}
 #jpop{background:rgba(10,20,10,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 #jpop .jp-box{animation:jpin .28s cubic-bezier(.2,.9,.3,1.2)}
@@ -308,7 +308,7 @@ async function reelLoad(){const C=SBC();if(!C)return;
   try{const r=await fetch(C.url+"/rest/v1/dish_feed?select=item_id,path&order=created_at.desc&limit=30",{headers:{apikey:C.key,Authorization:"Bearer "+C.key}});if(!r.ok)return;
     REELS=(await r.json()).map(v=>({item_id:v.item_id,src:C.url+"/storage/v1/object/public/dish-videos/"+v.path}));const b=document.getElementById("reelbox");if(b)b.innerHTML=reelStrip();if(S.eco==="eats"&&document.getElementById("grid"))drawEats()}catch(e){}}
 
-const PER=8;
+const PER=12;
 function pg(L){
   const k=[S.eco,S.fr,S.kt,S.meal,S.cat,S.goal,S.max,S.min,[...S.ing].join(),S.q].join("|");
   if(k!==S.fk){S.fk=k;S.pg=1}
