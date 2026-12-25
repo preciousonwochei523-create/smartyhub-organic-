@@ -201,7 +201,7 @@ a{color:var(--g)}
 <div id="toast"></div>
 
 <script>
-const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-partner-pharmacy",PAGE_KIND="suppliers",HINT=" Kitchens sign in at /vendor.";
+const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.url||"")+"/functions/v1/pharmacy-requests",KEY="sh-partner-pharmacy",PAGE_KIND="suppliers",HINT='<br>Check the phone number and password again. If you signed up as another type of partner, try: <a href="/vendor.html" style="color:inherit;font-weight:800;text-decoration:underline">Kitchen</a> · <a href="/store.html" style="color:inherit;font-weight:800;text-decoration:underline">Food stuff store</a>.';
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
@@ -259,7 +259,7 @@ function loginView(msg,mode,note){
       const j=await api(body,URLR);
       if(j.need_password){$("#npw").hidden=false;$("#npw").disabled=false;er.textContent="Choose your password to finish.";b.disabled=false;b.textContent="Activate";return}
       loginView("","login","Your account is active. Log in with your password.")}
-    catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;er.textContent=m+(mode==="login"&&/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=btn}}}
+    catch(err){const m=err.message==="auth"?"Wrong phone number or password.":err.message;er.innerHTML=m.replace(/</g,"&lt;")+(mode==="login"&&/^Wrong phone number/.test(m)?HINT:"");b.disabled=false;b.textContent=btn}}}
 
 
 /* ---------- shell + nav ---------- */
