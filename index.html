@@ -239,7 +239,7 @@ function kitchenStrip(){
     return `<section class="mt-4 overflow-hidden rounded-3xl border border-neutral-100 bg-white shadow-sm"><div class="relative h-36 w-full bg-green-50 sm:h-48">${k&&k.img?`<img src="${k.img}" alt="" class="h-full w-full object-cover" onerror="this.remove()"/>`:""}<button data-a="kitchen" data-v="" class="pill absolute left-3 top-3 rounded-full bg-white/95 px-4 py-2 text-sm font-bold shadow">&larr; ${S.fr?"All stores":"All kitchens"}</button><span class="absolute bottom-3 right-3 rounded-full ${open?"bg-white/95 text-g2":"bg-amber-100 text-amber-800"} px-3 py-1.5 text-xs font-extrabold shadow">${open?"Open now":"Closed right now"}</span></div>
     <div class="relative px-4 pb-4 pt-9 text-center sm:px-6"><div class="absolute -top-9 left-1/2 h-[72px] w-[72px] -translate-x-1/2 overflow-hidden rounded-full border-4 border-white bg-white shadow">${k&&(k.logo||k.img)?`<img src="${k.logo||k.img}" alt="" class="h-full w-full object-cover" onerror="this.remove()"/>`:""}</div>
     <h2 class="font-serif text-2xl font-bold leading-tight">${escH(S.kt)}</h2><p class="mt-1 inline-flex items-center gap-1 text-sm font-bold text-g2"><i data-lucide="badge-check" class="h-4 w-4"></i>Verified ${S.fr?"store":"kitchen"}</p>
-    <p class="mt-1 text-sm text-neutral-500">${k?k.c+" dish"+(k.c===1?"":"es"):"No dishes yet"}${tos.length?" · open until "+t12(tos[tos.length-1]):""}</p>
+    ${bkBtns(S.kt)}<p class="mt-1 text-sm text-neutral-500">${k?k.c+" dish"+(k.c===1?"":"es"):"No dishes yet"}${tos.length?" · open until "+t12(tos[tos.length-1]):""}</p>
     <label class="relative mx-auto mt-4 block max-w-xl text-left"><span class="sr-only">Search ${escH(S.kt)}</span><i data-lucide="search" class="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-400"></i><input id="kq" type="search" value="${escH(S.q)}" placeholder="Search ${escH(S.kt)}" class="w-full rounded-full border border-neutral-200 bg-neutral-50 py-3 pl-12 pr-4 text-[15px] outline-none focus:border-g2"/></label></div></section>`}
   return `<section class="mt-5"><h2 class="font-serif text-xl font-bold">${S.fr?"Order from a store":"Order from a kitchen"}</h2><div class="noscroll mt-3 flex gap-3 overflow-x-auto pb-1">${L.map(k=>`<button data-a="kitchen" data-v="${escH(k.n)}" class="pill w-56 shrink-0 overflow-hidden rounded-3xl border border-neutral-100 bg-white text-left shadow-[0_10px_30px_-18px_rgba(0,0,0,.25)]"><div class="relative h-28 w-full bg-green-50">${k.img?`<img src="${k.img}" alt="" loading="lazy" class="h-full w-full object-cover" onerror="this.remove()"/>`:""}${k.logo?`<img src="${k.logo}" alt="${escH(k.n)} logo" loading="lazy" class="absolute -bottom-5 left-3 h-12 w-12 rounded-full border-2 border-white bg-white object-cover shadow" onerror="this.remove()"/>`:""}</div><div class="p-3${k.logo?" pt-6":""}"><p class="font-serif text-base font-bold leading-tight">${escH(k.n)}</p><p class="mt-0.5 text-xs text-neutral-500">${k.c} dish${k.c===1?"":"es"} · ${escH([...k.cats].slice(0,2).join(", "))}</p></div></button>`).join("")}</div></section>`}
 const FRESHC=["Fruits & Vegetables","Rice, Beans & Grains","Meat, Chicken & Fish","Oils & Seasoning","Tubers & Spices","Fresh Produce"],isF=x=>FRESHC.includes(x.cat);
@@ -1169,6 +1169,11 @@ document.addEventListener("click",e=>{
   if(a==="eco"){if(S.fr){S.fr=false;S.cat="All"}S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
   else if(a==="meal"){S.meal=v;render()}
   else if(a==="kitchen"){S.kt=v||"";S.cat="All";history.replaceState(null,"",v?"#k="+encodeURIComponent(v):location.pathname+location.search);render();scrollTo({top:0,behavior:"smooth"})}
+  else if(a==="bkopen"){bkForm(v)}
+  else if(a==="bkcheck"){bkCheck()}
+  else if(a==="bksend"){bkSend(v)}
+  else if(a==="bklook"){bkLook()}
+  else if(a==="bkrespond"){bkRespond(v)}
   else if(a==="cat"){S.cat=v;render()}
   else if(a==="catmore"){catSheet()}
   else if(a==="catpick"){S.cat=v;modal();render()}
@@ -1283,6 +1288,47 @@ async function applyCat(c,quick){
     INGS=[...new Set(SUPP.flatMap(x=>x.ing||[]))].sort();
   }
 }
+
+/* ===== Event bookings: catering + table reservations ===== */
+let BKP=null;
+async function bkLoad(){try{const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({action:"public"})});const j=await r.json();BKP=Array.isArray(j)?j:(j&&(j.kitchens||j.list))||[];}catch(e){BKP=[]}if(S.kt)render()}
+function bkInfo(n){return (BKP||[]).find(x=>String(x.kitchen||x.name||x.n).toLowerCase()===String(n).toLowerCase())}
+function bkBtns(n){const b=bkInfo(n);if(!b||S.fr)return"";
+  return `<div class="mt-3 flex flex-wrap justify-center gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkcheck" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">Check my booking</button></div>`}
+function bkForm(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),b=bkInfo(k)||{},cat=kind==="catering";
+  const f="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-[15px] outline-none focus:border-g2";
+  const today=new Date(Date.now()+(cat?(b.min_notice_days||2):0)*864e5).toISOString().slice(0,10);
+  modal(`<div class="sticky top-0 z-10 flex items-center justify-between bg-white px-5 py-4"><h3 class="font-serif text-xl font-bold">${cat?"Book catering":"Reserve a table"}</h3><button onclick="modal()" class="text-2xl leading-none">&times;</button></div><div class="px-5 pb-6">
+  <p class="text-sm text-neutral-500">${escH(k)}${b.note?" · "+escH(b.note):""}</p>
+  <label class="mt-3 block text-sm font-bold">Full name<input id="bk-n" class="${f}"/></label>
+  <label class="mt-3 block text-sm font-bold">WhatsApp number<input id="bk-p" type="tel" inputmode="tel" placeholder="080..." class="${f}"/></label>
+  <label class="mt-3 block text-sm font-bold">Date<input id="bk-d" type="date" min="${today}" class="${f}"/></label>
+  ${cat?"":`<label class="mt-3 block text-sm font-bold">Time<input id="bk-t" type="time" class="${f}"/></label>`}
+  <label class="mt-3 block text-sm font-bold">Number of guests${b.max_guests?" (max "+b.max_guests+")":""}<input id="bk-g" type="number" inputmode="numeric" min="1" class="${f}"/></label>
+  ${cat?`<label class="mt-3 block text-sm font-bold">Event address<input id="bk-a" class="${f}"/></label><label class="mt-3 block text-sm font-bold">Budget in ₦ (optional)<input id="bk-b" type="number" inputmode="numeric" class="${f}"/></label>`:""}
+  <label class="mt-3 block text-sm font-bold">${cat?"What would you like? (menu, event type)":"Note (optional)"}<textarea id="bk-o" rows="3" class="${f}"></textarea></label>
+  <p id="bk-e" class="mt-3 hidden text-sm font-bold text-red-600"></p>
+  <button data-a="bksend" data-v="${kind}:${escH(k)}" class="pill mt-4 w-full rounded-full bg-g2 py-3.5 font-bold text-white">${cat?"Send request":"Request table"}</button>
+  <p class="mt-2 text-center text-xs text-neutral-400">No payment now. ${cat?"The kitchen will send you a price.":"The kitchen will confirm on WhatsApp."}</p></div>`)}
+async function bkApi(o){const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(o)});return await r.json().catch(()=>({}))}
+async function bkSend(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),g=i=>($("#"+i)||{}).value||"",e=$("#bk-e");
+  const o={action:"create",type:kind,kitchen:k,name:g("bk-n").trim(),phone:g("bk-p").trim(),date:g("bk-d"),guests:+g("bk-g"),note:g("bk-o").trim()};
+  if(kind==="table")o.time=g("bk-t");else{o.address=g("bk-a").trim();if(g("bk-b"))o.budget=+g("bk-b")}
+  e.classList.add("hidden");
+  const j=await bkApi(o);
+  if(j&&j.ref){modal(`<div class="px-5 py-8 text-center"><p class="text-4xl">✅</p><h3 class="mt-2 font-serif text-xl font-bold">Request sent</h3><p class="mt-2 text-sm text-neutral-600">Your booking number is</p><p class="mt-1 text-2xl font-extrabold tracking-wider">${escH(j.ref)}</p><p class="mt-3 text-sm text-neutral-500">Save it. Use it with your phone number under "Check my booking" to see the kitchen's reply.</p><button onclick="modal()" class="pill mt-5 w-full rounded-full bg-g2 py-3 font-bold text-white">Done</button></div>`)}
+  else{e.textContent=(j&&(j.error||j.message))||"Could not send. Please check the details and try again.";e.classList.remove("hidden")}}
+function bkCheck(){const f="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-[15px] outline-none focus:border-g2";
+  modal(`<div class="sticky top-0 z-10 flex items-center justify-between bg-white px-5 py-4"><h3 class="font-serif text-xl font-bold">Check my booking</h3><button onclick="modal()" class="text-2xl leading-none">&times;</button></div><div class="px-5 pb-6"><label class="block text-sm font-bold">Booking number<input id="bl-r" placeholder="BK-XXXXXX" class="${f}"/></label><label class="mt-3 block text-sm font-bold">WhatsApp number<input id="bl-p" type="tel" inputmode="tel" class="${f}"/></label><button data-a="bklook" class="pill mt-4 w-full rounded-full bg-g2 py-3.5 font-bold text-white">Check</button><div id="bl-o" class="mt-4"></div></div>`)}
+let BKCUR=null;
+const BKTXT={new:"Waiting for the kitchen",quoted:"Price sent. Please accept or cancel",accepted:"You accepted. Waiting for kitchen to confirm",confirmed:"Confirmed ✅",declined:"Declined by the kitchen",cancelled:"Cancelled",completed:"Completed"};
+async function bkLook(){const ref=($("#bl-r")||{}).value.trim().toUpperCase(),ph=($("#bl-p")||{}).value.trim(),o=$("#bl-o");o.innerHTML='<p class="text-sm text-neutral-400">Checking…</p>';
+  const j=await bkApi({action:"status",ref,phone:ph}),b=j&&(j.booking||(j.status?j:null));
+  if(!b){o.innerHTML='<p class="text-sm font-bold text-red-600">'+escH((j&&(j.error||j.message))||"Not found. Check the number and phone.")+'</p>';return}
+  BKCUR={ref,phone:ph};
+  o.innerHTML=`<div class="rounded-2xl bg-neutral-50 p-4 text-sm"><p class="font-bold">${escH(b.kitchen||"")} · ${b.kind==="table"?"Table":"Catering"}</p><p class="mt-1">${escH(b.event_date||"")} ${escH(b.event_time||"")} · ${escH(String(b.guests||""))} guests</p><p class="mt-2 font-extrabold">${BKTXT[b.status]||escH(b.status)}</p>${b.quote_amount?`<p class="mt-1">Price: <b>₦${Number(b.quote_amount).toLocaleString()}</b></p>`:""}${b.vendor_note?`<p class="mt-1 text-neutral-600">Kitchen: ${escH(b.vendor_note)}</p>`:""}</div>${b.status==="quoted"?`<button data-a="bkrespond" data-v="accept" class="pill mt-3 w-full rounded-full bg-g2 py-3 font-bold text-white">Accept price</button>`:""}${["new","quoted","accepted","confirmed"].includes(b.status)?`<button data-a="bkrespond" data-v="cancel" class="pill mt-2 w-full rounded-full border border-neutral-300 py-3 font-bold">Cancel booking</button>`:""}`}
+async function bkRespond(d){if(!BKCUR)return;if(d==="cancel"&&!confirm("Cancel this booking?"))return;const j=await bkApi({action:"respond",ref:BKCUR.ref,phone:BKCUR.phone,do:d,decision:d,response:d});if(j&&j.error)toast(j.error);else toast(d==="accept"?"Accepted":"Cancelled");bkLook()}
+
 async function loadCatalog(){
   let c=null,prev=/[?&]preview/.test(location.search);
   if(!prev){try{const cc=JSON.parse(localStorage.getItem("sho-cat")||"null");if(cc&&Array.isArray(cc.eats)){await applyCat(cc,true);render();drawCart()}}catch(e){}}
@@ -1298,7 +1344,7 @@ async function loadCatalog(){
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
 try{history.scrollRestoration="manual"}catch(e){}
 drawHdr();authInit();
-loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
+bkLoad();loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});

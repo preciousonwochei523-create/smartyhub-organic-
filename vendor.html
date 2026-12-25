@@ -180,6 +180,7 @@ select.sel{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius
     <nav class="nav" id="nav">
       <button data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
       <button data-v="orders"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg>Orders<b id="nb" hidden></b></button>
+      <button data-v="book" data-k><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Bookings</button>
       <button data-v="share" data-k><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Share my menu link</button>
       <button data-v="menu" data-k><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8M8 12h8M8 16h5"/></svg>My menu</button>
       <button data-v="places"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Locations</button>
@@ -213,7 +214,7 @@ const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/partner-api",URLX=(C.u
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG"),norm=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
 const PH=PAGE_KIND==="suppliers",PARTNER=PH?"Pharmacy":"Kitchen";
-const TITLES={home:"Home",places:"Locations",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My menu",share:"Share my menu link"};
+const TITLES={home:"Home",places:"Locations",sales:"Branch sales",branches:"Branch accounts",orders:"Orders",stock:"My stock",bulk:"Bulk upload",request:"Request a product",menu:"My menu",share:"Share my menu link",book:"Event bookings"};
 let T=null,NAME="",seen=null,timer=null,busy=false,VIEW="orders",LIST=[],STK=null,DIRTY={},CAT="all",Q="",FLT="all",UPMSG="",UNM=[],REQ=[];
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.token&&s.kind===PAGE_KIND){T=s.token;NAME=s.name}}catch(e){}
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
@@ -393,6 +394,7 @@ function paint(){
   else if(VIEW==="menu")menuView();
   else if(VIEW==="places")locationView();
   else if(VIEW==="share")shareView();
+  else if(VIEW==="book")bookView();
   else requestView()}
 function start(){
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);document.querySelectorAll("[data-k]").forEach(b=>b.hidden=PH);
@@ -668,6 +670,51 @@ let MLOGO="",MENU=null,MCATS=[],MCAT="all",MQ="",MDIRTY={};
 const mCats=()=>{const m=new Map();MENU.forEach(x=>m.set(x.category,(m.get(x.category)||0)+1));return[...m].sort((a,b)=>a[0].localeCompare(b[0]))};
 
 /* ---- Share my menu link: opens this kitchen's own menu on the website ---- */
+
+/* ---- Event bookings: catering requests and table reservations ---- */
+const URLBK=(C.url||"")+"/functions/v1/booking-api";
+let BK=[],BKS=null,BKV=true;
+const BKL={new:"New",quoted:"Quote sent",accepted:"Customer accepted",confirmed:"Confirmed",declined:"Declined",cancelled:"Cancelled",completed:"Done"};
+const bkDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})}catch(e){return d}};
+async function bookView(){
+  $("#app").innerHTML='<div class="card mu">Loading bookings...</div>';
+  try{const [a,l]=await Promise.all([api({action:"settings_get",token:T},URLBK),api({action:"list",token:T},URLBK)]);BKS=a.settings;BKV=a.verified!==false;BK=l.bookings||[];drawBook()}
+  catch(e){if(e.message!=="auth")$("#app").innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
+function drawBook(){
+  const S=BKS,open=BK.filter(r=>["new","accepted"].includes(r.status)),rest=BK.filter(r=>!["new","accepted"].includes(r.status));
+  const card=r=>{
+    const tl=r.kind==="catering"?"Catering":"Table",pn=String(r.phone||"");
+    const acts=r.kind==="catering"
+      ?(r.status==="new"||r.status==="quoted"?`<button class="btn" onclick="bkAct('${r.id}','quote')">${r.status==="new"?"Send price":"Change price"}</button>`:"")
+      :(r.status==="new"?`<button class="btn" onclick="bkAct('${r.id}','confirm')">Confirm table</button>`:"");
+    const acts2=(r.kind==="catering"&&r.status==="accepted"?`<button class="btn" onclick="bkAct('${r.id}','confirm')">Confirm booking</button>`:"")
+      +(["new","quoted","accepted"].includes(r.status)?`<button class="btn d" onclick="bkAct('${r.id}','decline')">Decline</button>`:"")
+      +(r.status==="confirmed"?`<button class="btn o" onclick="bkAct('${r.id}','complete')">Mark as done</button>`:"");
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${tl} &middot; ${esc(r.customer_name)}</b><span class="mu">${esc(BKL[r.status]||r.status)}</span></div>
+    <p class="mu" style="margin:6px 0 0">${esc(bkDate(r.event_date))}${r.event_time?" at "+esc(r.event_time):""} &middot; ${r.guests} guest${r.guests===1?"":"s"}${r.budget?" &middot; budget ₦"+Number(r.budget).toLocaleString():""}</p>
+    ${r.address?`<p class="mu" style="margin:4px 0 0">Event address: ${esc(r.address)}</p>`:""}
+    ${r.note?`<p style="margin:6px 0 0">${esc(r.note)}</p>`:""}
+    ${r.quote_amount?`<p style="margin:6px 0 0"><b>Your price: ₦${Number(r.quote_amount).toLocaleString()}</b></p>`:""}
+    ${r.vendor_note?`<p class="mu" style="margin:4px 0 0">Your note: ${esc(r.vendor_note)}</p>`:""}
+    <p class="mu" style="margin:8px 0 0">Ref ${esc(r.ref)} &middot; <a href="https://wa.me/${esc(pn)}" target="_blank" rel="noopener" style="color:var(--g);font-weight:650">WhatsApp ${esc(pn)}</a></p>
+    ${acts||acts2?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${acts}${acts2}</div>`:""}</div>`};
+  $("#app").innerHTML=`<div class="card"><b>Take bookings</b><p class="mu" style="margin:6px 0 10px">Turn these on to let customers book you from your page on SmartyHub. ${BKV?"":'<b style="color:var(--r)">Your account must be verified before customers can see this.</b>'}</p>
+    <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="bk_c" ${S.catering?"checked":""} style="width:20px;height:20px"/> Catering for events (you send a price)</label>
+    <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="bk_t" ${S.tables?"checked":""} style="width:20px;height:20px"/> Table reservations (guests eat at your place)</label>
+    <label class="l">Days of notice needed for catering</label><input id="bk_n" type="number" min="0" max="60" value="${S.min_notice_days}"/>
+    <label class="l">Most guests you can take</label><input id="bk_g" type="number" min="1" max="2000" value="${S.max_guests}"/>
+    <label class="l">Note shown to customers (optional)</label><input id="bk_o" maxlength="300" value="${esc(S.note||"")}" placeholder="e.g. Jollof, small chops and grills. Setup available."/>
+    <button class="btn" style="margin-top:12px;width:100%" id="bk_s" type="button">Save settings</button></div>
+  <h3 style="margin:18px 4px 8px">Needs your reply (${open.length})</h3>${open.map(card).join("")||'<div class="card mu">Nothing waiting. New requests appear here.</div>'}
+  ${rest.length?`<h3 style="margin:18px 4px 8px">Other bookings (${rest.length})</h3>${rest.map(card).join("")}`:""}`;
+  $("#bk_s").onclick=async()=>{const b=$("#bk_s");b.disabled=true;try{await api({action:"settings_save",token:T,catering:$("#bk_c").checked,tables:$("#bk_t").checked,min_notice_days:$("#bk_n").value,max_guests:$("#bk_g").value,note:$("#bk_o").value},URLBK);toast("Saved");await bookView()}catch(e){if(e.message!=="auth")toast(e.message);b.disabled=false}}}
+async function bkAct(id,d){
+  const r=BK.find(x=>x.id===id);if(!r)return;let amount,note="";
+  if(d==="quote"){const a=prompt("Price for the whole event in naira (food and any service):",r.quote_amount||"");if(a==null)return;amount=a.replace(/[^0-9]/g,"");if(!amount)return toast("Enter the price");note=prompt("Short note for the customer (optional, e.g. what is included):",r.vendor_note||"")||""}
+  else if(d==="decline"){const n=prompt("Reason for the customer (optional):","");if(n===null)return;note=n}
+  else if(d==="confirm"){if(!confirm(r.kind==="table"?"Confirm this table for the customer?":"Confirm this catering booking?"))return}
+  else if(d==="complete"){if(!confirm("Mark this booking as done?"))return}
+  try{await api({action:"act",token:T,id,do:d,amount,note},URLBK);toast("Updated");await bookView()}catch(e){if(e.message!=="auth")toast(e.message)}}
 function shareView(){
   const url="https://smartyhuborganic.com/#k="+encodeURIComponent(NAME),
     cap="Hungry? Order "+NAME+" fresh and get it delivered. Tap to see our menu and order: "+url,
