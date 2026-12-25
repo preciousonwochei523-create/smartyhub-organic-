@@ -1291,7 +1291,7 @@ async function applyCat(c,quick){
 
 /* ===== Event bookings: catering + table reservations ===== */
 let BKP=null;
-async function bkLoad(){try{const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({action:"public"})});const j=await r.json();BKP=Array.isArray(j)?j:(j&&(j.kitchens||j.list))||[];}catch(e){BKP=[]}if(S.kt)render()}
+async function bkLoad(){try{const C=SBC();if(!C)return;const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({action:"public"})});const j=await r.json();BKP=Array.isArray(j)?j:(j&&(j.kitchens||j.list))||[];}catch(e){BKP=[]}if(S.kt)render()}
 function bkInfo(n){return (BKP||[]).find(x=>String(x.kitchen||x.name||x.n).toLowerCase()===String(n).toLowerCase())}
 function bkBtns(n){const b=bkInfo(n);if(!b||S.fr)return"";
   return `<div class="mt-3 flex flex-wrap justify-center gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkcheck" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">Check my booking</button></div>`}
@@ -1310,7 +1310,7 @@ function bkForm(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),b=bkInfo
   <p id="bk-e" class="mt-3 hidden text-sm font-bold text-red-600"></p>
   <button data-a="bksend" data-v="${kind}:${escH(k)}" class="pill mt-4 w-full rounded-full bg-g2 py-3.5 font-bold text-white">${cat?"Send request":"Request table"}</button>
   <p class="mt-2 text-center text-xs text-neutral-400">No payment now. ${cat?"The kitchen will send you a price.":"The kitchen will confirm on WhatsApp."}</p></div>`)}
-async function bkApi(o){const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(o)});return await r.json().catch(()=>({}))}
+async function bkApi(o){const C=SBC();if(!C)return{error:"Offline. Try again."};const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(o)});return await r.json().catch(()=>({}))}
 async function bkSend(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),g=i=>($("#"+i)||{}).value||"",e=$("#bk-e");
   const o={action:"create",type:kind,kitchen:k,name:g("bk-n").trim(),phone:g("bk-p").trim(),date:g("bk-d"),guests:+g("bk-g"),note:g("bk-o").trim()};
   if(kind==="table")o.time=g("bk-t");else{o.address=g("bk-a").trim();if(g("bk-b"))o.budget=+g("bk-b")}
