@@ -770,7 +770,7 @@ function unitToggle(){const c=$("#m_c").value,f=FRESHC.includes(c),b=$("#m_ub"),
 async function menuView(){
   if(MENU){drawMenu();return}
   $("#app").innerHTML='<p class="empty">Loading your menu…</p>';
-  try{const j=await api({action:"menu_list",token:T},URLK);MENU=j.items||[];MCATS=[...new Set(["Combo meal","Side dish","Salads","Shawarma","Bread","Drinks"].concat(j.cats||[]))];MLOGO=j.logo||"";MDIRTY={};try{VSTAT=(await api({action:"list",token:T},URLV)).videos||{}}catch(e){VSTAT={}}if(VIEW==="menu")drawMenu()}
+  try{const j=await api({action:"menu_list",token:T},URLK);MENU=j.items||[];MCATS=[...new Set(["Combo meal","Side dish","Salads","Shawarma","Bread","Drinks"].concat(j.cats||[]))].filter(c=>!FRESHC.includes(c));MLOGO=j.logo||"";MDIRTY={};try{VSTAT=(await api({action:"list",token:T},URLV)).videos||{}}catch(e){VSTAT={}}if(VIEW==="menu")drawMenu()}
   catch(e){if(e.message!=="auth")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}}
 function mStatus(m){
   if(m.status==="rejected")return'<span class="tag w">Not approved</span>';
