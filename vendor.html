@@ -672,13 +672,13 @@ const mCats=()=>{const m=new Map();MENU.forEach(x=>m.set(x.category,(m.get(x.cat
 /* ---- Share my menu link: opens this kitchen's own menu on the website ---- */
 
 /* ---- Event bookings: catering requests and table reservations ---- */
-const URLBK=(C.url||"")+"/functions/v1/booking-api";
+const URLBK=(C.url||"")+"/functions/v1/booking-api",URLBP=(C.url||"")+"/functions/v1/booking-pay";
 let BK=[],BKS=null,BKV=true;
-const BKL={new:"New",quoted:"Quote sent",accepted:"Customer accepted",confirmed:"Confirmed",declined:"Declined",cancelled:"Cancelled",completed:"Done"};
+const BKL={new:"New",quoted:"Quote sent",accepted:"Waiting for customer to pay",confirmed:"Confirmed",declined:"Declined",cancelled:"Cancelled",completed:"Done"};
 const bkDate=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})}catch(e){return d}};
 async function bookView(){
   $("#app").innerHTML='<div class="card mu">Loading bookings...</div>';
-  try{const [a,l]=await Promise.all([api({action:"settings_get",token:T},URLBK),api({action:"list",token:T},URLBK)]);BKS=a.settings;BKV=a.verified!==false;BK=l.bookings||[];drawBook()}
+  try{const [a,l]=await Promise.all([api({action:"settings_get",token:T},URLBK),api({action:"list",token:T},URLBK)]);BKS=a.settings;BKV=a.verified!==false;BK=l.bookings||[];drawBook();try{fetch(URLBP,{method:'POST',headers:{apikey:C.key,Authorization:'Bearer '+C.key,'Content-Type':'application/json'},body:JSON.stringify({action:'sweep'})}).catch(()=>{})}catch(e){}}
   catch(e){if(e.message!=="auth")$("#app").innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
 function drawBook(){
   const S=BKS,open=BK.filter(r=>["new","accepted"].includes(r.status)),rest=BK.filter(r=>!["new","accepted"].includes(r.status));
@@ -687,7 +687,7 @@ function drawBook(){
     const acts=r.kind==="catering"
       ?(r.status==="new"||r.status==="quoted"?`<button class="btn" onclick="bkAct('${r.id}','quote')">${r.status==="new"?"Send price":"Change price"}</button>`:"")
       :(r.status==="new"?`<button class="btn" onclick="bkAct('${r.id}','confirm')">Confirm table</button>`:"");
-    const acts2=(r.kind==="catering"&&r.status==="accepted"?`<button class="btn" onclick="bkAct('${r.id}','confirm')">Confirm booking</button>`:"")
+    const acts2=""
       +(["new","quoted","accepted"].includes(r.status)?`<button class="btn d" onclick="bkAct('${r.id}','decline')">Decline</button>`:"")
       +(r.status==="confirmed"?`<button class="btn o" onclick="bkAct('${r.id}','complete')">Mark as done</button>`:"");
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${tl} &middot; ${esc(r.customer_name)}</b><span class="mu">${esc(BKL[r.status]||r.status)}</span></div>
@@ -696,6 +696,7 @@ function drawBook(){
     ${r.note?`<p style="margin:6px 0 0">${esc(r.note)}</p>`:""}
     ${r.quote_amount?`<p style="margin:6px 0 0"><b>Your price: ₦${Number(r.quote_amount).toLocaleString()}</b></p>`:""}
     ${r.vendor_note?`<p class="mu" style="margin:4px 0 0">Your note: ${esc(r.vendor_note)}</p>`:""}
+    ${r.paid_at?`<p style="margin:6px 0 0;color:var(--g);font-weight:650">Paid ₦${Number(r.paid_amount).toLocaleString()} &middot; you get ₦${Number(r.kitchen_amount).toLocaleString()} (SmartyHub fee ₦${Number(r.commission).toLocaleString()}) &middot; ${r.payout_status==="sent"?"sent to your bank":r.payout_status==="failed"?"payout retrying: "+esc(r.payout_note||""):"sending to your bank..."}</p>`:(r.kind==="catering"&&r.status==="accepted"?'<p class="mu" style="margin:6px 0 0">Customer accepted. The booking confirms when they pay online.</p>':(r.kind==="table"&&r.status==="confirmed"&&Number(S.table_fee)>0?'<p class="mu" style="margin:6px 0 0">Waiting for the customer to pay the ₦'+Number(S.table_fee).toLocaleString()+' reservation fee.</p>':""))}
     <p class="mu" style="margin:8px 0 0">Ref ${esc(r.ref)} &middot; <a href="https://wa.me/${esc(pn)}" target="_blank" rel="noopener" style="color:var(--g);font-weight:650">WhatsApp ${esc(pn)}</a></p>
     ${acts||acts2?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${acts}${acts2}</div>`:""}</div>`};
   $("#app").innerHTML=`<div class="card"><b>Take bookings</b><p class="mu" style="margin:6px 0 10px">Turn these on to let customers book you from your page on SmartyHub. ${BKV?"":'<b style="color:var(--r)">Your account must be verified before customers can see this.</b>'}</p>
@@ -703,18 +704,45 @@ function drawBook(){
     <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="bk_t" ${S.tables?"checked":""} style="width:20px;height:20px"/> Table reservations (guests eat at your place)</label>
     <label class="l">Days of notice needed for catering</label><input id="bk_n" type="number" min="0" max="60" value="${S.min_notice_days}"/>
     <label class="l">Most guests you can take</label><input id="bk_g" type="number" min="1" max="2000" value="${S.max_guests}"/>
+    <label class="l">Table reservation fee in ₦ (optional, 0 = free)</label><input id="bk_f" type="number" min="0" max="1000000" value="${S.table_fee||0}"/>
+    <p class="mu" style="margin:6px 0 0">Customers pay this online after you confirm their table. SmartyHub keeps 10% and the rest goes straight to your bank. For catering you set the price when you reply, and the same 10% applies.</p>
     <label class="l">Note shown to customers (optional)</label><input id="bk_o" maxlength="300" value="${esc(S.note||"")}" placeholder="e.g. Jollof, small chops and grills. Setup available."/>
     <button class="btn" style="margin-top:12px;width:100%" id="bk_s" type="button">Save settings</button></div>
   <h3 style="margin:18px 4px 8px">Needs your reply (${open.length})</h3>${open.map(card).join("")||'<div class="card mu">Nothing waiting. New requests appear here.</div>'}
   ${rest.length?`<h3 style="margin:18px 4px 8px">Other bookings (${rest.length})</h3>${rest.map(card).join("")}`:""}`;
-  $("#bk_s").onclick=async()=>{const b=$("#bk_s");b.disabled=true;try{await api({action:"settings_save",token:T,catering:$("#bk_c").checked,tables:$("#bk_t").checked,min_notice_days:$("#bk_n").value,max_guests:$("#bk_g").value,note:$("#bk_o").value},URLBK);toast("Saved");await bookView()}catch(e){if(e.message!=="auth")toast(e.message);b.disabled=false}}}
-async function bkAct(id,d){
-  const r=BK.find(x=>x.id===id);if(!r)return;let amount,note="";
-  if(d==="quote"){const a=prompt("Price for the whole event in naira (food and any service):",r.quote_amount||"");if(a==null)return;amount=a.replace(/[^0-9]/g,"");if(!amount)return toast("Enter the price");note=prompt("Short note for the customer (optional, e.g. what is included):",r.vendor_note||"")||""}
-  else if(d==="decline"){const n=prompt("Reason for the customer (optional):","");if(n===null)return;note=n}
-  else if(d==="confirm"){if(!confirm(r.kind==="table"?"Confirm this table for the customer?":"Confirm this catering booking?"))return}
-  else if(d==="complete"){if(!confirm("Mark this booking as done?"))return}
-  try{await api({action:"act",token:T,id,do:d,amount,note},URLBK);toast("Updated");await bookView()}catch(e){if(e.message!=="auth")toast(e.message)}}
+  $("#bk_s").onclick=async()=>{const b=$("#bk_s");b.disabled=true;try{await api({action:"settings_save",token:T,catering:$("#bk_c").checked,tables:$("#bk_t").checked,min_notice_days:$("#bk_n").value,max_guests:$("#bk_g").value,table_fee:$("#bk_f").value,note:$("#bk_o").value},URLBK);toast("Saved");await bookView()}catch(e){if(e.message!=="auth")toast(e.message);b.disabled=false}}}
+function bkAct(id,d){
+  const r=BK.find(x=>x.id===id);if(!r)return;
+  const tl=r.kind==="table"?"Table":"Catering",when=esc(bkDate(r.event_date))+(r.event_time?" at "+esc(r.event_time):""),
+  sum=`<div style="background:#f3f7f3;border-radius:14px;padding:12px;margin:8px 0 12px;font-size:14px"><b>${tl} &middot; ${esc(r.customer_name)}</b><br>${when} &middot; ${r.guests} guest${r.guests===1?"":"s"}${r.budget?"<br>Their budget: ₦"+Number(r.budget).toLocaleString():""}${r.address?"<br>"+esc(r.address):""}${r.note?'<br><i>"'+esc(r.note)+'"</i>':""}</div>`;
+  const ft=(t,btn,cls)=>`<h3>${t}</h3>${sum}<div id="bkerr" style="color:#b42318;font-weight:650;font-size:13px;margin:6px 0;display:none"></div>`;
+  let h="";
+  if(d==="quote"){
+    h=`<h3>${r.status==="new"?"Send your price":"Change your price"}</h3>${sum}
+    <label class="l">Total price for the whole event (₦)</label><input id="bq_a" type="number" inputmode="numeric" min="1000" value="${r.quote_amount||""}" placeholder="e.g. 150000"/>
+    ${r.budget?`<p class="mu" style="margin:4px 0 0">Customer budget: ₦${Number(r.budget).toLocaleString()}</p>`:""}
+    <label class="l">What is included (optional)</label><textarea id="bq_n" rows="3" maxlength="300" placeholder="e.g. Jollof rice, grilled chicken, small chops, 2 servers, setup and cleanup" style="width:100%;padding:12px;border:1px solid #d7ddd7;border-radius:12px;font-size:15px;font-family:inherit">${esc(r.vendor_note||"")}</textarea>
+    <p class="mu" style="margin:8px 0 0">The customer sees this price, accepts and pays online. SmartyHub keeps 10% and 90% goes straight to your bank when they pay.</p>
+    <div id="bkerr" style="color:#b42318;font-weight:650;font-size:13px;margin:8px 0 0;display:none"></div>
+    <button class="btn" id="bk_go" type="button" style="width:100%;margin-top:12px">Send price to customer</button>`}
+  else if(d==="decline"){
+    h=`<h3>Decline this request</h3>${sum}<label class="l">Reason for the customer (optional)</label><textarea id="bq_n" rows="3" maxlength="300" placeholder="e.g. Fully booked on that date. Try another day." style="width:100%;padding:12px;border:1px solid #d7ddd7;border-radius:12px;font-size:15px;font-family:inherit"></textarea>
+    <div id="bkerr" style="color:#b42318;font-weight:650;font-size:13px;margin:8px 0 0;display:none"></div>
+    <button class="btn d" id="bk_go" type="button" style="width:100%;margin-top:12px">Decline request</button>`}
+  else{
+    const t=d==="confirm"?(r.kind==="table"?"Confirm this table":"Confirm this booking"):"Mark as done";
+    const p=d==="confirm"?"The customer will see it as confirmed.":"Use this after the event or visit has happened.";
+    h=`<h3>${t}</h3>${sum}${r.quote_amount?`<p style="margin:0 0 6px"><b>Agreed price: ₦${Number(r.quote_amount).toLocaleString()}</b></p>`:""}<p class="mu" style="margin:0">${p}</p>
+    <div id="bkerr" style="color:#b42318;font-weight:650;font-size:13px;margin:8px 0 0;display:none"></div>
+    <button class="btn" id="bk_go" type="button" style="width:100%;margin-top:12px">${t}</button>`}
+  openSheet(h+`<button class="btn o" type="button" style="width:100%;margin-top:8px" onclick="closeSheet()">Back</button>`);
+  $("#bk_go").onclick=async()=>{
+    const er=$("#bkerr");er.style.display="none";let amount,note="";
+    if(d==="quote"){amount=String($("#bq_a").value||"").replace(/[^0-9]/g,"");if(!amount||+amount<1000){er.textContent="Enter a price of at least ₦1,000.";er.style.display="block";return}note=$("#bq_n").value.trim()}
+    else if(d==="decline")note=$("#bq_n").value.trim();
+    const b=$("#bk_go");b.disabled=true;
+    try{await api({action:"act",token:T,id,do:d,amount,note},URLBK);closeSheet();toast(d==="quote"?"Price sent":"Updated");await bookView()}
+    catch(e){b.disabled=false;if(e.message!=="auth"){er.textContent=e.message;er.style.display="block"}}}}
 function shareView(){
   const url="https://smartyhuborganic.com/#k="+encodeURIComponent(NAME),
     cap="Hungry? Order "+NAME+" fresh and get it delivered. Tap to see our menu and order: "+url,

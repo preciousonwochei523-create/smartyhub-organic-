@@ -967,7 +967,7 @@ function drawProfile(){const p=$("#profile"),u=AU.user;if(!p||p.classList.contai
     <p class="mt-1 truncate text-sm text-neutral-600">${escH(u.name)}${u.email?" · "+escH(u.email):""}</p>
     <div class="mt-6 grid grid-cols-2 gap-4">${T("orders",IC.box,"Orders")}${T("account",userI,"Account")}</div>
     <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm">
-      ${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
+      ${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
     </div></div>`}
 /* ---------- FAQ PAGE ---------- */
 function openFaq(o){const f=$("#faq");if(!f)return;
@@ -1017,7 +1017,7 @@ function drawMenu(){
   <div class="flex-1 overflow-y-auto px-3 py-4">
     <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p></div></div>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
     ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
-    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}
+    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}
     <div class="my-3 border-t border-neutral-100"></div>
     ${L("wa","chat","Chat with us","Live chat with our team")}${L("ig","insta","Instagram")}
   </div>
@@ -1170,6 +1170,7 @@ document.addEventListener("click",e=>{
   else if(a==="meal"){S.meal=v;render()}
   else if(a==="kitchen"){S.kt=v||"";S.cat="All";history.replaceState(null,"",v?"#k="+encodeURIComponent(v):location.pathname+location.search);render();scrollTo({top:0,behavior:"smooth"})}
   else if(a==="bkopen"){bkForm(v)}
+  else if(a==="bkpick"){S.eco="eats";S.kt=v;S.cat="All";history.replaceState(null,"","#k="+encodeURIComponent(v));modal();render();scrollTo({top:0,behavior:"smooth"})}
   else if(a==="bkcheck"){bkCheck()}
   else if(a==="bksend"){bkSend(v)}
   else if(a==="bklook"){bkLook()}
@@ -1211,12 +1212,14 @@ document.addEventListener("click",e=>{
   else if(a==="mn"){openMenu(false);
     if(v==="eats"||v==="supp"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
     else if(v==="orders")openOrders();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    else if(v==="book")bkList();
     else if(v==="menus"){S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
     else if(v==="wa")openChat();else if(v==="ig")window.open("https://instagram.com/smartyhuborganic","_blank")}
   else if(a==="profile")openProfile(true);
   else if(a==="profilex")openProfile(false);
   else if(a==="pf"){
     if(v==="orders")openOrders();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    else if(v==="book"){openProfile(false);bkList()}
     else if(v==="menus"){openProfile(false);S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
     else if(v==="wa")openChat();else if(v==="ig")window.open("https://instagram.com/smartyhuborganic","_blank");
     else if(v==="faq")openFaq(true);
@@ -1295,6 +1298,11 @@ async function bkLoad(){try{const C=SBC();if(!C)return;const r=await fetch(C.url
 function bkInfo(n){return (BKP||[]).find(x=>String(x.kitchen||x.name||x.n).toLowerCase()===String(n).toLowerCase())}
 function bkBtns(n){const b=bkInfo(n);if(!b||S.fr)return"";
   return `<div class="mt-3 flex flex-wrap justify-center gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkcheck" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">Check my booking</button></div>`}
+
+function bkList(){const L=(BKP||[]);
+  modal(`<div class="sticky top-0 z-10 flex items-center justify-between bg-white px-5 py-4"><h3 class="font-serif text-xl font-bold">Book catering &amp; tables</h3><button onclick="modal()" class="text-2xl leading-none">&times;</button></div><div class="px-5 pb-6"><p class="text-sm text-neutral-500">Planning an event or a meal out? Pick a kitchen, send your request, and they reply with a price or a confirmation.</p>
+  ${L.length?L.map(b=>{const n=b.kitchen;return `<div class="mt-3 rounded-2xl border border-neutral-100 p-4"><p class="font-bold">${escH(n)}</p>${b.note?`<p class="mt-0.5 text-xs text-neutral-500">${escH(b.note)}</p>`:""}<div class="mt-3 flex flex-wrap gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkpick" data-v="${escH(n)}" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">See menu</button></div></div>`}).join(""):'<p class="mt-4 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-500">No kitchen is taking bookings yet. Check back soon.</p>'}
+  <button data-a="bkcheck" class="pill mt-4 w-full rounded-full border border-neutral-300 py-3 font-bold">Check my booking</button></div>`)}
 function bkForm(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),b=bkInfo(k)||{},cat=kind==="catering";
   const f="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-[15px] outline-none focus:border-g2";
   const today=new Date(Date.now()+(cat?(b.min_notice_days||2):0)*864e5).toISOString().slice(0,10);
@@ -1309,7 +1317,7 @@ function bkForm(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),b=bkInfo
   <label class="mt-3 block text-sm font-bold">${cat?"What would you like? (menu, event type)":"Note (optional)"}<textarea id="bk-o" rows="3" class="${f}"></textarea></label>
   <p id="bk-e" class="mt-3 hidden text-sm font-bold text-red-600"></p>
   <button data-a="bksend" data-v="${kind}:${escH(k)}" class="pill mt-4 w-full rounded-full bg-g2 py-3.5 font-bold text-white">${cat?"Send request":"Request table"}</button>
-  <p class="mt-2 text-center text-xs text-neutral-400">No payment now. ${cat?"The kitchen will send you a price.":"The kitchen will confirm on WhatsApp."}</p></div>`)}
+  <p class="mt-2 text-center text-xs text-neutral-400">No payment now. ${cat?"The kitchen sends you a price. You pay online after you accept it.":(+b.table_fee>0?"The kitchen confirms your table, then you pay the ₦"+Number(b.table_fee).toLocaleString()+" reservation fee online.":"The kitchen will confirm your table.")}</p></div>`)}
 async function bkApi(o){const C=SBC();if(!C)return{error:"Offline. Try again."};const r=await fetch(C.url+"/functions/v1/booking-api",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(o)});return await r.json().catch(()=>({}))}
 async function bkSend(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),g=i=>($("#"+i)||{}).value||"",e=$("#bk-e");
   const o={action:"create",type:kind,kitchen:k,name:g("bk-n").trim(),phone:g("bk-p").trim(),date:g("bk-d"),guests:+g("bk-g"),note:g("bk-o").trim()};
@@ -1321,13 +1329,20 @@ async function bkSend(v){const [kind,...r]=String(v).split(":"),k=r.join(":"),g=
 function bkCheck(){const f="mt-1 w-full rounded-xl border border-neutral-200 px-3 py-3 text-[15px] outline-none focus:border-g2";
   modal(`<div class="sticky top-0 z-10 flex items-center justify-between bg-white px-5 py-4"><h3 class="font-serif text-xl font-bold">Check my booking</h3><button onclick="modal()" class="text-2xl leading-none">&times;</button></div><div class="px-5 pb-6"><label class="block text-sm font-bold">Booking number<input id="bl-r" placeholder="BK-XXXXXX" class="${f}"/></label><label class="mt-3 block text-sm font-bold">WhatsApp number<input id="bl-p" type="tel" inputmode="tel" class="${f}"/></label><button data-a="bklook" class="pill mt-4 w-full rounded-full bg-g2 py-3.5 font-bold text-white">Check</button><div id="bl-o" class="mt-4"></div></div>`)}
 let BKCUR=null;
-const BKTXT={new:"Waiting for the kitchen",quoted:"Price sent. Please accept or cancel",accepted:"You accepted. Waiting for kitchen to confirm",confirmed:"Confirmed ✅",declined:"Declined by the kitchen",cancelled:"Cancelled",completed:"Completed"};
+const BKTXT={new:"Waiting for the kitchen",quoted:"Price sent. Please accept or cancel",accepted:"Price accepted. Pay now to confirm",confirmed:"Confirmed ✅",declined:"Declined by the kitchen",cancelled:"Cancelled",completed:"Completed"};
 async function bkLook(){const ref=($("#bl-r")||{}).value.trim().toUpperCase(),ph=($("#bl-p")||{}).value.trim(),o=$("#bl-o");o.innerHTML='<p class="text-sm text-neutral-400">Checking…</p>';
   const j=await bkApi({action:"status",ref,phone:ph}),b=j&&(j.booking||(j.status?j:null));
   if(!b){o.innerHTML='<p class="text-sm font-bold text-red-600">'+escH((j&&(j.error||j.message))||"Not found. Check the number and phone.")+'</p>';return}
   BKCUR={ref,phone:ph};
-  o.innerHTML=`<div class="rounded-2xl bg-neutral-50 p-4 text-sm"><p class="font-bold">${escH(b.kitchen||"")} · ${b.kind==="table"?"Table":"Catering"}</p><p class="mt-1">${escH(b.event_date||"")} ${escH(b.event_time||"")} · ${escH(String(b.guests||""))} guests</p><p class="mt-2 font-extrabold">${BKTXT[b.status]||escH(b.status)}</p>${b.quote_amount?`<p class="mt-1">Price: <b>₦${Number(b.quote_amount).toLocaleString()}</b></p>`:""}${b.vendor_note?`<p class="mt-1 text-neutral-600">Kitchen: ${escH(b.vendor_note)}</p>`:""}</div>${b.status==="quoted"?`<button data-a="bkrespond" data-v="accept" class="pill mt-3 w-full rounded-full bg-g2 py-3 font-bold text-white">Accept price</button>`:""}${["new","quoted","accepted","confirmed"].includes(b.status)?`<button data-a="bkrespond" data-v="cancel" class="pill mt-2 w-full rounded-full border border-neutral-300 py-3 font-bold">Cancel booking</button>`:""}`}
-async function bkRespond(d){if(!BKCUR)return;if(d==="cancel"&&!confirm("Cancel this booking?"))return;const j=await bkApi({action:"respond",ref:BKCUR.ref,phone:BKCUR.phone,do:d,decision:d,response:d});if(j&&j.error)toast(j.error);else toast(d==="accept"?"Accepted":"Cancelled");bkLook()}
+  o.innerHTML=`<div class="rounded-2xl bg-neutral-50 p-4 text-sm"><p class="font-bold">${escH(b.kitchen||"")} · ${b.kind==="table"?"Table":"Catering"}</p><p class="mt-1">${escH(b.event_date||"")} ${escH(b.event_time||"")} · ${escH(String(b.guests||""))} guests</p><p class="mt-2 font-extrabold">${BKTXT[b.status]||escH(b.status)}</p>${b.quote_amount?`<p class="mt-1">Price: <b>₦${Number(b.quote_amount).toLocaleString()}</b></p>`:""}${b.vendor_note?`<p class="mt-1 text-neutral-600">Kitchen: ${escH(b.vendor_note)}</p>`:""}</div>${b.paid?`<p class="mt-3 rounded-2xl bg-green-50 p-3 text-center text-sm font-bold text-g2">Paid ₦${Number(b.paid_amount).toLocaleString()} ✅</p>`:""}${b.status==="quoted"?`<button data-a="bkrespond" data-v="accept" class="pill mt-3 w-full rounded-full bg-g2 py-3 font-bold text-white">Accept price &amp; pay ₦${Number(b.quote_amount).toLocaleString()}</button>`:""}${b.pay_due>0&&b.status!=="quoted"?`<button data-a="bkpay" class="pill mt-3 w-full rounded-full bg-g2 py-3 font-bold text-white">Pay ₦${Number(b.pay_due).toLocaleString()} ${b.kind==="table"?"reservation fee":"to confirm"}</button>`:""}${!b.paid&&["new","quoted","accepted","confirmed"].includes(b.status)?`<button data-a="bkrespond" data-v="cancel" class="pill mt-2 w-full rounded-full border border-neutral-300 py-3 font-bold">Cancel booking</button>`:""}`}
+async function bkRespond(d){if(!BKCUR)return;if(d==="cancel"&&!confirm("Cancel this booking?"))return;const j=await bkApi({action:"respond",ref:BKCUR.ref,phone:BKCUR.phone,do:d,decision:d,response:d});if(j&&j.error){toast(j.error);return bkLook()}if(d==="accept"){await bkPay();return}toast("Cancelled");bkLook()}
+async function bkPay(){if(!BKCUR)return;toast("Opening payment…");const C=SBC();if(!C)return;
+  try{const r=await fetch(C.url+"/functions/v1/booking-pay",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({action:"init",ref:BKCUR.ref,phone:BKCUR.phone})});const j=await r.json().catch(()=>({}));
+    if(j.url){try{sessionStorage.setItem("sh-bk",JSON.stringify(BKCUR))}catch(e){}location.href=j.url}else{toast(j.error||"Could not open payment");bkLook()}}catch(e){toast("Could not open payment")}}
+async function bkBack(ref){let c=null;try{c=JSON.parse(sessionStorage.getItem("sh-bk")||"null")}catch(e){}if(!c||c.ref!==ref)return;const C=SBC();if(!C)return;
+  history.replaceState(null,"",location.pathname+location.hash);toast("Confirming your payment…");
+  try{await fetch(C.url+"/functions/v1/booking-pay",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({action:"verify",ref:c.ref,phone:c.phone})})}catch(e){}
+  BKCUR=c;bkCheck();setTimeout(()=>{const r=$("#bl-r"),p=$("#bl-p");if(r&&p){r.value=c.ref;p.value=c.phone;bkLook()}},50)}
 
 async function loadCatalog(){
   let c=null,prev=/[?&]preview/.test(location.search);
@@ -1344,7 +1359,7 @@ async function loadCatalog(){
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
 try{history.scrollRestoration="manual"}catch(e){}
 drawHdr();authInit();
-bkLoad();loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
+bkLoad();try{const m=location.search.match(/[?&]bookpaid=([^&]+)/);if(m)setTimeout(()=>bkBack(decodeURIComponent(m[1])),600)}catch(e){}loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});
