@@ -145,13 +145,15 @@ let INGS=[...new Set(SUPP.flatMap(x=>x.ing))].sort();
 let ONLINE=true,PAYSHOW=true;
 let ZONES=[{name:"Ikeja",fee:1500},{name:"Alimosho",fee:1500},{name:"Ajah",fee:2000},{name:"Other Lagos area",fee:null}];
 const escH=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const cartGroups=()=>{const f=S.cart.filter(x=>x.food),p=S.cart.filter(x=>!x.food);return[f.length&&{key:"food",label:"Food",items:f},p.length&&{key:"supp",label:"Supplements",items:p}].filter(Boolean)};
+const cartFresh=x=>{if(!x||!x.food)return false;const e=EATS.find(e=>e.n===x.n);return !!(e&&isF(e))};
+const cartGroups=()=>{const f=S.cart.filter(x=>x.food&&!cartFresh(x)),st=S.cart.filter(cartFresh),p=S.cart.filter(x=>!x.food);return[f.length&&{key:"food",label:"Food",items:f},st.length&&{key:"store",label:"Groceries",items:st},p.length&&{key:"supp",label:"Supplements",items:p}].filter(Boolean)};
+const groupNames=()=>{const l=cartGroups().map(g=>g.label.toLowerCase());return l.length>1?l.slice(0,-1).join(", ")+" and "+l[l.length-1]:l[0]||""};
 /* Free vitamin sachet: only shawarma and breakfast items, not drinks */
-const sachetOk=x=>{const e=EATS.find(e=>e.n===x.n);return !!(x.food&&e&&!/drink|parfait/i.test(rc(e.cat||"")))};
+const sachetOk=x=>{const e=EATS.find(e=>e.n===x.n);return !!(x.food&&e&&!isF(e)&&!/drink|parfait/i.test(rc(e.cat||"")))};
 const gsub=g=>g.items.reduce((a,x)=>a+x.p*x.q,0);
 const split=()=>cartGroups().length>1;
 const couponTarget=()=>cartGroups().reduce((a,b)=>gsub(b)>gsub(a)?b:a);
-const splitNote=()=>`<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p><b>2 separate deliveries.</b> Your food and supplements are packed at different locations, so they will not arrive at the same time. Each delivery has its own delivery fee.</p></div>`;
+const splitNote=()=>{const n=cartGroups().length;return `<div class="flex gap-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p><b>${n} separate deliveries.</b> Your ${groupNames()} come from different places, so they will not arrive at the same time. Each delivery has its own delivery fee.</p></div>`};
 /* All-inclusive pricing: delivery is built into every item price, so customers are never charged a separate delivery fee. */
 let DSPLIT={rider:0,ops:0};
 /* meals and serving hours (Lagos time) */
@@ -168,7 +170,7 @@ function zoneOpts(){const g=new Map();ZONES.forEach(z=>{const p=String(z.name).s
   return[...g].map(([k,zs])=>k?`<optgroup label="${escH(k)}">${zs.map(z=>`<option value="${escH(z.name)}">${escH(String(z.name).split(" — ").slice(1).join(" — "))}</option>`).join("")}</optgroup>`:zs.map(z=>`<option>${escH(z.name)}</option>`).join("")).join("")}
 const feeOf=z=>{const f=ZONES.find(x=>x.name===z);return f&&f.fee!=null&&!isNaN(+f.fee)?+f.fee:0};
 function feeLines(z){const f=feeOf(z);if(!z)return"";if(f<=0)return ZONES.find(x=>x.name===z)&&ZONES.find(x=>x.name===z).fee==null?"Delivery fee for this area is confirmed on WhatsApp.":"Delivery is free to this area.";
-  const ops=Math.min(+DSPLIT.ops||0,f);return ops>0?`Delivery ${fmt(f-ops)} + service fee ${fmt(ops)} = <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`:`Delivery <b>${fmt(f)}</b> per delivery${split()?" (food and supplements are delivered separately)":""}`}
+  const ops=Math.min(+DSPLIT.ops||0,f);return ops>0?`Delivery ${fmt(f-ops)} + service fee ${fmt(ops)} = <b>${fmt(f)}</b> per delivery${split()?" ("+groupNames()+" are delivered separately)":""}`:`Delivery <b>${fmt(f)}</b> per delivery${split()?" ("+groupNames()+" are delivered separately)":""}`}
 let DFEE={},DFAR={};
 /* delivery price per delivery group: the server prices each one by distance (check-cart), falling back to the area fee */
 const gfee=(g,z)=>+DFEE[g.key]>0?+DFEE[g.key]:feeOf(z);
@@ -563,8 +565,8 @@ function badge(b){const e=$("#badge"),n=count();e.textContent=n;e.classList.togg
 function toast(t){const e=$("#toast");e.textContent=t;e.classList.remove("translate-y-20","opacity-0");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add("translate-y-20","opacity-0"),1800)}
 function addItem(it){
   {const dish=EATS.find(x=>x.id===String(it.k).split("|")[0]);if(it.food&&dish&&closed(dish)){toast(dish.n+" is served from "+t12(dish.from)+" to "+t12(dish.to));return}}
-  if(it.food&&it.kt){const o=S.cart.find(x=>x.food&&x.kt&&x.kt!==it.kt);
-    if(o){if(!confirm("Your cart has dishes from "+o.kt+". Each order comes from one kitchen. Start a new food cart with "+it.kt+"?"))return;S.cart=S.cart.filter(x=>!(x.food&&x.kt))}}
+  if(it.food&&it.kt){const fr=cartFresh(it),o=S.cart.find(x=>x.food&&x.kt&&x.kt!==it.kt&&cartFresh(x)===fr);
+    if(o){if(!confirm(fr?"Your cart has groceries from "+o.kt+". Each grocery order comes from one store. Start a new grocery cart with "+it.kt+"?":"Your cart has dishes from "+o.kt+". Each order comes from one kitchen. Start a new food cart with "+it.kt+"?"))return;S.cart=S.cart.filter(x=>!(x.food&&x.kt&&cartFresh(x)===fr))}}
   const k=it.k,f=S.cart.find(x=>x.k===k);f?f.q+=it.q:S.cart.push(it);save();badge(1);drawCart();toast(`${it.n} added to cart`)}
 function drawCart(){
   const hasFood=S.cart.some(sachetOk);
@@ -709,6 +711,7 @@ async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true
     toast(j.message||(ONLINE?"Online payment is not available right now. Please try again.":"Online payment is not available for this order yet. Please confirm on WhatsApp."))}
   catch(e){toast(ONLINE?"Could not start the payment. Tap Pay online now to try again.":"Could not start the payment. Please confirm on WhatsApp.")}
   b.disabled=false;b.textContent=t0}
+const groupNames2=out=>{const l=out.map(o=>o.g.label.toLowerCase());return l.length>1?l.slice(0,-1).join(", ")+" and "+l[l.length-1]:l[0]||""};
 async function done(d){
   const groups=cartGroups();if(!groups.length)return;
   KCH={};
@@ -733,15 +736,15 @@ async function done(d){
   if(ONLINE&&(!out.every(o=>o.saved)||out.some(o=>o.pend))){modal(`<div class="py-4 text-center"><h2 class="font-serif text-2xl font-bold">We could not finish your order</h2><p class="mt-2 text-neutral-600">Nothing has been charged. Please try again in a moment. If it keeps happening, chat with us and we will help.</p><a href="https://wa.me/${WA}" target="_blank" rel="noopener" class="mt-4 block text-sm font-semibold text-g2 underline">Chat with us</a><button data-a="mclose" class="pill mt-4 w-full rounded-2xl bg-g2 py-4 text-base font-bold text-white">Back to menu</button></div>`);return}
   const open=false,allSaved=out.every(o=>o.saved),anyFree=out.some(o=>o.free),td=out.reduce((a,o)=>a+o.disc,0),T=o=>Math.max(0,o.s0+o.fee-o.disc);
   const sec=o=>`*${o.g.label.toUpperCase()} ORDER ${o.ref}*\n${o.g.items.map(x=>`• ${x.q} × ${x.n}${x.o?" ("+x.o+")":""}`).join("\n")}\nSubtotal: ${fmt(o.s0)}\nDelivery (${d.zone}): ${fmt(o.fee)}${o.disc?`\nCoupon ${coupon}: -${fmt(o.disc)}${o.pend?" (please confirm)":""}`:""}\nTotal: ${fmt(T(o))}`;
-  const msg=`Hi SmartyHub Organic, new ${multi?"orders":"order "+out[0].ref}\n\n${out.map(sec).join("\n\n")}\n\nName: ${d.name}\nPhone: ${d.phone}\nAddress: ${d.addr}\nLandmark: ${d.landmark}${d.note?"\nNote: "+d.note:""}${multi?"\n\nI understand my food and supplements will arrive separately.":""}`;
+  const msg=`Hi SmartyHub Organic, new ${multi?"orders":"order "+out[0].ref}\n\n${out.map(sec).join("\n\n")}\n\nName: ${d.name}\nPhone: ${d.phone}\nAddress: ${d.addr}\nLandmark: ${d.landmark}${d.note?"\nNote: "+d.note:""}${multi?"\n\nI understand my ${groupNames2(out)} will arrive separately.":""}`;
   S.cart=[];save();badge();
   const payOk=PAYSHOW&&!!C&&allSaved&&out.every(o=>!o.pend);LASTPAY=payOk?{refs:out.map(o=>o.ref),phone:d.phone,email:(AU.user&&/@/.test(AU.user.email||"")&&!/^\+/.test(AU.user.email||""))?AU.user.email:""}:null;
-  const title=multi?(allSaved?"Your 2 orders are received":"Your 2 orders are ready to send"):(allSaved?"Order "+out[0].ref+" received":"Order "+out[0].ref+" is ready to send");
-  const kl=out.map(o=>o.g.key==="food"&&KCH[o.g.key]?o.g.label+" prepared by "+escH(KCH[o.g.key]):"").filter(Boolean);
-  const rows=multi?`<div class="mt-4 space-y-2 text-left">${out.map(o=>`<div class="flex items-center justify-between rounded-2xl bg-neutral-50 px-4 py-3 text-sm"><span class="font-bold">${o.g.label} · ${o.ref}</span><span class="font-semibold text-g2">${fmt(T(o))}</span></div>`).join("")}</div><div class="mt-3 flex gap-3 rounded-2xl bg-amber-50 p-3 text-left text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p>Your food and supplements are packed at different locations, so they will arrive separately, at different times. We will confirm each delivery time on WhatsApp.</p></div>`:"";
+  const title=multi?(allSaved?"Your "+out.length+" orders are received":"Your "+out.length+" orders are ready to send"):(allSaved?"Order "+out[0].ref+" received":"Order "+out[0].ref+" is ready to send");
+  const kl=out.map(o=>(o.g.key==="food"||o.g.key==="store")&&KCH[o.g.key]?o.g.label+(o.g.key==="store"?" packed by ":" prepared by ")+escH(KCH[o.g.key]):"").filter(Boolean);
+  const rows=multi?`<div class="mt-4 space-y-2 text-left">${out.map(o=>`<div class="flex items-center justify-between rounded-2xl bg-neutral-50 px-4 py-3 text-sm"><span class="font-bold">${o.g.label} · ${o.ref}</span><span class="font-semibold text-g2">${fmt(T(o))}</span></div>`).join("")}</div><div class="mt-3 flex gap-3 rounded-2xl bg-amber-50 p-3 text-left text-sm text-amber-900"><span class="mt-0.5 shrink-0">${svgI(IC.truck)}</span><p>Your ${groupNames2(out)} are packed at different locations, so they will arrive separately, at different times. We will confirm each delivery time on WhatsApp.</p></div>`:"";
   modal(`<div class="py-4 text-center"><div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-g2"><i data-lucide="check" class="h-8 w-8"></i></div>
   <h2 class="mt-4 font-serif text-2xl font-bold">${title}</h2>
-  <p class="mt-2 text-neutral-600">${ONLINE?"Opening your secure payment. If it does not open, tap Pay online now.":allSaved?(multi?"Tap below to confirm both orders on WhatsApp.":"Tap below to confirm on WhatsApp so we can confirm your delivery time."):"Send it on WhatsApp and we will confirm your delivery."}${anyFree?" Your free vitamin sachet is included with your food order.":""}${td?` You saved ${fmt(td)} with ${escH(coupon)}.`:""}${AU.user&&allSaved?" Track each one any time from the menu, under My orders.":""}</p>${kl.length?`<p class="mt-3 text-sm font-semibold text-g1">${kl.join("<br>")}</p>`:""}${rows}
+  <p class="mt-2 text-neutral-600">${ONLINE?"Opening your secure payment. If it does not open, tap Pay online now.":allSaved?(multi?"Tap below to confirm all orders on WhatsApp.":"Tap below to confirm on WhatsApp so we can confirm your delivery time."):"Send it on WhatsApp and we will confirm your delivery."}${anyFree?" Your free vitamin sachet is included with your food order.":""}${td?` You saved ${fmt(td)} with ${escH(coupon)}.`:""}${AU.user&&allSaved?" Track each one any time from the menu, under My orders.":""}</p>${kl.length?`<p class="mt-3 text-sm font-semibold text-g1">${kl.join("<br>")}</p>`:""}${rows}
   ${payOk?`<button data-a="payonline" class="pill mt-5 block w-full rounded-full bg-neutral-900 py-3.5 font-bold text-white">Pay online now</button><p class="mt-1 text-xs text-neutral-500">Card or bank transfer, secured by Paystack</p>`:""}
   ${ONLINE?`<button type="button" onclick="openChat()" class="mt-3 block w-full text-sm font-semibold text-g2 underline">Need help? Chat with us</button>`:`<a href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="pill ${payOk?"mt-3":"mt-5"} block rounded-full bg-g2 py-3.5 font-bold text-white shadow-[0_8px_24px_-8px_rgba(76,175,80,.9)] hover:bg-g1">Confirm on WhatsApp</a>`}
   <button data-a="mclose" class="mt-3 text-sm font-bold text-neutral-500 underline">Back to menu</button></div>`);
