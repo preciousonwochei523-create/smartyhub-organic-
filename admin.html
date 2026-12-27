@@ -1110,11 +1110,11 @@ function opsView(){
   const kit=D.kitchens.map((x,i)=>row("kitchens",i,esc(x.name),esc(x.phone)+(x.address?" · "+esc(x.address):"")+bkTag("kitchens",x.name))).join("");
   const sup=D.suppliers.map((x,i)=>row("suppliers",i,esc(x.name),esc(x.phone)+(x.address?" · "+esc(x.address):"")+bkTag("suppliers",x.name))).join("");
   const rid=D.riders.map((x,i)=>row("riders",i,esc(x.name),esc(x.phone)+(x.zone?" · "+esc(x.zone):"")+bkTag("riders",x.name))).join("");
-  const zon=D.zones.map((x,i)=>row("zones",i,esc(x.name),x.fee>0?fmt(x.fee)+" charged to customer":"Free for customer (delivery included)")).join("");
+  const zon=D.zones.map((x,i)=>row("zones",i,esc(x.name),x.fee>0?fmt(x.fee)+" charged to customer":"No fee set (set one, or it is confirmed on WhatsApp)")).join("");
   return sec("kitchens","Partner kitchens","Receive the order on WhatsApp. Their address goes to the rider as the pickup point.","Add kitchen",kit)
    +sec("suppliers","Supplement suppliers","Where supplement orders are picked up. They receive the order on WhatsApp, and their address goes to the rider as the pickup point.","Add supplier",sup)
    +sec("riders","Riders","Receive pickup (kitchen) and delivery (customer) details on WhatsApp. Open a rider to add their bank details for auto-split.","Add rider",rid)
-   +sec("zones","Delivery zones","Customers get free delivery (it is built into item prices), so keep zone fees at 0. Set what you pay riders under Finance, Settings.","Add zone",zon)
+   +sec("zones","Delivery zones","Customers pay a delivery fee on every delivery. Set the fee for each area here. Set what you pay riders under Finance, Settings.","Add zone",zon)
    +`<div class="mt-4 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Hours and delivery notes</h2><p class="mt-1 text-xs text-neutral-500">Shown to customers under Menu, Delivery and hours, and at checkout. Leave a box empty to hide it.</p>
    <form onsubmit="event.preventDefault();infoSave(this)"><label>Opening hours</label><textarea name="hours" rows="2" placeholder="e.g. Monday to Saturday, 7am to 8pm">${esc((D.info||{}).hours||"")}</textarea><label>Order cut-off</label><input name="cutoff" value="${esc((D.info||{}).cutoff||"")}" placeholder="e.g. Breakfast orders close at 9pm the night before"/><label>Good to know</label><textarea name="note" rows="2" placeholder="e.g. Delivery times can vary in heavy traffic">${esc((D.info||{}).note||"")}</textarea><button class="btn mt-3 w-full bg-g2 py-3 text-white">Save hours and notes</button></form></div>`;
 }
@@ -1125,7 +1125,7 @@ function pEdit(k,i){
     <div class="blk"><h3>Pickup location</h3><label>Full address (sent to riders)</label><textarea name="address" rows="3" required placeholder="Street, area, nearest landmark">${esc(x.address||"")}</textarea></div>`
   :k==="riders"?`<div class="blk"><h3>Rider details</h3><label>Full name</label><input name="name" required value="${esc(x.name)}" placeholder="e.g. Tunde Bello"/><label>WhatsApp number</label><input name="phone" type="tel" inputmode="tel" required value="${esc(x.phone)}" placeholder="08012345678"/></div>
     <div class="blk"><h3>Coverage</h3><label>Zone or area (optional)</label><input name="zone" value="${esc(x.zone||"")}" placeholder="e.g. Ikeja, Alimosho"/></div>`
-  :`<div class="blk"><h3>Zone details</h3><label>Area name</label><input name="name" required value="${esc(x.name)}" placeholder="e.g. Ikeja"/><label>Customer delivery fee (₦). Keep at 0 for free delivery</label><input name="fee" type="number" min="0" step="50" inputmode="numeric" value="${x.fee??""}" placeholder="0"/></div>`;
+  :`<div class="blk"><h3>Zone details</h3><label>Area name</label><input name="name" required value="${esc(x.name)}" placeholder="e.g. Ikeja"/><label>Customer delivery fee (₦)</label><input name="fee" type="number" min="0" step="50" inputmode="numeric" value="${x.fee??""}" placeholder="0"/></div>`;
   $("#sheet").innerHTML=`<div class="scrim fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onclick="if(event.target===this)closeSheet()">
   <form id="pf" onsubmit="event.preventDefault();pSave()" class="drawer flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
   <div class="mx-auto mt-2 h-1.5 w-10 rounded-full bg-neutral-300 sm:hidden"></div>
@@ -1200,17 +1200,17 @@ function unitCost(i,c){const k=c.costs[i.n];if(k==null||k==="")return null;const
 function fcalc(o){
   const c=fcfg(),F=FIN.rows[String(o.id)]||{},has=k=>F[k]!=null&&F[k]!=="",sp=isSupp(o);
   let vendor=0;const miss=[];(o.items||[]).forEach(i=>{const u=unitCost(i,c);if(u==null)miss.push(i.n);else vendor+=u*(+i.q||1)});
-  const auto=has("gateway_ref"),tot=+o.total||0,dlv=+o.delivery_fee||0,amt=tot-dlv;
+  const auto=has("gateway_ref"),tot=+o.total||0,dlv=+o.delivery_fee||0,amt=tot-dlv,disc=Math.max(0,+o.discount||0);
   const zr=c.rider[o.zone],noR=dlv>0?false:(!has("rider_cost")&&(zr==null||zr===""));
   const paidAmt=!has("vendor_cost")&&F.vendor_paid&&has("vendor_amount")&&+F.vendor_amount>0,vend=has("vendor_cost")?+F.vendor_cost:(paidAmt?+F.vendor_amount:vendor),rid=dlv>0?0:(has("rider_cost")?+F.rider_cost:(noR?0:+zr));
   const ops=dlv>0?0:(has("ops_cost")?+F.ops_cost:(+c.opsFee||0)),pack=has("packaging_cost")?+F.packaging_cost:0;
   const gw=has("gateway_fee")?+F.gateway_fee:(auto?gwFee(tot,c):0);
-  return {amt,vend,rid,ops,gw,pack,svc:dlv>0?(+c.opsFee||300):0,net:amt-vend-rid-ops-gw-pack+(dlv>0?(+c.opsFee||300):0),sp,F,auto,miss:has("vendor_cost")||paidAmt?[]:miss,missRider:noR,vSet:!!F.vendor_settled||(!!F.vendor_paid&&!F.vendor_transfer_ref),rSet:!!F.delivery_settled||!!F.rider_paid,vSent:!!F.vendor_paid&&!!F.vendor_transfer_ref&&!F.vendor_settled,rSent:!!F.rider_transfer_ref&&!F.delivery_settled&&!F.rider_paid,dSet:dlv>0?!!F.delivery_settled:true,vAuto:auto&&!!F.vendor_paid,rAuto:false};
+  return {amt,disc,vend,rid,ops,gw,pack,svc:dlv>0?(+c.opsFee||300):0,net:amt-vend-rid-ops-gw-pack+(dlv>0?(+c.opsFee||300):0),sp,F,auto,miss:has("vendor_cost")||paidAmt?[]:miss,missRider:noR,vSet:!!F.vendor_settled||(!!F.vendor_paid&&!F.vendor_transfer_ref),rSet:!!F.delivery_settled||!!F.rider_paid,vSent:!!F.vendor_paid&&!!F.vendor_transfer_ref&&!F.vendor_settled,rSent:!!F.rider_transfer_ref&&!F.delivery_settled&&!F.rider_paid,dSet:dlv>0?!!F.delivery_settled:true,vAuto:auto&&!!F.vendor_paid,rAuto:false};
 }
 const fset=()=>(FIN.orders||[]).filter(o=>o.status!=="cancelled").map(o=>({o,c:fcalc(o)}));
 const fbasis=()=>{const L=fset();return FB==="paid"?L.filter(x=>x.o.payment_status==="paid"):L};
-function fagg(L){const a={ns:0,nsPend:0,n:L.length,rev:0,vend:0,rid:0,ops:0,svc:0,dl:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
-  L.forEach(({o,c})=>{a.svc+=c.svc||0;if(o&&o.status==="delivered")a.dl++;a.rev+=c.amt;a.vend+=c.vend;a.rid+=c.rid;a.ops+=c.ops;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(o&&o.status==='delivered'&&c.vSet&&c.dSet)a.ns+=c.net;else a.nsPend+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt;t.net+=c.net});return a}
+function fagg(L){const a={ns:0,nsPend:0,n:L.length,rev:0,vend:0,rid:0,ops:0,svc:0,dl:0,disc:0,gw:0,pack:0,net:0,miss:0,missR:0,f:{n:0,rev:0,net:0},s:{n:0,rev:0,net:0}};
+  L.forEach(({o,c})=>{a.svc+=c.svc||0;if(o&&o.status==="delivered")a.dl++;a.rev+=c.amt+c.disc;a.disc+=c.disc;a.vend+=c.vend;a.rid+=c.rid;a.ops+=c.ops;a.gw+=c.gw;a.pack+=c.pack;a.net+=c.net;if(o&&o.status==='delivered'&&c.vSet&&c.dSet)a.ns+=c.net;else a.nsPend+=c.net;if(c.miss.length)a.miss++;if(c.missRider)a.missR++;const t=c.sp?a.s:a.f;t.n++;t.rev+=c.amt+c.disc;t.net+=c.net});return a}
 
 /* ---------- screens ---------- */
 function finView(){
@@ -1231,16 +1231,15 @@ const warn=(h,btn)=>`<div class="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-a
 function finDash(){
   const L=fbasis(),a=fagg(L),c=fcfg(),all=fset(),pend=FB==="paid"?all.filter(x=>x.o.payment_status!=="paid"):[],pa=pend.reduce((s,x)=>s+x.c.amt,0);
   let w="";
-  if((D.zones||[]).some(z=>z.fee>0||z.fee==null))w+=warn("<b>Delivery is still charged at checkout by the server.</b> Your site now shows free delivery, so zone fees must be ₦0 or your saved totals will not match what customers pay.",`<button class="btn mt-2 block bg-g2 text-white" onclick="finInclusive()">Make delivery included (keeps old fees as rider pay)</button>`);
   if(a.miss)w+=warn(`<b>${a.miss} order${a.miss>1?"s":""} include items with no vendor cost.</b> Profit is overstated until you set them.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('price')">Set vendor costs</button>`);
   if(false&&a.missR)w+=warn(`<b>${a.missR} order${a.missR>1?"s":""} have no rider pay for their zone.</b> Add it in Settings.`,`<button class="btn mt-2 block bg-neutral-800 text-white" onclick="finGo('set')">Open settings</button>`);
   if(pend.length)w+=`<p class="mb-3 text-xs text-neutral-500">${R0(pa)} from ${pend.length} unpaid order${pend.length>1?"s":""} is not counted. Mark them paid in Orders, or switch to All orders.</p>`;
   const ppo=a.n?a.net/a.n:0,aov=a.n?a.rev/a.n:0,mg=a.rev?a.net/a.rev*100:0;
-  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders (older orders)",a.rid,"#3b82f6"],["Logistics operations fee (older orders)",a.ops,"#14b8a6"],["Gateway fees",a.gw,"#a855f7"],["Extra packaging",a.pack,"#9ca3af"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]].filter((p,i)=>i===0||i===3||i===5||p[1]>0);
+  const parts=[["Vendors",a.vend,"#f59e0b"],["Riders (older orders)",a.rid,"#3b82f6"],["Logistics operations fee (older orders)",a.ops,"#14b8a6"],["Gateway fees",a.gw,"#a855f7"],["Extra packaging",a.pack,"#9ca3af"],["Coupon discounts (taken from your profit)",a.disc,"#ef4444"],["SmartyHub profit",Math.max(a.net,0),"#2E7D32"]].filter((p,i)=>i===0||i===3||i===6||p[1]>0);
   const bar=a.rev>0?`<div class="mt-3 flex h-4 overflow-hidden rounded-full bg-neutral-100">${parts.map(([l,v,col])=>v>0?`<span title="${l}" style="width:${v/a.rev*100}%;background:${col}"></span>`:"").join("")}</div>
   <div class="mt-3 space-y-1.5 text-sm">${parts.map(([l,v,col])=>`<div class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="inline-block h-2.5 w-2.5 rounded-full" style="background:${col}"></span>${l}</span><span><b>${R0(l==="SmartyHub profit"?a.net:v)}</b> <span class="text-xs text-neutral-500">${(((l==="SmartyHub profit"?a.net:v)/a.rev)*100).toFixed(0)}%</span></span></div>`).join("")}</div>`:'<p class="mt-3 text-sm text-neutral-500">No sales in this period yet.</p>';
   const f=a.f,s=a.s;
-  return `${w}<div class="grid grid-cols-2 gap-2">${card("Sales (items only)",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov))}${card("Profit settled",R0(a.ns),"vendors and riders fully paid by Paystack",a.ns<0?"text-red-600":"text-g2")}${card("Profit pending",R0(a.nsPend),"waiting for delivery or payout confirmation","text-amber-700")}${card("My costs",R0(expSum()),"marketing, free items and other (private)","text-red-600")}${card("Real profit",R0(a.ns-expSum()),"settled profit minus my costs",(a.ns-expSum())<0?"text-red-600":"text-g2")}${card("Kitchen orders",String(a.f.n),R0(a.f.rev)+" sales")}${card("Pharmacy orders",String(a.s.n),R0(a.s.rev)+" sales")}${card("Deliveries done",String(a.dl),"delivered orders")}${card("Service fees (₦300 each)",R0(a.svc),"included in your profit")}${card("Vendor payments",R0(a.vend))}${a.rid>0?card("Delivery (older orders)",R0(a.rid)):""}${card("Gateway fees",R0(a.gw),"online payments")}${a.pack>0?card("Extra packaging",R0(a.pack)):""}</div>
+  return `${w}<div class="grid grid-cols-2 gap-2">${card("Sales (items only)",R0(a.rev),a.n+" order"+(a.n===1?"":"s")+" · avg "+R0(aov)+(a.disc>0?" · before discounts":""))}${a.disc>0?card("Coupon discounts given","−"+R0(a.disc),"already taken off your profit, vendors still paid in full","text-red-600"):""}${card("Profit settled",R0(a.ns),"vendors and riders fully paid by Paystack",a.ns<0?"text-red-600":"text-g2")}${card("Profit pending",R0(a.nsPend),"waiting for delivery or payout confirmation","text-amber-700")}${card("My costs",R0(expSum()),"marketing, free items and other (private)","text-red-600")}${card("Real profit",R0(a.ns-expSum()),"settled profit minus my costs",(a.ns-expSum())<0?"text-red-600":"text-g2")}${card("Kitchen orders",String(a.f.n),R0(a.f.rev)+" sales")}${card("Pharmacy orders",String(a.s.n),R0(a.s.rev)+" sales")}${card("Deliveries done",String(a.dl),"delivered orders")}${card("Service fees (₦300 each)",R0(a.svc),"included in your profit")}${card("Vendor payments",R0(a.vend))}${a.rid>0?card("Delivery (older orders)",R0(a.rid)):""}${card("Gateway fees",R0(a.gw),"online payments")}${a.pack>0?card("Extra packaging",R0(a.pack)):""}</div>
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Where each ₦ goes</h2><p class="text-xs text-neutral-500">The hidden split behind every customer price</p>${bar}</div>
   ${finChart(L)}
   <div class="mt-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food vs supplements</h2><div class="mt-2 grid grid-cols-2 gap-2 text-sm">
@@ -1385,12 +1384,6 @@ async function finSetSave(f){
   FIN.orders=null;ORD=null;draw();finLoad();toast("Saved")
 }
 async function finSaveCfg(cfg){const {error}=await sb.from("fin_store").upsert({key:"cfg",value:cfg,updated_at:new Date().toISOString()},{onConflict:"key"});if(error){finErr(error);return false}FIN.cfg=cfg;return true}
-async function finInclusive(){
-  if(!confirm("Set every delivery zone fee to ₦0 for customers? Your current fees are saved as what you pay riders (you can edit them in Settings)."))return;
-  const c=fcfg();(D.zones||[]).forEach(z=>{if(typeof z.fee==="number"&&z.fee>0&&c.rider[z.name]==null)c.rider[z.name]=z.fee});
-  if(!await finSaveCfg(c))return;
-  const zones=(D.zones||[]).map(z=>({...z,fee:0}));if(await setting("zones",zones)){D.zones=zones;draw();toast("Delivery is now included for customers")}
-}
 function finCsv(){
   const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"',H=["Ref","Date","Type","Zone","Kitchen/Supplier","Rider","Status","Payment","Revenue","Vendor","Rider pay","Gateway fee","Packaging","SmartyHub profit"];
   const R=fbasis().map(({o,c})=>[o.ref,new Date(o.created_at).toISOString(),c.sp?"Supplements":"Food",o.zone,o.kitchen,o.rider,o.status,o.payment_status,c.amt,c.vend,c.rid,Math.round(c.gw*100)/100,c.pack,Math.round(c.net*100)/100]);
