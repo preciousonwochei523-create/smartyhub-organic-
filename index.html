@@ -703,7 +703,7 @@ async function precheck(zone){
   const av=await availCheck(zone);if(my!==PRE)return;
   er.textContent=av.ok?"":av.message;pb.disabled=!av.ok;
   if(av.ok){DFEE=av.fees||{};DFAR=av.far||{};dfeeUpd(zone);tot()}}
-let LASTPAY=null,KCH={},CERR="";
+let LASTPAY=null,KCH={},CERR="",SOLD="";
 async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true;const t0=b.textContent;b.textContent="Opening payment…";
   try{const r=await fetch(C.url+"/functions/v1/pay-init",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(LASTPAY)});
     const j=await r.json().catch(()=>({}));if(r.ok&&j.url){location.href=j.url;return}
@@ -713,7 +713,7 @@ async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true
 const groupNames2=out=>{const l=out.map(o=>o.g.label.toLowerCase());return l.length>1?l.slice(0,-1).join(", ")+" and "+l[l.length-1]:l[0]||""};
 async function done(d){
   const groups=cartGroups();if(!groups.length)return;
-  KCH={};CERR="";
+  KCH={};CERR="";SOLD="";
   if(ONLINE){const er=$("#coer"),pb0=$("#pb");pb0.disabled=true;pb0.textContent="Checking availability…";
     const av=await availCheck(d.zone);
     if(!av.ok){if(er)er.textContent=av.message;pb0.disabled=false;pb0.textContent="Continue to payment";return}
@@ -725,14 +725,14 @@ async function done(d){
     const free=g.key==="food"&&g.items.some(sachetOk),s0=gsub(g);let ref=newRef(),fee=gfee(g,d.zone),saved=false;
     while(out.some(o=>o.ref===ref))ref=newRef();
     if(C){try{const r=await fetch(C.url+"/rest/v1/rpc/place_order",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({p:{...d,items:g.items.map(x=>({n:x.n,o:x.o||"",q:x.q,p:x.p})),kitchen:(g.items.find(x=>x.kt)||{}).kt||"",vendor:KCH[g.key]||"",subtotal:s0,sachet:free}})});
-      if(r.ok){const j=await r.json();ref=j.ref;if(j.fee!=null&&!isNaN(+j.fee))fee=+j.fee;saved=true}}catch(e){}}
+      if(r.ok){const j=await r.json();ref=j.ref;if(j.fee!=null&&!isNaN(+j.fee))fee=+j.fee;saved=true}else{const j=await r.json().catch(()=>({}));if(j&&/^Sold out/.test(String(j.message||"")))SOLD=String(j.message)}}catch(e){}}
     let disc=0,pend=false;const cp=g.key===tg?coupon:"";
     if(saved&&(cp||AU.tok)){try{const r=await rpc("link_order",{p_ref:ref,p_phone:d.phone,p_coupon:cp||null});if(r.ok&&r.j&&r.j.ok)disc=r.j.discount||0;else if(cp){if(r.j&&r.j.msg)CERR=r.j.msg;disc=CP.discount;pend=true}}catch(e){if(cp){disc=CP.discount;pend=true}}}
     else if(cp){disc=CP.discount;pend=true}
     out.push({g,ref,fee,saved,s0,disc,pend,free});
   }
   CP=null;
-  if(ONLINE&&(!out.every(o=>o.saved)||out.some(o=>o.pend))){modal(`<div class="py-4 text-center"><h2 class="font-serif text-2xl font-bold">We could not finish your order</h2><p class="mt-2 text-neutral-600">${CERR?escH(CERR)+" ":""}Nothing has been charged. Please try again in a moment. If it keeps happening, chat with us and we will help.</p><a href="https://wa.me/${WA}" target="_blank" rel="noopener" class="mt-4 block text-sm font-semibold text-g2 underline">Chat with us</a><button data-a="mclose" class="pill mt-4 w-full rounded-2xl bg-g2 py-4 text-base font-bold text-white">Back to menu</button></div>`);return}
+  if(ONLINE&&(!out.every(o=>o.saved)||out.some(o=>o.pend))){modal(`<div class="py-4 text-center"><h2 class="font-serif text-2xl font-bold">We could not finish your order</h2><p class="mt-2 text-neutral-600">${SOLD?escH(SOLD.replace(/^Sold out: /,"Sorry, ").replace(/\)$/,"")+") "+"Please lower the quantity or remove it from your cart. "):""}${CERR?escH(CERR)+" ":""}Nothing has been charged.${SOLD?"":" Please try again in a moment."} If it keeps happening, chat with us and we will help.</p><a href="https://wa.me/${WA}" target="_blank" rel="noopener" class="mt-4 block text-sm font-semibold text-g2 underline">Chat with us</a><button data-a="mclose" class="pill mt-4 w-full rounded-2xl bg-g2 py-4 text-base font-bold text-white">Back to menu</button></div>`);return}
   const open=false,allSaved=out.every(o=>o.saved),anyFree=out.some(o=>o.free),td=out.reduce((a,o)=>a+o.disc,0),T=o=>Math.max(0,o.s0+o.fee-o.disc);
   const sec=o=>`*${o.g.label.toUpperCase()} ORDER ${o.ref}*\n${o.g.items.map(x=>`• ${x.q} × ${x.n}${x.o?" ("+x.o+")":""}`).join("\n")}\nSubtotal: ${fmt(o.s0)}\nDelivery (${d.zone}): ${fmt(o.fee)}${o.disc?`\nCoupon ${coupon}: -${fmt(o.disc)}${o.pend?" (please confirm)":""}`:""}\nTotal: ${fmt(T(o))}`;
   const msg=`Hi SmartyHub Organic, new ${multi?"orders":"order "+out[0].ref}\n\n${out.map(sec).join("\n\n")}\n\nName: ${d.name}\nPhone: ${d.phone}\nAddress: ${d.addr}\nLandmark: ${d.landmark}${d.note?"\nNote: "+d.note:""}${multi?"\n\nI understand my ${groupNames2(out)} will arrive separately.":""}`;
