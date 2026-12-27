@@ -204,7 +204,9 @@ function draw(){
 function navOpen(o){document.body.classList.toggle("nav",o)}
 let qc="";
 function setQc(c){qc=c;draw()}
-function go(t){navOpen(false);if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="bookings")bkaLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu"||t==="stores")kmLoad();if(t==="signups"||t==="stores"){sgLoad();lgLoad()}if(t==="inbox")inbLoad();if(t==="team")teamLoad();scrollTo(0,0)}
+/* phone Back button: from any section go to the menu instead of leaving the site */
+addEventListener("popstate",()=>{if(tab!=="home")go("home",true)});
+function go(t,fromPop){navOpen(false);if(!fromPop){try{const on=history.state&&history.state.t;if(t==="home"){if(on){history.back();return}}else if(on)history.replaceState({t},"");else history.pushState({t},"")}catch(e){}}if(t!=="orders"){OMODE=false;OSEL.clear();const _b=document.getElementById("ordbar");if(_b)_b.remove()}tab=t;q="";qc="";if(t==="offers")CPN=null;draw();if(t==="orders")ordersLoad();if(t==="fin")finLoad();if(t==="bookings")bkaLoad();if(t==="cust")custInit();if(t==="supps")reqLoad();if(t==="kmenu"||t==="stores")kmLoad();if(t==="signups"||t==="stores"){sgLoad();lgLoad()}if(t==="inbox")inbLoad();if(t==="team")teamLoad();scrollTo(0,0)}
 function status(x){return x.hide?["Hidden","bg-neutral-200 text-neutral-600"]:(x.g!==undefined&&!(+x.p>0))?["Awaiting price","bg-amber-100 text-amber-800"]:x.soon?["Coming soon","bg-amber-100 text-amber-800"]:x.out?["Sold out","bg-red-100 text-red-700"]:["Available","bg-green-100 text-g1"]}
 function listView(k){
   const L=D[k].filter(x=>(x.n+(x.b||"")+(x.cat||x.g||"")).toLowerCase().includes(q.toLowerCase()));
