@@ -381,7 +381,7 @@ function go(v){
 function homeView(){
   const bs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!b.hidden&&b.dataset.v!=="home");
   $("#bar").classList.remove("on");
-  $("#app").innerHTML='<p class="mu hp">Tap a card to open it. The menu button still works as a shortcut.</p><div class="hg">'+bs.map(b=>{const lab=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim(),nb=b.querySelector("b"),n=nb&&!nb.hidden?nb.textContent:"";return `<button class="hc" data-v="${b.dataset.v}"><span class="hi">${b.querySelector("svg").outerHTML}${n?`<em>${esc(n)}</em>`:""}</span><span class="hl">${esc(lab)}</span></button>`}).join("")+'</div>';
+  $("#app").innerHTML='<p class="mu hp">Tap a card to open it. The menu button still works as a shortcut. <a href="#" data-tour style="text-decoration:underline">Take the tour</a></p><div class="hg">'+bs.map(b=>{const lab=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim(),nb=b.querySelector("b"),n=nb&&!nb.hidden?nb.textContent:"";return `<button class="hc" data-v="${b.dataset.v}"><span class="hi">${b.querySelector("svg").outerHTML}${n?`<em>${esc(n)}</em>`:""}</span><span class="hl">${esc(lab)}</span></button>`}).join("")+'</div>';
   $("#app").querySelectorAll(".hc").forEach(c=>c.onclick=()=>go(c.dataset.v))}
 function paint(){
   $("#homeb").style.display=VIEW==="home"?"none":"";
@@ -400,7 +400,45 @@ function paint(){
   else if(VIEW==="share")shareView();
   else if(VIEW==="book")bookView();
   else requestView()}
-function start(){
+/* ---------- welcome tour (shown once per partner; "Take the tour" on Home shows it again) ---------- */
+const TOURV="v1",TOURTXT={
+  home:"Your starting page. Every tab in the menu is also a card here. Tap any card to open it.",
+  orders:"New orders arrive here with a sound. Accept an order, then mark it ready. A rider is sent to collect it, and your money is paid to your bank automatically.",
+  book:"Customers can book catering or a table with you. Send your price, confirm, and get paid online. SmartyHub keeps a 10% commission.",
+  share:"Your own link and QR code. Share it on WhatsApp and Instagram so customers order straight from you.",
+  menu:"Add your items, prices and photos. Switch an item off when it is sold out so nobody orders it.",
+  riders:"Have your own delivery riders? Add them here. Your orders go to your riders first, and open to all SmartyHub riders if nobody picks one up in 15 minutes.",
+  places:"Set your pickup address and the areas you deliver to.",
+  sales:"See your sales and earnings, including each branch.",
+  mybank:"Add the bank account where we send your money. You cannot be paid until this is done.",
+  profile:"Your business details and documents (NIN and CAC). Only SmartyHub can see them.",
+  branches:"Add branch accounts. Each branch gets its own login, bank account and delivery areas.",
+  stock:"Keep the quantity of each product up to date so customers only order what you have.",
+  bulk:"Upload many products at once from a spreadsheet.",
+  request:"Ask SmartyHub to add a product that is not listed yet."};
+const tourKey=()=>"sh-tour-"+TOURV+"-"+KEY+"-"+String(NAME||"").toLowerCase();
+function tourSeen(){try{return !!localStorage.getItem(tourKey())}catch(e){return false}}
+function tourDone(){try{localStorage.setItem(tourKey(),"1")}catch(e){}}
+function tourMaybe(force){
+  if(!T||document.getElementById("tour"))return;
+  if(!force&&tourSeen())return;
+  if(window.SHEETLOCK){if((tourMaybe.n=(tourMaybe.n||0)+1)<10)setTimeout(()=>tourMaybe(force),3000);return}
+  const tabs=[...document.querySelectorAll("#nav button[data-v]")].filter(b=>!b.hidden&&b.dataset.v!=="home"&&TOURTXT[b.dataset.v]).map(b=>({
+    ic:b.querySelector("svg")?b.querySelector("svg").outerHTML:"",
+    t:[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim(),d:TOURTXT[b.dataset.v]}));
+  const first=[{ic:"👋",t:"Welcome to SmartyHub, "+esc(NAME)+"!",d:"Here is how it works: <b>1.</b> Customers order from your page. <b>2.</b> You accept and prepare the order. <b>3.</b> A rider collects it and you are paid to your bank. This short tour shows what each tab does. It appears only once."}];
+  const last=[{ic:"✅",t:"You are ready",d:"Start with <b>Bank details</b> so you can be paid, then set up your <b>Locations</b> and your products. You can see this tour again any time from Home."}];
+  const S=first.concat(tabs,last);let i=0;
+  if(!document.getElementById("tourcss")){const st=document.createElement("style");st.id="tourcss";st.textContent="#tour{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}#tour .tc{background:var(--card,#fff);color:var(--tx,#111);border-radius:20px;max-width:440px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3);text-align:center}#tour .ti{width:64px;height:64px;border-radius:50%;background:#e8f5e9;color:#1b5e20;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px}#tour .ti svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#tour h3{margin:0 0 8px;font-size:20px}#tour p{margin:0;line-height:1.5;font-size:15px;opacity:.85}#tour .td{display:flex;gap:5px;justify-content:center;margin:16px 0 14px;flex-wrap:wrap}#tour .td i{width:7px;height:7px;border-radius:50%;background:#c8ccd0}#tour .td i.on{background:#1b5e20;width:18px;border-radius:4px}#tour .tb{display:flex;gap:8px}#tour .tb button{flex:1;padding:13px;border-radius:12px;border:1px solid #cfd4d8;background:transparent;color:inherit;font-weight:600;font-size:15px;cursor:pointer}#tour .tb button.p{background:#1b5e20;border-color:#1b5e20;color:#fff}#tour .sk{margin-top:10px;background:none;border:0;color:inherit;opacity:.6;font-size:13px;cursor:pointer;text-decoration:underline}";document.head.appendChild(st)}
+  const box=document.createElement("div");box.id="tour";document.body.appendChild(box);
+  const close=()=>{tourDone();box.remove()};
+  const draw=()=>{const s=S[i],lastS=i===S.length-1;
+    box.innerHTML=`<div class="tc" role="dialog" aria-modal="true"><div class="ti">${s.ic}</div><h3>${s.t}</h3><p>${s.d}</p><div class="td">${S.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div><div class="tb">${i?'<button data-tb="back">Back</button>':""}<button class="p" data-tb="next">${lastS?"Got it":"Next"}</button></div>${lastS?"":'<button class="sk" data-tb="skip">Skip tour</button>'}</div>`};
+  box.onclick=e=>{const b=e.target.closest("[data-tb]");if(!b)return;const a=b.dataset.tb;if(a==="skip")return close();if(a==="back")i=Math.max(0,i-1);else if(i>=S.length-1)return close();else i++;draw()};
+  draw()}
+document.addEventListener("click",e=>{if(e.target.closest("[data-tour]")){e.preventDefault();tourMaybe(true)}});
+
+function start(){setTimeout(tourMaybe,1800);
   $("#role").textContent=PARTNER;document.querySelectorAll("[data-ph]").forEach(b=>b.hidden=!PH);document.querySelectorAll("[data-k]").forEach(b=>b.hidden=PH);
   document.body.classList.add("in");sndBar();VIEW="home";$("#app").innerHTML='<p class="empty">Loading…</p>';paint();
   load(true);clearInterval(timer);timer=setInterval(()=>{load()},20000)}

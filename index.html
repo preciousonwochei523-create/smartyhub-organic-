@@ -969,7 +969,7 @@ function drawProfile(){const p=$("#profile"),u=AU.user;if(!p||p.classList.contai
     <p class="mt-1 truncate text-sm text-neutral-600">${escH(u.name)}${u.email?" · "+escH(u.email):""}</p>
     <div class="mt-6 grid grid-cols-2 gap-4">${T("orders",IC.box,"Orders")}${T("account",userI,"Account")}</div>
     <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm">
-      ${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
+      ${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("tour","tag","How SmartyHub works","Quick tour")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
     </div></div>`}
 /* ---------- FAQ PAGE ---------- */
 function openFaq(o){const f=$("#faq");if(!f)return;
@@ -1019,7 +1019,7 @@ function drawMenu(){
   <div class="flex-1 overflow-y-auto px-3 py-4">
     <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p></div></div>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
     ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
-    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}
+    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
     <div class="my-3 border-t border-neutral-100"></div>
     ${L("wa","chat","Chat with us","Live chat with our team")}${L("ig","insta","Instagram")}
   </div>
@@ -1216,6 +1216,7 @@ document.addEventListener("click",e=>{
     if(v==="eats"||v==="supp"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
     else if(v==="orders")openOrders();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
     else if(v==="book")bkList();
+    else if(v==="tour")tourC(true);
     else if(v==="menus"){S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
     else if(v==="wa")openChat();else if(v==="ig")window.open("https://instagram.com/smartyhuborganic","_blank")}
   else if(a==="profile")openProfile(true);
@@ -1223,6 +1224,7 @@ document.addEventListener("click",e=>{
   else if(a==="pf"){
     if(v==="orders")openOrders();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
     else if(v==="book"){openProfile(false);bkList()}
+    else if(v==="tour"){openProfile(false);tourC(true)}
     else if(v==="menus"){openProfile(false);S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
     else if(v==="wa")openChat();else if(v==="ig")window.open("https://instagram.com/smartyhuborganic","_blank");
     else if(v==="faq")openFaq(true);
@@ -1302,6 +1304,27 @@ function bkInfo(n){return (BKP||[]).find(x=>String(x.kitchen||x.name||x.n).toLow
 function bkBtns(n){const b=bkInfo(n);if(!b||S.fr)return"";
   return `<div class="mt-3 flex flex-wrap justify-center gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkcheck" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">Check my booking</button></div>`}
 
+/* ===== Welcome tour (first visit only; also in the menu as "How SmartyHub works") ===== */
+const TOURC=[
+ {e:"👋",t:"Welcome to SmartyHub Organic",d:"Fresh meals, fresh groceries and quality supplements from trusted Lagos partners, delivered to your door. Here is a 30-second tour. It shows only once."},
+ {e:"🍽️",t:"Eats",d:"Breakfast, fresh drinks, parfaits, shawarma and meals from our partner kitchens. Food orders come with a free vitamin sachet."},
+ {e:"🥕",t:"Fresh",d:"Fruits, vegetables, rice, beans, oils, spices and more from partner stores."},
+ {e:"🌿",t:"Supplements",d:"Quality health supplements. Filter by your health goal, price and ingredients."},
+ {e:"🛒",t:"One cart, one payment",d:"Add from all three in the same cart and pay once. Each shop delivers separately, so you see a clear delivery fee for each before you pay."},
+ {e:"🏷️",t:"Promo codes",d:"Have a code? Enter it in your cart and see your discount before you pay. Some codes need a minimum order or a free account. Sign up from the menu to unlock member offers."},
+ {e:"📦",t:"Track your order",d:"Open the menu and tap My orders to follow your delivery."},
+ {e:"🎉",t:"Planning an event?",d:"Book catering or reserve a table with our partner kitchens from the menu, and pay online. Now, enjoy your shopping!"}];
+function tourC(force){
+  try{if(!force&&localStorage.getItem("sh-tour-c1"))return}catch(e){}
+  if(document.getElementById("tourc"))return;
+  if(!force&&(document.body.style.overflow==="hidden"||/[?&](paid|bookpaid|reset)=/.test(location.search)))return;
+  if(!document.getElementById("tourcss")){const st=document.createElement("style");st.id="tourcss";st.textContent="#tourc{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}#tourc .tc{background:#fff;color:#111;border-radius:20px;max-width:440px;width:100%;padding:22px 20px;box-shadow:0 10px 40px rgba(0,0,0,.3);text-align:center}#tourc .ti{width:64px;height:64px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px}#tourc h3{margin:0 0 8px;font-size:20px;font-weight:800}#tourc p{margin:0;line-height:1.5;font-size:15px;color:#444}#tourc .td{display:flex;gap:5px;justify-content:center;margin:16px 0 14px}#tourc .td i{width:7px;height:7px;border-radius:50%;background:#c8ccd0}#tourc .td i.on{background:#1b5e20;width:18px;border-radius:4px}#tourc .tb{display:flex;gap:8px}#tourc .tb button{flex:1;padding:13px;border-radius:12px;border:1px solid #cfd4d8;background:#fff;color:#111;font-weight:700;font-size:15px;cursor:pointer}#tourc .tb button.p{background:#1b5e20;border-color:#1b5e20;color:#fff}#tourc .sk{margin-top:10px;background:none;border:0;color:#666;font-size:13px;cursor:pointer;text-decoration:underline}";document.head.appendChild(st)}
+  let i=0;const box=document.createElement("div");box.id="tourc";document.body.appendChild(box);
+  const close=()=>{try{localStorage.setItem("sh-tour-c1","1")}catch(e){}box.remove()};
+  const draw=()=>{const s=TOURC[i],last=i===TOURC.length-1;
+    box.innerHTML=`<div class="tc" role="dialog" aria-modal="true"><div class="ti">${s.e}</div><h3>${s.t}</h3><p>${s.d}</p><div class="td">${TOURC.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div><div class="tb">${i?'<button data-tb="back">Back</button>':""}<button class="p" data-tb="next">${last?"Start shopping":"Next"}</button></div>${last?"":'<button class="sk" data-tb="skip">Skip tour</button>'}</div>`};
+  box.onclick=e=>{const b=e.target.closest("[data-tb]");if(!b)return;const k=b.dataset.tb;if(k==="skip")return close();if(k==="back")i=Math.max(0,i-1);else if(i>=TOURC.length-1)return close();else i++;draw()};
+  draw()}
 function bkList(){const L=(BKP||[]);
   modal(`<div class="sticky top-0 z-10 flex items-center justify-between bg-white px-5 py-4"><h3 class="font-serif text-xl font-bold">Book catering &amp; tables</h3><button onclick="modal()" class="text-2xl leading-none">&times;</button></div><div class="px-5 pb-6"><p class="text-sm text-neutral-500">Planning an event or a meal out? Pick a kitchen, send your request, and they reply with a price or a confirmation.</p>
   ${L.length?L.map(b=>{const n=b.kitchen;return `<div class="mt-3 rounded-2xl border border-neutral-100 p-4"><p class="font-bold">${escH(n)}</p>${b.note?`<p class="mt-0.5 text-xs text-neutral-500">${escH(b.note)}</p>`:""}<div class="mt-3 flex flex-wrap gap-2">${b.catering?`<button data-a="bkopen" data-v="catering:${escH(n)}" class="pill rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white">Book catering</button>`:""}${b.tables?`<button data-a="bkopen" data-v="table:${escH(n)}" class="pill rounded-full border border-g2 px-4 py-2 text-sm font-bold text-g2">Reserve a table</button>`:""}<button data-a="bkpick" data-v="${escH(n)}" class="pill rounded-full px-3 py-2 text-sm font-semibold text-neutral-500 underline">See menu</button></div></div>`}).join(""):'<p class="mt-4 rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-500">No kitchen is taking bookings yet. Check back soon.</p>'}
@@ -1362,7 +1385,7 @@ async function loadCatalog(){
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
 try{history.scrollRestoration="manual"}catch(e){}
 drawHdr();authInit();
-bkLoad();try{const m=location.search.match(/[?&]bookpaid=([^&]+)/);if(m)setTimeout(()=>bkBack(decodeURIComponent(m[1])),600)}catch(e){}loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
+setTimeout(()=>tourC(),3500);bkLoad();try{const m=location.search.match(/[?&]bookpaid=([^&]+)/);if(m)setTimeout(()=>bkBack(decodeURIComponent(m[1])),600)}catch(e){}loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});
