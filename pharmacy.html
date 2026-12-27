@@ -743,9 +743,9 @@ function drawRiders(){
   if(!RD.enabled){
     $("#app").innerHTML=`<div class="tools" style="max-width:820px"><div class="card"><b>Deliver with your own riders</b>
     <p class="mu">Switch this on and your orders go only to your riders, who use the SmartyHub Riders app. You add them here in a minute. Delivery payments for your orders are paid to your bank account. If you switch it off, your orders go back to all SmartyHub riders.</p>
-    <button class="btn" id="rdon">Switch on my own riders</button></div></div>`;
-    $("#rdon").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Switching on…";
-      try{RD=await api({action:"enable",token:T},URLR);toast("Your own riders are on");drawRiders()}catch(err){if(err.message!=="auth"){toast(err.message);b.disabled=false;b.textContent="Switch on my own riders"}}};
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:14px"><input type="checkbox" id="rdag" style="margin-top:3px"/><span>I have read and agree to the <a href="partner-terms.html#own-riders" target="_blank" rel="noopener" style="text-decoration:underline">own riders terms</a>.</span></label><button class="btn" id="rdon">Switch on my own riders</button></div></div>`;
+    $("#rdon").onclick=async e=>{const b=e.target;if(!$("#rdag").checked)return toast("Please tick the box to agree to the terms");b.disabled=true;b.textContent="Switching on…";
+      try{RD=await api({action:"enable",agree:true,token:T},URLR);toast("Your own riders are on");drawRiders()}catch(err){if(err.message!=="auth"){toast(err.message);b.disabled=false;b.textContent="Switch on my own riders"}}};
     return}
   const rows=(RD.riders||[]).map(r=>`<div class="card"><b>${esc(r.name)}</b> ${r.online?'<span class="tag g">Online</span>':'<span class="tag">Offline</span>'}
     <div class="mu">${esc(r.phone)}${r.rider_no?" · No. "+esc(r.rider_no):""}</div>
