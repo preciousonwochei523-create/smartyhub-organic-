@@ -79,11 +79,11 @@ body{overflow-x:hidden}
 
 <header class="sticky top-0 z-30 border-b border-neutral-100 bg-white">
   <div class="mx-auto flex max-w-6xl flex-nowrap items-center gap-2 px-3 py-2.5">
-    <button type="button" data-a="menu" class="pill shrink-0 rounded-full p-2 text-neutral-800 hover:bg-neutral-100" aria-label="Open menu" aria-expanded="false"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a href="#eats" class="flex min-w-0 items-center gap-1.5" aria-label="SmartyHub Organic home" data-a="eco" data-v="eats">
       <img src="logo-mark.png?v=3" alt="SmartyHub Organic logo" width="197" height="176" class="block h-11 w-auto shrink-0"/>
     </a>
     <div id="hauth" class="ml-auto shrink-0"></div>
+    <button type="button" data-a="menu" class="pill shrink-0 rounded-full p-2 text-neutral-800 hover:bg-neutral-100" aria-label="Open menu" aria-expanded="false"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <button data-a="cart" class="pill relative shrink-0 rounded-full bg-black p-2.5 text-white" aria-label="Open cart">
       <i data-lucide="shopping-bag" class="h-5 w-5"></i>
       <span id="badge" class="absolute -right-1 -top-1 hidden min-w-[20px] rounded-full bg-g3 px-1 text-center text-[11px] font-bold leading-5 text-white">0</span>
@@ -99,7 +99,7 @@ body{overflow-x:hidden}
 
 <div id="ov" class="fixed inset-0 z-40 hidden bg-black/40" data-a="close"></div>
 <aside id="drawer" class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Cart"></aside>
-<aside id="menu" class="fixed inset-y-0 left-0 z-50 flex w-80 max-w-[88vw] -translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Menu"></aside>
+<aside id="menu" class="fixed inset-y-0 right-0 z-50 flex w-80 max-w-[88vw] translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Menu"></aside>
 <section id="profile" class="fixed inset-0 z-50 hidden overflow-y-auto bg-green-100" aria-label="Profile"></section>
 <section id="faq" class="fixed inset-0 z-50 hidden overflow-y-auto bg-green-100" aria-label="FAQ"></section>
 <div id="modal" class="fixed inset-0 z-50 hidden items-end justify-center p-0 sm:items-center sm:p-4"><div id="mbox" class="rise max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl"></div></div>
@@ -205,7 +205,7 @@ function ecoSwitch(){return `<div class="sticky top-[var(--hh,64px)] z-20 -mx-4 
   <button data-a="eco" data-v="supp" id="t-supp" class="pill flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold"><i data-lucide="leaf" class="h-4 w-4"></i>Supplements</button>
   <button data-a="fresh" id="t-fresh" class="pill flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold"><i data-lucide="carrot" class="h-4 w-4"></i>Fresh</button></nav></div>`}
 function drawHdr(){document.querySelectorAll(".joinp").forEach(j=>j.classList.toggle("hidden",!!AU.user));const h=$("#hauth");if(!h)return;const u=AU.user;
-  h.innerHTML=u?`<button type="button" data-a="profile" class="pill block rounded-full" aria-label="Open profile"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span></button>`
+  h.innerHTML=u?""
   :`<button type="button" data-a="signup" class="pill whitespace-nowrap rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white hover:bg-g1">Sign up</button>`;
   if(typeof drawProfile==="function")drawProfile()}
 function render(){
@@ -585,7 +585,7 @@ function drawCart(){
 function openCart(o){const d=$("#drawer");d.classList.toggle("translate-x-full",!o);$("#ov").classList.toggle("hidden",!o);if(o)drawCart();document.body.style.overflow=o?"hidden":""}
 
 /* ---------- MODALS ---------- */
-function modal(h){if(!h){$("#modal").classList.add("hidden");$("#modal").classList.remove("flex");if($("#drawer").classList.contains("translate-x-full")&&$("#menu").classList.contains("-translate-x-full"))$("#ov").classList.add("hidden");return}
+function modal(h){if(!h){$("#modal").classList.add("hidden");$("#modal").classList.remove("flex");if($("#drawer").classList.contains("translate-x-full")&&$("#menu").classList.contains("translate-x-full"))$("#ov").classList.add("hidden");return}
   $("#mbox").innerHTML=h;$("#modal").classList.remove("hidden");$("#modal").classList.add("flex");$("#ov").classList.remove("hidden");ic()}
 /* ---------- WHAT'S NEW SLIDER ---------- */
 function nwGo(d){const t=document.getElementById("nwTrack");if(!t)return;const w=t.firstElementChild?t.firstElementChild.getBoundingClientRect().width+16:300;if(d>0&&t.scrollLeft+t.clientWidth>=t.scrollWidth-4)t.scrollTo({left:0,behavior:"smooth"});else t.scrollBy({left:d*w,behavior:"smooth"})}
@@ -1003,7 +1003,7 @@ function openAccount(){const u=AU.user;if(!u)return;
   <button type="button" data-a="signout" class="pill mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-neutral-200 py-3 text-sm font-bold hover:border-neutral-400">${svgI(IC.out,"h-4 w-4")}Log out</button>`)}
 
 function openMenu(o){
-  const m=$("#menu");m.classList.toggle("-translate-x-full",!o);
+  const m=$("#menu");m.classList.toggle("translate-x-full",!o);
   if(o){MENUSUPP=S.eco==="supp";drawMenu();$("#ov").classList.remove("hidden")}
   else if($("#drawer").classList.contains("translate-x-full")&&$("#modal").classList.contains("hidden"))$("#ov").classList.add("hidden");
   document.body.style.overflow=o?"hidden":"";const b=document.querySelector("[data-a=menu]");if(b)b.setAttribute("aria-expanded",!!o);
@@ -1017,7 +1017,7 @@ function drawMenu(){
   const L=(v,ic,t,sub)=>`<button data-a="mn" data-v="${v}" class="pill flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left font-semibold hover:bg-neutral-50"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-50 text-g2">${svgI(IC[ic])}</span><span class="min-w-0"><span class="block">${t}</span>${sub?`<span class="block text-xs font-normal text-neutral-500">${sub}</span>`:""}</span></button>`;
   m.innerHTML=`<div class="flex items-center justify-between border-b border-neutral-100 px-5 py-4"><p class="font-serif text-xl font-bold">Menu</p><button data-a="menux" class="rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close menu">${svgI(IC.x)}</button></div>
   <div class="flex-1 overflow-y-auto px-3 py-4">
-    <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p></div></div>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
+    <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<button type="button" data-a="profile" class="pill flex w-full items-center gap-3 text-left" aria-label="Open my profile"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0 flex-1"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p><p class="mt-0.5 text-xs font-bold text-g2">View my profile</p></div></button>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
     ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
     ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("notices","tag","Notifications",u?(NUN?NUN+" new":"Refunds and order updates"):"Log in to see notifications")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
     <div class="my-3 border-t border-neutral-100"></div>
@@ -1235,7 +1235,7 @@ document.addEventListener("click",e=>{
     else if(v==="tour")tourC(true);
     else if(v==="menus"){S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
     else if(v==="wa")openChat();else if(v==="ig")window.open("https://instagram.com/smartyhuborganic","_blank")}
-  else if(a==="profile")openProfile(true);
+  else if(a==="profile"){openMenu(false);openProfile(true)}
   else if(a==="profilex")openProfile(false);
   else if(a==="pf"){
     if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
