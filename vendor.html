@@ -453,7 +453,8 @@ function stat(o){
   return'<span class="tag g">Delivered</span>'}
 function card(o,i){
   const a=action(o),done=o.status==="delivered";
-  const items=`<ul>${o.items.map(x=>`<li><b>${esc(x.q)} ×</b> ${esc(x.n)}${x.o?` <span class="mu">(${esc(x.o)})</span>`:""}</li>`).join("")}</ul>`;
+  const canNA=!PH&&(o.status==="new"||o.status==="preparing");
+  const items=`<ul>${o.items.map((x,k)=>`<li><b>${esc(x.q)} ×</b> ${esc(x.n)}${x.o?` <span class="mu">(${esc(x.o)})</span>`:""}${canNA?` <button type="button" class="btn d" style="padding:2px 9px;font-size:12px;margin-left:6px" data-na="${k}" data-i="${i}">Not available</button>`:""}</li>`).join("")}</ul>`;
   const rb=o.rider?`<div class="note"><b>Rider:</b> ${esc(o.rider)}${o.rider_phone?` · <a href="tel:${esc(o.rider_phone)}">${esc(o.rider_phone)}</a>`:""}</div>`:(o.status==="preparing"?`<div class="note mu">${o.sent?"Looking for a rider…":"Sending to riders…"}</div>`:"");
   const picked=o.status==="out"||o.status==="delivered",pb=o.paid?`<div class="note"><b>Paid ✓</b> ${fmt(o.earn)} sent to your bank account.</div>`:(picked?`<div class="note mu">Your payment is on its way. It can take a few minutes.</div>`:(o.rider?`<div class="note mu">You are paid as soon as the rider confirms pickup.</div>`:""));
   return`<article class="card ord"><div class="hd"><div><span class="ref">${esc(o.ref)}</span> ${stat(o)}${o.branch&&String(o.branch).toLowerCase()!==String(NAME).toLowerCase()?` <span class="tag">${esc(o.branch)}</span>`:""}<div class="mu">${ago(o.created_at)}</div></div><div class="earn"><span class="mu">You earn</span><b>${fmt(o.earn)}</b></div></div>
@@ -478,6 +479,15 @@ async function load(first){
   catch(e){if(e.message!=="auth"&&first&&VIEW==="orders")$("#app").innerHTML=`<div class="card err">${esc(e.message)}</div>`}
   busy=false}
 document.addEventListener("click",async e=>{
+  const na=e.target.closest("button[data-na]");
+  if(na){const o=LIST[+na.dataset.i],it=o&&o.items[+na.dataset.na];if(!it)return;
+    if(!confirm(it.n+" is not available?\n\nThe customer is refunded for this item automatically and the rest of the order continues."+(o.items.length===1?"\n\nThis is the only item, so the whole order is cancelled and refunded.":"")))return;
+    na.disabled=true;na.textContent="Please wait…";
+    try{const r=await fetch((C.url||"")+"/functions/v1/item-unavailable",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify({token:T,ref:o.ref,idx:+na.dataset.na})});const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||"Could not update the order.");
+      toast(j.whole?"Order cancelled and refunded":"Item removed. Customer refunded "+fmt(j.amount));busy=false;load()}
+    catch(err){toast(err.message);na.disabled=false;na.textContent="Not available";busy=false;load()}
+    return}
   const b=e.target.closest("button[data-a]");if(!b)return;const o=LIST[+b.dataset.i];if(!o)return;
   
   if(b.dataset.a==="decline"&&!confirm("Decline "+o.ref+"? It will be offered to another pharmacy."))return;

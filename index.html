@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1B5E20"/>
 <meta property="og:type" content="website"/><meta property="og:site_name" content="SmartyHub Organic"/>
 <meta property="og:title" content="SmartyHub Organic: fresh meals &amp; wellness supplements in Lagos"/>
-<meta property="og:description" content="Fresh drinks, yogurt parfaits, breakfast combos, shawarma and quality supplements delivered in Lagos. Free vitamin sachet with every food order."/>
+<meta property="og:description" content="Fresh drinks, breakfast combos, shawarma, fresh groceries and quality supplements delivered in Lagos. Free vitamin sachet with every food order."/>
 <meta property="og:image" content="https://smartyhuborganic.com/menu-promo.jpg"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <link rel="icon" href="favicon.ico?v=2" sizes="any"/>
@@ -529,7 +529,7 @@ function joinPartner(){return coverageHTML()+homeFaq()+`<section class="joinp mt
   <p class="mt-3 max-w-2xl" style="color:#6b4b00">Order your next meal, grow your kitchen or pharmacy, or ride with us. There is a place for you on SmartyHub.</p>
   <div class="mt-7 grid gap-5 md:grid-cols-3">
     <article role="button" tabindex="0" data-jp="0" aria-haspopup="dialog" class="jp-card cursor-pointer flex flex-col overflow-hidden rounded-[1.75rem] bg-white shadow-[0_18px_34px_-22px_rgba(120,70,0,.7)]"><div class="relative"><img src="card-customers-v2.jpg" alt="A smiling customer with a SmartyHub bag, a fresh meal bowl and a free vitamin sachet" loading="lazy" decoding="async" class="block aspect-[720/530] w-full object-cover"/></div>
-      <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold" style="color:#1f2a1f">Order with SmartyHub</h3><p class="mt-2 flex-1 text-sm text-neutral-600">Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.</p>
+      <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold" style="color:#1f2a1f">Order with SmartyHub</h3><p class="mt-2 flex-1 text-sm text-neutral-600">Order fresh meals, fresh groceries and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.</p>
         <div class="mt-5"><span class="pill inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-center text-sm font-extrabold bg-g2 text-white" style="">Tap to learn more<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div></div></article>
     <article role="button" tabindex="0" data-jp="1" aria-haspopup="dialog" class="jp-card cursor-pointer flex flex-col overflow-hidden rounded-[1.75rem] shadow-[0_18px_34px_-22px_rgba(27,94,32,.9)]" style="background:#1B5E20;color:#fff"><div class="relative"><img src="card-partners-v3.jpg" alt="A chef cooking, a grocer with fresh produce and a pharmacy counter with supplements" loading="lazy" decoding="async" class="block aspect-[1440/795] w-full object-cover"/></div>
       <div class="flex flex-1 flex-col p-5"><h3 class="font-serif text-xl font-bold">Grow your kitchen, grocery or pharmacy</h3><p class="mt-2 flex-1 text-sm" style="color:#E8F5E9">Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.</p>
@@ -649,7 +649,7 @@ function customModal(id){
   modal(`<div class="flex items-start justify-between"><div>${x.cat?`<p class="text-xs font-semibold text-neutral-500">${x.cat}</p>`:""}<h2 class="font-serif text-2xl font-bold">${x.n}</h2><p class="mt-1 text-lg font-bold text-g2">${fmt(x.p)}${x.o&&x.o.length?' <span class="text-xs font-medium text-neutral-400">starting price</span>':""}</p></div><button data-a="mclose" class="ml-3 shrink-0 rounded-full bg-neutral-100 p-2 hover:bg-neutral-200" aria-label="Close"><i data-lucide="x" class="h-5 w-5"></i></button></div>
   ${gallery(x,fitOf(x))}
   ${hasVid(x.id)?`<button type="button" class="pill mt-4 w-full rounded-full border-2 border-g2 py-3 font-bold text-g1" data-play="${x.id}">${rDead(x)?"▶ Watch video":"▶ Watch video and order"}</button>`:""}
-  ${x.kitchen?`<p class="mt-4 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-g1">Prepared by ${escH(x.kitchen)}</p>`:""}
+  ${x.kitchen?`<p class="mt-4 inline-flex items-center gap-2 rounded-full bg-green-50 px-3 py-1.5 text-sm font-semibold text-g1">${isF(x)?"Sold by":"Prepared by"} ${escH(x.kitchen)}</p>`:""}
   <p class="mt-3 whitespace-pre-line text-neutral-600">${x.d}</p>
   <form id="cf" data-id="${id}" data-q="1" class="mt-5 space-y-5">${x.o.map((g,gi)=>`<fieldset><legend class="mb-2 text-sm font-bold">${g.t}${g.k==="c"?' <span class="font-medium text-neutral-400">(optional)</span>':""}</legend><div class="space-y-2">${g.c.map((c,ci)=>`
     <label class="flex cursor-pointer items-center justify-between rounded-2xl border border-neutral-200 px-4 py-3 text-sm has-[:checked]:border-g3 has-[:checked]:bg-green-50"><span class="flex items-center gap-3"><input type="${g.k==="r"?"radio":"checkbox"}" name="g${gi}" value="${c[0]}" data-p="${c[1]}" ${g.k==="r"&&ci===0?"checked":""} class="h-4 w-4 accent-green-700"/>${c[0]}</span><span class="text-neutral-500">${c[1]?"+"+fmt(c[1]):"Included"}</span></label>`).join("")}</div></fieldset>`).join("")}
@@ -942,7 +942,7 @@ async function authUser(){
     await cartPull(u.id,t);
     if(m.must_change_password)setTimeout(openNewPw,300);
     if(AU.fresh){AU.fresh=false;let nx=null;try{nx=sessionStorage.getItem("sho-after");sessionStorage.removeItem("sho-after")}catch(e){}
-      toast("Signed in. Welcome, "+AU.user.name.split(" ")[0]);if(nx==="orders")openOrders();else if(nx==="offers")openOffers();else if(nx==="chat")openChat();else if(nx==="checkout"&&S.cart.length)checkout()}
+      toast("Signed in. Welcome, "+AU.user.name.split(" ")[0]);setTimeout(notesCheck,1500);if(nx==="notices")openNotes();else if(nx==="orders")openOrders();else if(nx==="offers")openOffers();else if(nx==="chat")openChat();else if(nx==="checkout"&&S.cart.length)checkout()}
   }catch(e){}
 }
 function signIn(p,after){const C=SBC();if(!C||(PROV&&PROV[p]===false)){toast("Sign-in with "+(p==="apple"?"Apple":"Google")+" isn't switched on yet");return}
@@ -969,7 +969,7 @@ function drawProfile(){const p=$("#profile"),u=AU.user;if(!p||p.classList.contai
     <p class="mt-1 truncate text-sm text-neutral-600">${escH(u.name)}${u.email?" · "+escH(u.email):""}</p>
     <div class="mt-6 grid grid-cols-2 gap-4">${T("orders",IC.box,"Orders")}${T("account",userI,"Account")}</div>
     <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm">
-      ${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("tour","tag","How SmartyHub works","Quick tour")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
+      ${R("notices","box","Notifications",NUN?NUN+" new":"Refunds and order updates")}${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("tour","tag","How SmartyHub works","Quick tour")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
     </div></div>`}
 /* ---------- FAQ PAGE ---------- */
 function openFaq(o){const f=$("#faq");if(!f)return;
@@ -1019,7 +1019,7 @@ function drawMenu(){
   <div class="flex-1 overflow-y-auto px-3 py-4">
     <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<div class="flex items-center gap-3"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p></div></div>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
     ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
-    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
+    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("notices","tag","Notifications",u?(NUN?NUN+" new":"Refunds and order updates"):"Log in to see notifications")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
     <div class="my-3 border-t border-neutral-100"></div>
     ${L("wa","chat","Chat with us","Live chat with our team")}${L("ig","insta","Instagram")}
   </div>
@@ -1051,15 +1051,31 @@ async function openOffers(){
 /* orders */
 const STEPS=[["new","Received"],["preparing","Preparing"],["out","On the way"],["delivered","Delivered"]];
 const STX={new:"We have your order",preparing:"Your order is being prepared",out:"Your order is on its way",delivered:"Delivered. Enjoy!",cancelled:"This order was cancelled"};
+/* ---------- NOTIFICATIONS (refunds and order updates) ---------- */
+let NOTES=[],NUN=0,NSEEN=-1;
+async function loadNotes(){const C=SBC(),t=await authToken();if(!C||!t){NOTES=[];NUN=0;return false}
+  try{const r=await fetch(C.url+"/rest/v1/customer_notices?select=id,order_ref,kind,title,body,amount,created_at,read_at&order=created_at.desc&limit=40",{headers:{apikey:C.key,Authorization:"Bearer "+t},cache:"no-store"});
+    if(!r.ok)return false;NOTES=await r.json();NUN=NOTES.filter(n=>!n.read_at).length;return true}catch(e){return false}}
+async function notesCheck(){if(!AU.user)return;if(!(await loadNotes()))return;
+  if(NUN>0&&NUN!==NSEEN&&!$("#notl")){toast("You have "+NUN+" new notification"+(NUN>1?"s":"")+". Open the menu, then Notifications.")}
+  NSEEN=NUN;if($("#notl"))$("#notl").innerHTML=notesHtml();if($("#profile")&&!$("#profile").classList.contains("hidden"))drawProfile()}
+const notesHtml=()=>NOTES.length?NOTES.map(n=>`<div class="rounded-2xl border ${n.read_at?"border-neutral-200":"border-g3 bg-green-50"} p-4"><div class="flex items-start justify-between gap-2"><p class="font-extrabold">${escH(n.title)}</p>${n.read_at?"":'<span class="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-g2"></span>'}</div><p class="mt-1 text-sm text-neutral-700">${escH(n.body)}</p><p class="mt-2 text-xs text-neutral-400">${escH(n.order_ref||"")} · ${new Date(n.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</p></div>`).join(""):'<p class="py-10 text-center text-neutral-500">No notifications yet. If an item on your order is not available, you will see it here together with your refund.</p>';
+async function openNotes(){
+  if(!AU.user){modal(`<div class="flex justify-end">${xBtn}</div><div class="py-2 text-center"><h2 class="font-serif text-2xl font-bold">Log in to see notifications</h2><p class="mb-4 mt-2 text-neutral-600">Refunds and order updates show up here.</p>${signBtns("notices")}</div>`);return}
+  modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">Notifications</h2>${xBtn}</div><div id="notl" class="mt-4 space-y-3"><p class="py-10 text-center text-neutral-500">Loading…</p></div>`);
+  await loadNotes();const b=$("#notl");if(b)b.innerHTML=notesHtml();
+  if(NUN>0){const C=SBC(),t=await authToken();try{await fetch(C.url+"/rest/v1/rpc/mark_notices_read",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:"{}"});NUN=0;NSEEN=0}catch(e){}}
+}
 function ordHtml(){
   if(!ORDS.length)return '<p class="py-10 text-center text-neutral-500">No orders yet. When you order while signed in, it shows up here.</p>';
   return ORDS.map((o,n)=>{const i=STEPS.findIndex(x=>x[0]===o.status),can=o.status==="cancelled";
     return `<div class="rounded-2xl border border-neutral-200 p-4"><div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${escH(o.ref)} <span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-g1">${(o.items||[]).length&&(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?"Supplements":"Food"}</span></p><p class="text-xs text-neutral-500">${new Date(o.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</p></div><p class="font-extrabold text-g2">${fmt(o.total||0)}</p></div>
     <p class="mt-3 text-sm font-semibold ${can?"text-red-600":"text-g1"}">${STX[o.status]||escH(o.status)}</p>
-    ${o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<p class="text-xs text-neutral-500">Prepared by ${escH(o.kitchen)}</p>`:""}
+    ${o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<p class="text-xs text-neutral-500">${(o.items||[]).length&&(o.items||[]).every(i=>{const e=EATS.find(e=>e.n===i.n);return e&&isF(e)})?"Sold by":"Prepared by"} ${escH(o.kitchen)}</p>`:""}
     ${o.status==="preparing"||o.status==="out"?`<div class="dcode" data-ref="${escH(o.ref)}"></div>`:""}
     ${can?"":`<div class="mt-2 flex gap-1.5">${STEPS.map((s,k)=>`<div class="flex-1 text-center"><span class="block h-2 rounded-full ${k<=i?"bg-g2":"bg-neutral-200"}"></span><span class="mt-1 block text-[10px] ${k<=i?"font-bold text-g1":"text-neutral-400"}">${s[1]}</span></div>`).join("")}</div>`}
     <ul class="mt-3 list-disc pl-5 text-sm text-neutral-600">${(o.items||[]).map(it=>`<li>${it.q} × ${escH(it.n)}${it.o?" ("+escH(it.o)+")":""}</li>`).join("")}</ul>
+    ${(o.removed_items||[]).length?`<ul class="mt-2 list-disc pl-5 text-sm text-red-600">${o.removed_items.map(it=>`<li class="line-through">${it.q} × ${escH(it.n)}</li>`).join("")}</ul><p class="text-xs text-red-600">Not available. Refunded to your card or bank.</p>`:""}
     ${o.discount>0?`<p class="mt-1 text-xs text-g2">Saved ${fmt(o.discount)}${o.coupon?" with "+escH(o.coupon):""}</p>`:""}
     ${o.status==="delivered"?`<button data-a="rate" data-v="${n}" class="pill mt-3 w-full rounded-full border border-g3 bg-green-50 py-2.5 text-sm font-bold text-g1 hover:bg-green-100">${rateNames(o).every(nm=>MYR[o.ref+"|"+nm])?"★ Rated. Tap to change":"★ Rate this order"}</button>`:""}
     <div class="mt-3 flex gap-2"><button data-a="reorder" data-v="${n}" class="pill flex-1 rounded-full bg-g2 py-2.5 text-sm font-bold text-white hover:bg-g1">Order again</button><a href="https://wa.me/${WA}?text=${encodeURIComponent("Hi SmartyHub, about my order "+o.ref)}" target="_blank" rel="noopener" class="pill rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-bold hover:border-g3">Help</a></div></div>`}).join("");
@@ -1071,7 +1087,7 @@ async function loadOrders(quiet){
   const C=SBC(),t=await authToken();
   if(!C||!t){if(!quiet)modal(`<div class="flex justify-end">${xBtn}</div><div class="py-2 text-center"><h2 class="font-serif text-2xl font-bold">Log in to track your orders</h2><p class="mb-4 mt-2 text-neutral-600">Sign in to see where your order is and order again in one tap.</p>${signBtns("orders")}</div>${trackBox()}`);return}
   try{const q=f=>fetch(C.url+"/rest/v1/orders?select="+f+"&order=created_at.desc&limit=15",{headers:{apikey:C.key,Authorization:"Bearer "+t},cache:"no-store"});
-    let r=await q("ref,status,created_at,total,discount,coupon,items,kitchen");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items");
+    let r=await q("ref,status,created_at,total,discount,coupon,items,kitchen,removed_items");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items,kitchen");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items");
     if(!r.ok)throw new Error("x");ORDS=await r.json();await loadMine(C,t);
     const box=$("#ordl");if(box)box.innerHTML=ordHtml();else if(!quiet)modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My orders</h2>${xBtn}</div><div id="ordl" class="mt-4 space-y-3">${ordHtml()}</div>${trackBox()}`);setTimeout(fillCodes,60)}
   catch(e){if(!quiet)modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My orders</h2>${xBtn}</div><p class="py-8 text-center text-neutral-500">Order tracking isn't switched on yet. Please chat with us on WhatsApp for your order status.</p>`)}
@@ -1214,7 +1230,7 @@ document.addEventListener("click",e=>{
     setTimeout(()=>{const g=$("#grid");if(g)scrollTo({top:Math.max(0,g.getBoundingClientRect().top+scrollY-150),behavior:"smooth"})},80)}
   else if(a==="mn"){openMenu(false);
     if(v==="eats"||v==="supp"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
-    else if(v==="orders")openOrders();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    else if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
     else if(v==="book")bkList();
     else if(v==="tour")tourC(true);
     else if(v==="menus"){S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
@@ -1222,7 +1238,7 @@ document.addEventListener("click",e=>{
   else if(a==="profile")openProfile(true);
   else if(a==="profilex")openProfile(false);
   else if(a==="pf"){
-    if(v==="orders")openOrders();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
     else if(v==="book"){openProfile(false);bkList()}
     else if(v==="tour"){openProfile(false);tourC(true)}
     else if(v==="menus"){openProfile(false);S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
@@ -1385,7 +1401,7 @@ async function loadCatalog(){
 const setHH=()=>{const h=document.querySelector("header");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")};setHH();addEventListener("resize",setHH);addEventListener("load",setHH);try{new ResizeObserver(setHH).observe(document.querySelector("header"))}catch(e){}
 try{history.scrollRestoration="manual"}catch(e){}
 drawHdr();authInit();
-setTimeout(()=>tourC(),3500);bkLoad();try{const m=location.search.match(/[?&]bookpaid=([^&]+)/);if(m)setTimeout(()=>bkBack(decodeURIComponent(m[1])),600)}catch(e){}loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
+setTimeout(()=>tourC(),3500);setTimeout(notesCheck,5000);setInterval(()=>{if(!document.hidden)notesCheck()},60000);bkLoad();try{const m=location.search.match(/[?&]bookpaid=([^&]+)/);if(m)setTimeout(()=>bkBack(decodeURIComponent(m[1])),600)}catch(e){}loadCatalog().then(()=>{render();if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0);drawCart();drawMenu();loadRatings();reelLoad();try{const t=+sessionStorage.getItem("sho-go-orders")||0;sessionStorage.removeItem("sho-go-orders");if(t&&Date.now()-t<30000)openOrders()}catch(e){}});
 
 addEventListener("load",()=>{if(!location.hash||/^#(eats|supp)$/.test(location.hash))scrollTo(0,0)});
 addEventListener("pageshow",e=>{if(!e.persisted&&(!location.hash||/^#(eats|supp)$/.test(location.hash)))scrollTo(0,0)});
@@ -1404,9 +1420,9 @@ setInterval(()=>{if(!document.hidden)refreshCat()},60000);
 (function(){
 const CARDS=[
  {img:"card-customers-v2.jpg",alt:"A smiling customer with a SmartyHub bag, a fresh meal bowl and a free vitamin sachet",bg:"#fff",fg:"#1f2a1f",sub:"#525252",ic:"#2E7D32",
-  title:"Order with SmartyHub",text:"Order fresh food and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.",
-  pts:["Fresh meals from our kitchens","Trusted health supplements","See your exact delivery fee before you pay"],
-  act:'<button type="button" data-a="eco" data-v="eats" data-jpc class="pill w-full rounded-full bg-g2 px-5 py-3.5 text-center text-sm font-extrabold text-white hover:bg-g1">Order food</button><button type="button" data-a="eco" data-v="supp" data-jpc class="pill mt-3 block w-full text-center text-sm font-bold text-g2 underline">or shop supplements</button>'},
+  title:"Order with SmartyHub",text:"Order fresh meals, fresh groceries and trusted supplements, delivered across Lagos, with a free vitamin sachet on every food order.",
+  pts:["Fresh meals from our kitchens","Fresh groceries from local stores","Trusted health supplements","See your exact delivery fee before you pay"],
+  act:'<button type="button" data-a="eco" data-v="eats" data-jpc class="pill w-full rounded-full bg-g2 px-5 py-3.5 text-center text-sm font-extrabold text-white hover:bg-g1">Order food</button><p class="mt-3 text-center text-sm font-bold text-g2"><button type="button" data-a="fresh" data-jpc class="pill underline">Shop fresh groceries</button> &middot; <button type="button" data-a="eco" data-v="supp" data-jpc class="pill underline">Shop supplements</button></p>'},
  {img:"card-partners-v3.jpg",ar:"1440/795",pos:"center",alt:"A chef cooking, a grocer with fresh produce and a pharmacy counter with supplements",bg:"#1B5E20",fg:"#fff",sub:"#E8F5E9",ic:"#FFD54F",
   title:"Grow your kitchen, grocery or pharmacy",text:"Get orders from SmartyHub customers, get paid for every order, and let SmartyHub Logistics handle the delivery.",
   pts:["Sell meals, groceries or supplements to customers across Lagos","Get paid for every order","Delivery handled by SmartyHub Logistics"],

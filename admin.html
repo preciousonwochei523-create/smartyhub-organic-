@@ -7,6 +7,7 @@
 <title>SmartyHub Admin</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"><\/script>')</script>
 <script src="supabase-config.js"></script>
 <script src="logistics-config.js"></script>
 <script>tailwind.config={theme:{extend:{colors:{g1:'#1B5E20',g2:'#2E7D32',g3:'#4CAF50'}}}}</script>
@@ -229,7 +230,7 @@ async function delCat(){
   qc="";draw();toast("Category deleted")}
 function catCounts(k){const m=new Map();D[k].forEach(x=>{const c=x.cat||x.g||"Other";m.set(c,(m.get(c)||0)+1)});return [...m].sort((a,b)=>a[0].localeCompare(b[0]))}
 function chipsHtml(k){
-  const ban=k==="eats"&&KMN>0?`<button class="mt-3 w-full rounded-2xl bg-amber-100 p-3 text-left text-sm font-bold text-amber-900" onclick="go('kmenu')">${KMN} kitchen dish${KMN===1?"":"es"} waiting for your approval. Tap to review</button>`:"";
+  const ban=k==="eats"&&KMN>0?`<button class="mt-3 w-full rounded-2xl bg-amber-100 p-3 text-left text-sm font-bold text-amber-900" onclick="go('kmenu')">${KMN} menu item${KMN===1?"":"s"} (dishes or store products) waiting for your approval. Tap to review</button>`:"";
   const dc=k==="supps"&&qc?`<button class="mt-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-bold text-red-700" onclick="delCat()">Delete the category “${esc(qc)}” and its products</button>`:"";
   const cur=qc?(catCounts(k).find(e=>e[0]===qc)||[qc,0]):null;
   return ban+`<button type="button" class="mt-3 flex w-full items-center justify-between gap-2 rounded-2xl border border-neutral-300 bg-white px-4 py-3 text-left text-sm font-bold" onclick="catDrawer('${k}')"><span class="flex min-w-0 items-center gap-2"><svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span class="truncate">${cur?esc(cur[0])+" ("+cur[1]+")":"All categories ("+D[k].length+")"}</span></span><span class="shrink-0 text-xs text-g2">Change</span></button>`+dc}
@@ -311,7 +312,7 @@ async function reqFetch(){const {data,error}=await sb.from("product_requests").s
   const have=new Set((D.supps||[]).map(x=>String(x.n).toLowerCase()));return (data||[]).filter(r=>!have.has(String(r.name).toLowerCase()))}
 
 /* ---------- kitchen menus: markup + approvals ---------- */
-let KM=[],KMP=15,KMLOAD=false,KMERR="",STN=new Set(),STV="stores",SPN=0;
+let KM=[],KMP=18,SMP=15,KMLOAD=false,KMERR="",STN=new Set(),STV="stores",SPN=0;
 const isStoreRow=r=>STN.has(String(r.kitchen||"").toLowerCase());
 const kmPrice=(c,p)=>Math.ceil((+c)*(1+(+p)/100)/50)*50;
 let VIDS=[],VERR="";
@@ -322,7 +323,8 @@ async function vidReview(id,ok){const v=VIDS.find(x=>x.id===id);if(!v)return;
 let DM={};
 const vidsOf=r=>VIDS.filter(v=>v.menu_id===String(r.id)&&v.status!=="rejected");
 const needs=r=>r.status==="pending"||!!r.pending||(r.status!=="rejected"&&VIDS.some(v=>v.menu_id===String(r.id)&&v.status==="pending"));
-function priceFor(r){const o=DM[r.id]||{};if(o.price>=+r.cost)return o.price;return kmPrice(r.cost,o.pct!=null?o.pct:KMP)}
+const mkOf=r=>isStoreRow(r)?SMP:KMP;
+function priceFor(r){const o=DM[r.id]||{};if(o.price>=+r.cost)return o.price;return kmPrice(r.cost,o.pct!=null?o.pct:mkOf(r))}
 function kmShut(){const e=document.getElementById("kmv");if(e)e.remove()}
 function kmOpen(id){const r=KM.find(x=>String(x.id)===String(id));if(!r)return;kmShut();
   const p=r.pending,o=DM[r.id]||{},vs=vidsOf(r),price=priceFor(r),pics=[...new Set([p&&p.img,r.image].filter(Boolean))],d=document.createElement("div");
@@ -334,7 +336,7 @@ function kmOpen(id){const r=KM.find(x=>String(x.id)===String(id));if(!r)return;k
   ${vs.map(v=>`<div><video src="${sb.storage.from("dish-videos").getPublicUrl(v.path).data.publicUrl}" controls playsinline preload="metadata" class="w-full rounded-2xl"></video><p class="text-xs text-neutral-500">${v.status==="pending"?"New video, waiting for approval":"Live video"}</p></div>`).join("")}
   ${VERR?`<p class="text-sm text-red-700">Videos: ${esc(VERR)}</p>`:""}
   <p class="text-sm">Kitchen's cost: <b>${fmt(r.cost)}</b></p>
-  <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Margin %<input id="km_m" type="number" min="0" class="${inp}" value="${o.price?Math.round((price/r.cost-1)*100):o.pct!=null?o.pct:KMP}" oninput="$('#km_p').value=kmPrice(${+r.cost},+this.value);this.dataset.t=1;$('#km_p').dataset.t=''"/></label><label class="text-xs font-bold">Selling price ₦<input id="km_p" type="number" min="0" class="${inp}" value="${price}" oninput="$('#km_m').value=Math.round((this.value/${+r.cost}-1)*100);this.dataset.t=1;$('#km_m').dataset.t=''"/></label></div>
+  <div class="grid grid-cols-2 gap-2"><label class="text-xs font-bold">Margin %<input id="km_m" type="number" min="0" class="${inp}" value="${o.price?Math.round((price/r.cost-1)*100):o.pct!=null?o.pct:mkOf(r)}" oninput="$('#km_p').value=kmPrice(${+r.cost},+this.value);this.dataset.t=1;$('#km_p').dataset.t=''"/></label><label class="text-xs font-bold">Selling price ₦<input id="km_p" type="number" min="0" class="${inp}" value="${price}" oninput="$('#km_m').value=Math.round((this.value/${+r.cost}-1)*100);this.dataset.t=1;$('#km_m').dataset.t=''"/></label></div>
   <button class="btn w-full border border-neutral-300" onclick="kmSetPrice('${r.id}')">Save price</button>
   ${needs(r)?`<div class="flex gap-2"><button class="btn flex-1 bg-g2 text-white" onclick="kmOk('${r.id}')">Approve and publish</button><button class="btn border border-neutral-300" onclick="kmNo('${r.id}')">Reject</button></div>`:""}</div>`;
   document.body.appendChild(d)}
@@ -354,10 +356,10 @@ async function kmNo(id){const r=KM.find(x=>String(x.id)===String(id)),v=vidsOf(r
   if(v)await vidReview(v.id,false);if(dish)await kmReject(r.id)}
 async function kmLoad(){
   const dv=await sb.from("dish_videos").select("*");VERR=dv.error?dv.error.message:"";VIDS=dv.data||[];const dm=await sb.from("settings").select("value").eq("key","dish_markup").maybeSingle();DM=(dm.data&&dm.data.value)||{};
-  const [x,y]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle()]);
+  const [x,y,z]=await Promise.all([sb.from("kitchen_menu").select("*").order("created_at",{ascending:false}),sb.from("settings").select("value").eq("key","food_markup").maybeSingle(),sb.from("settings").select("value").eq("key","store_markup").maybeSingle()]);
   KMERR=x.error?x.error.message:"";KM=x.data||[];
   const sn=await sb.from("partner_signups").select("name").eq("store",true);STN=new Set((sn.data||[]).map(r=>String(r.name).toLowerCase()));
-  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:15;KMLOAD=true;if(tab==="kmenu"||tab==="stores")draw();kmCount()}
+  KMP=y.data&&y.data.value&&y.data.value.pct!=null?+y.data.value.pct:18;SMP=z&&z.data&&z.data.value&&z.data.value.pct!=null?+z.data.value.pct:15;KMLOAD=true;if(tab==="kmenu"||tab==="stores")draw();kmCount()}
 async function kmCount(){try{
   const [pm,sn]=await Promise.all([sb.from("kitchen_menu").select("kitchen").or("status.eq.pending,pending.not.is.null").limit(1000),sb.from("partner_signups").select("name").eq("store",true)]);if(pm.error)return;
   STN=new Set((sn.data||[]).map(r=>String(r.name).toLowerCase()));
@@ -403,7 +405,7 @@ function kmenuView(ST){
   const KMS=KM.filter(r=>!!ST===isStoreRow(r)),pend=KMS.filter(needs),live=KMS.filter(r=>!needs(r)&&r.status==="approved"),rej=KMS.filter(r=>r.status==="rejected");
   const img=(u,c)=>u?`<img src="${esc(u)}" alt="" class="${c} shrink-0 rounded-xl object-cover"/>`:`<div class="${c} shrink-0 rounded-xl bg-neutral-100"></div>`;
   const tile=r=>{const p=r.pending,u=p?p.img:r.image,w=needs(r),v=vidsOf(r).length;return `<button type="button" onclick="kmOpen('${r.id}')" class="flex w-full items-center gap-3 rounded-xl bg-white p-3 text-left shadow-sm">${img(u,"h-14 w-14")}<span class="min-w-0 flex-1"><b class="block truncate">${esc(p?p.n:r.name)}</b><span class="block text-xs text-neutral-500">${esc(r.kitchen)} · ${esc(p?p.cat:r.category)}${v?" · ▶ video":""}</span>${w?'<span class="text-xs font-bold text-amber-700">Tap to review</span>':r.available?"":'<span class="text-xs font-bold text-red-700">Sold out</span>'}</span><span class="text-right text-sm"><span class="block font-bold">${fmt(priceFor(r))}</span><span class="text-xs text-neutral-400">cost ${fmt(r.cost)}</span></span></button>`},card=tile,row=tile;
-  return `<div class="space-y-5">${ST?"":`<div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Food markup</h2><p class="mt-1 text-sm text-neutral-600">Customers pay the kitchen's cost plus this percentage, rounded up to the next ₦50. Delivery is set separately.</p><div class="mt-3 flex max-w-sm gap-2"><input id="kmp" type="number" min="0" max="300" value="${KMP}" class="w-full rounded-xl border border-neutral-300 px-3 py-2"/><span class="self-center font-bold">%</span><button class="btn bg-g2 text-white" onclick="kmSaveMk()">Save and apply</button></div></div>`}
+  return `<div class="space-y-5"><div class="rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">${ST?"Store":"Food"} markup</h2><p class="mt-1 text-sm text-neutral-600">Customers pay the ${ST?"store":"kitchen"}'s cost plus this percentage, rounded up to the next ₦50. Delivery is set separately.</p><div class="mt-3 flex max-w-sm gap-2"><input id="kmp" type="number" min="0" max="300" value="${ST?SMP:KMP}" class="w-full rounded-xl border border-neutral-300 px-3 py-2"/><span class="self-center font-bold">%</span><button class="btn bg-g2 text-white" onclick="kmSaveMk(${ST?1:0})">Save and apply</button></div></div>
   <section><h2 class="mb-2 font-extrabold">Waiting for approval (${pend.length})</h2><div class="grid gap-3 md:grid-cols-2">${pend.map(card).join("")||'<p class="rounded-2xl bg-white p-5 text-center text-neutral-500 shadow-sm md:col-span-2">'+(ST?'Nothing waiting. New products and changes from stores appear here.':'Nothing waiting. New dishes and changes from kitchens appear here.')+'</p>'}</div></section>
   <section><h2 class="mb-2 font-extrabold">${ST?"Live store products":"Live kitchen dishes"} (${live.length})</h2><div class="grid gap-2 md:grid-cols-2">${live.map(row).join("")||'<p class="text-sm text-neutral-500">'+(ST?'No store products are live yet.':'No kitchen dishes are live yet.')+'</p>'}</div></section>
   ${rej.length?`<section><h2 class="mb-2 font-extrabold">Rejected (${rej.length})</h2><div class="grid gap-2 md:grid-cols-2">${rej.map(row).join("")}</div></section>`:""}</div>`}
@@ -411,11 +413,11 @@ async function kmCfg(oldName,newName,cost){
   const {data:f}=await sb.from("fin_store").select("value").eq("key","cfg").maybeSingle();if(!f)return;
   const v=f.value||{};v.costs={...(v.costs||{})};if(oldName&&oldName!==newName)delete v.costs[oldName];v.costs[newName]=+cost;
   await sb.from("fin_store").update({value:v}).eq("key","cfg")}
-async function kmSaveMk(){
+async function kmSaveMk(st){
   const p=+$("#kmp").value;if(!(p>=0&&p<=300))return toast("Enter a markup between 0 and 300");
-  if(!confirm("Set the food markup to "+p+"% and update every kitchen price?"))return;
-  if(!(await setting("food_markup",{pct:p})))return;KMP=p;
-  for(const r of KM){const np=priceFor(r);if(np===+r.price)continue;
+  if(!confirm("Set the "+(st?"store":"food")+" markup to "+p+"% and update every "+(st?"store":"kitchen")+" price?"))return;
+  if(!(await setting(st?"store_markup":"food_markup",{pct:p})))return;if(st)SMP=p;else KMP=p;
+  for(const r of KM){if(!!st!==isStoreRow(r))continue;const np=priceFor(r);if(np===+r.price)continue;
     await sb.from("kitchen_menu").update({price:np}).eq("id",r.id);r.price=np;
     if(r.item_id){const {data:it}=await sb.from("items").select("data").eq("id",r.item_id).maybeSingle();if(it)await sb.from("items").update({data:{...it.data,p:np}}).eq("id",r.item_id)}}
   toast("Markup saved and prices updated");await load();draw()}
@@ -438,7 +440,7 @@ async function kmApprove(id){
   if(error)return toast(error.message);
   toast("Published");await load();await kmLoad()}
 async function kmReject(id){
-  const r=KM.find(x=>x.id===id);if(!r)return;const note=prompt("Reason for the kitchen (they will see this):","");if(note===null)return;
+  const r=KM.find(x=>x.id===id);if(!r)return;const note=prompt("Reason for the "+(isStoreRow(r)?"store":"kitchen")+" (they will see this):","");if(note===null)return;
   const upd=r.item_id?{pending:null,note:note||"Change not approved"}:{status:"rejected",note:note||"Not approved"};
   const {error}=await sb.from("kitchen_menu").update({...upd,updated_at:new Date().toISOString()}).eq("id",id);
   if(error)return toast(error.message);toast("Rejected");kmLoad()}
@@ -1020,6 +1022,7 @@ async function importFile(inp){try{await seed(JSON.parse(await inp.files[0].text
 
 /* ---------- orders ---------- */
 let ORD=null,OF="active",TF="all";
+const vWord=(o,cap)=>{const w=STN&&STN.has(String(o.kitchen||"").toLowerCase())?"store":"kitchen";return cap?w[0].toUpperCase()+w.slice(1):w};
 const isSupp=o=>{const N=new Set((D.supps||[]).map(x=>x.n)),L=o.items||[];return L.length>0&&L.every(i=>N.has(i.n))};
 const itemKitchen=o=>{if(isSupp(o))return "";const by=new Map((D.eats||[]).map(x=>[x.n,x.kitchen]));for(const i of o.items||[]){if(by.get(i.n))return by.get(i.n)}return ""};
 const srcOf=o=>isSupp(o)?D.suppliers:D.kitchens;
@@ -1070,9 +1073,9 @@ function ordRows(){
   ${o.note?`<p class="mt-1 text-xs text-neutral-500">Note: ${esc(o.note)}</p>`:""}
   <p class="mt-1 text-xs text-neutral-500">Subtotal ${fmt(o.subtotal)} · Delivery ${fmt(o.delivery_fee)} <button class="underline" onclick="feeSet('${o.id}')">change</button>${o.free_sachet?" · free sachet":""}${o.discount>0?" · coupon "+esc(o.coupon||"")+" −"+fmt(o.discount):""}${o.user_id?" · signed-in customer":""}</p>
   <div class="mt-3 flex flex-wrap gap-1.5">${ST.map(([k,l])=>`<button class="btn ${o.status===k?"bg-g2 text-white":"border border-neutral-300"}" onclick="ordSet('${o.id}',{status:'${k}'})">${l}</button>`).join("")}</div>
-  <div class="mt-2 grid grid-cols-2 gap-2"><div><label class="!mt-1">${isSupp(o)?"Supplier":"Kitchen"}</label><select onchange="ordSet('${o.id}',{kitchen:this.value})">${ordOpts(srcOf(o),o.kitchen)}</select></div><div><label class="!mt-1">Delivery (logistics)</label><p class="mt-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm">${o.logistics_ref?esc(o.logistics_ref)+" · "+(o.rider?esc(o.rider)+(o.rider_phone?" · "+esc(o.rider_phone):""):"awaiting rider"):"Not sent yet"}</p></div></div>
-  ${paid&&!o.kitchen?`<p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Not assigned yet. ${isSupp(o)?"The system retries every minute.":"Choose the kitchen."}</p>`:""}
-  <div class="mt-3 flex flex-wrap gap-2">${paid&&!o.kitchen&&isSupp(o)?`<button class="btn bg-g2 text-white" onclick="autoAssign('${o.ref}')">Auto-assign now</button>`:""}<button class="btn bg-neutral-800 text-white" onclick="sendK('${o.id}')">Send to ${isSupp(o)?"supplier":"kitchen"}</button><button class="btn border border-neutral-300" onclick="retryPay('${o.id}')">Retry payouts</button><button class="btn ${paid?"bg-green-100 text-g1":"border border-neutral-300"}" onclick="ordSet('${o.id}',{payment_status:'${paid?"unpaid":"paid"}'})">${paid?"Paid ✓":"Mark paid"}</button><button class="btn ml-auto border border-red-200 bg-white text-red-700" onclick="ordDel(['${o.ref}'])">Delete</button></div></div>`}).join("");
+  <div class="mt-2 grid grid-cols-2 gap-2"><div><label class="!mt-1">${isSupp(o)?"Supplier":vWord(o,1)}</label><select onchange="ordSet('${o.id}',{kitchen:this.value})">${ordOpts(srcOf(o),o.kitchen)}</select></div><div><label class="!mt-1">Delivery (logistics)</label><p class="mt-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm">${o.logistics_ref?esc(o.logistics_ref)+" · "+(o.rider?esc(o.rider)+(o.rider_phone?" · "+esc(o.rider_phone):""):"awaiting rider"):"Not sent yet"}</p></div></div>
+  ${paid&&!o.kitchen?`<p class="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900">Not assigned yet. ${isSupp(o)?"The system retries every minute.":"Choose the "+vWord(o)+"."}</p>`:""}
+  <div class="mt-3 flex flex-wrap gap-2">${paid&&!o.kitchen&&isSupp(o)?`<button class="btn bg-g2 text-white" onclick="autoAssign('${o.ref}')">Auto-assign now</button>`:""}<button class="btn bg-neutral-800 text-white" onclick="sendK('${o.id}')">Send to ${isSupp(o)?"supplier":vWord(o)}</button><button class="btn border border-neutral-300" onclick="retryPay('${o.id}')">Retry payouts</button><button class="btn ${paid?"bg-green-100 text-g1":"border border-neutral-300"}" onclick="ordSet('${o.id}',{payment_status:'${paid?"unpaid":"paid"}'})">${paid?"Paid ✓":"Mark paid"}</button><button class="btn ml-auto border border-red-200 bg-white text-red-700" onclick="ordDel(['${o.ref}'])">Delete</button></div></div>`}).join("");
 }
 async function autoAssign(ref){
   const {data,error}=await sb.rpc("auto_assign_order",{p_ref:ref});
@@ -1263,12 +1266,19 @@ function finChart(L){
 
 /* automatic payouts: per-order status from Paystack, with Retry only when something failed */
 function pstate(set,sent,fail,ready,waiting){return set?["Paid ✓","text-g2",0]:sent?["Sent","text-blue-700",0]:fail?["Failed: "+fail,"text-red-600",1]:ready?["Processing…","text-amber-700",0]:[waiting,"text-neutral-500",0]}
+async function loadRefunds(){const b=document.getElementById("refbox");if(!b)return;
+  const {data,error}=await sb.from("order_refunds").select("*").order("created_at",{ascending:false}).limit(20);
+  if(error||!data||!data.length){b.innerHTML="";return}
+  const st={sent:["Sent to customer","text-g2"],failed:["Failed","text-red-600"],pending:["Sending…","text-amber-700"]};
+  b.innerHTML=`<div class="mb-3 rounded-2xl bg-white p-4 shadow-sm"><h2 class="font-extrabold">Customer refunds</h2><p class="text-xs text-neutral-500">Created when a kitchen or store marks an item as not available. Paystack sends the money back to the customer's card or bank.</p><div class="mt-3 space-y-2">${data.map(r=>{const s=st[r.status]||[r.status,""];return `<div class="rounded-xl border ${r.status==="failed"?"border-red-200 bg-red-50":"border-neutral-200"} p-3 text-sm"><div class="flex items-center justify-between gap-2"><b>${esc(r.order_ref)} · ${R0(r.amount)}</b><span class="${s[1]} font-bold">${s[0]}</span></div><p class="text-xs text-neutral-500">${esc(r.item_name||"")}${r.qty>1?" × "+r.qty:""} · ${new Date(r.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</p>${r.status==="failed"?`<p class="mt-1 text-xs text-red-600">${esc(r.error||"")}</p><button class="btn mt-2" onclick="retryRefund('${r.id}')">Retry refund</button>`:""}</div>`}).join("")}</div></div>`}
+async function retryRefund(id){toast("Sending refund…");const {data,error}=await sb.functions.invoke("item-unavailable",{body:{action:"retry",id}});if(error)return toast(await fnErr(error));toast(data&&data.ok?"Refund sent":"Paystack did not accept it. See the reason on the card.");loadRefunds()}
 function finAuto(){
+  setTimeout(loadRefunds,60);
   const ev=FIN.evs||{},L=fset().filter(x=>x.c.auto&&x.o.payment_status==="paid"&&(x.o.status==="out"||x.o.status==="delivered"));
   const rows=L.map(({o,c})=>{const e=ev[o.ref]||{},del=o.status==="delivered";const v=pstate(c.vSet,c.vSent,e.v,true,""),r=pstate(c.rSet,c.rSent,e.r,del,"After delivery");return {o,v,r,ok:c.vSet&&c.rSet,bad:v[2]||r[2],pend:c.vSent||c.rSent}});
   const open=rows.filter(x=>!x.ok),bad=open.filter(x=>x.bad),done=rows.length-open.length;
   const line=(o,l,st)=>`<span>${l}</span><b class="text-right ${st[1]}">${esc(st[0])}</b>`;
-  return `<div class="mb-3 rounded-2xl bg-white p-4 shadow-sm"><div class="flex items-center justify-between gap-2"><h2 class="font-extrabold">Automatic payouts</h2>${bad.length?`<button class="btn bg-red-600 text-white" onclick="retryAll()">Retry ${bad.length} failed</button>`:""}</div>
+  return `<div id="refbox"></div><div class="mb-3 rounded-2xl bg-white p-4 shadow-sm"><div class="flex items-center justify-between gap-2"><h2 class="font-extrabold">Automatic payouts</h2>${bad.length?`<button class="btn bg-red-600 text-white" onclick="retryAll()">Retry ${bad.length} failed</button>`:""}</div>
   <p class="text-xs text-neutral-500">Vendors are paid when the rider picks up, riders or companies when the order is delivered. Nothing to press unless a payout fails. ${done} settled.</p>
   ${open.length?`<div class="mt-3 space-y-2">${open.slice(0,40).map(({o,v,r,bad,pend})=>`<div class="rounded-xl border ${bad?"border-red-200 bg-red-50":"border-neutral-200"} p-3 text-sm"><div class="flex items-center justify-between"><b>${esc(o.ref)}</b>${bad?`<button class="btn border border-red-300 bg-white text-red-700" onclick="retryPayout('${esc(o.ref)}')">Retry</button>`:pend?`<button class="btn border border-blue-300 bg-white text-blue-700" onclick="confirmPayout('${esc(o.ref)}')">Confirm</button>`:""}</div><div class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5">${line(o,"Vendor "+esc(o.kitchen||""),v)}${line(o,"Delivery",r)}</div></div>`).join("")}</div>`:'<p class="mt-3 rounded-xl bg-green-50 p-3 text-sm text-g2">Everyone is settled. Nothing pending.</p>'}</div>`
 }
@@ -1660,7 +1670,7 @@ async function bkCopy(n){try{await navigator.clipboard.writeText(n);toast("Accou
 function bankReadyHtml(){
   if(BANKS===null||BKS)return"";const all=[...(D.kitchens||[]).map(x=>["kitchens",x.name]),...(D.suppliers||[]).map(x=>["suppliers",x.name])];
   if(!all.length)return"";const ok=all.filter(([k,n])=>{const r=bankOf(k,n);return r&&r.account_number}).length;
-  return `<div class="mb-3 rounded-2xl ${ok===all.length?"bg-green-50 text-g1":"bg-amber-50 text-amber-900"} p-3 text-sm"><b>${ok} of ${all.length}</b> kitchens and pharmacies have payout details. Riders and delivery companies add theirs in the logistics app.${ok<all.length?` <button class="underline font-bold" onclick="go('ops')">Add bank details</button>`:""}</div>`}
+  return `<div class="mb-3 rounded-2xl ${ok===all.length?"bg-green-50 text-g1":"bg-amber-50 text-amber-900"} p-3 text-sm"><b>${ok} of ${all.length}</b> kitchens, stores and pharmacies have payout details. Riders and delivery companies add theirs in the logistics app.${ok<all.length?` <button class="underline font-bold" onclick="go('ops')">Add bank details</button>`:""}</div>`}
 
 /* ---------- auto-split readiness + rider pay after delivery ---------- */
 function autoReadyHtml(){
@@ -1740,7 +1750,7 @@ notify pgrst, 'reload schema';`}
 function plBlock(k,name){
   if(PLG===null){plLoad().then(()=>{const b=$("#plblock");if(b)b.innerHTML=plBlock(k,name)});return '<div class="blk"><h3>Partner login</h3><p class="pt-2 text-xs text-neutral-500">Loading…</p></div>'}
   if(PLS)return `<div class="blk"><h3>Partner login</h3><p class="pt-2 text-xs text-amber-800">One-time setup needed. Copy this SQL, run it in Supabase, SQL Editor, then reopen this partner.</p><textarea id="sqlbox" readonly rows="6" class="mt-2 font-mono !text-xs" onclick="this.select()">${esc(plSql())}</textarea><button type="button" class="btn mt-2 w-full bg-neutral-800 py-3 text-white" onclick="finCopy()">Copy SQL</button></div>`;
-  const pg=k==="suppliers"?"/pharmacy":"/vendor",r=PLG[bkId(k,name)],st=!r?"No login yet. Create an activation code and send it to them.":r.pw_hash?"✓ Active. They log in at "+pg+" with their phone number and their own password.":"Code sent. Waiting for them to open "+pg+", tap First time here, and create their password.";
+  const pg=k==="suppliers"?"/pharmacy":(STN.has(String(name||"").toLowerCase())?"/store.html":"/vendor"),r=PLG[bkId(k,name)],st=!r?"No login yet. Create an activation code and send it to them.":r.pw_hash?"✓ Active. They log in at "+pg+" with their phone number and their own password.":"Code sent. Waiting for them to open "+pg+", tap First time here, and create their password.";
   return `<div class="blk"><h3>Partner login <span class="font-normal text-neutral-500">(${pg})</span></h3>
   <p class="pt-1 text-xs text-neutral-600">${esc(st)}${r?" Making a new code also resets their password, so use it if they forget it.":""}</p>
   <button type="button" class="btn mt-2 w-full bg-neutral-800 py-3 text-white" onclick="plMake()">${r?"Reset access (new activation code)":"Create activation code"}</button><div id="plout"></div></div>`
@@ -1748,10 +1758,11 @@ function plBlock(k,name){
 async function plMake(){
   const f=$("#pf"),nm=f.name.value.trim(),ph=plNorm(f.phone.value);
   if(!nm||ph.length<11){toast("Add the partner's name and phone number first");return}
+  let isStore=false;if(PK==="kitchens"){try{const {data:sr}=await sb.from("partner_signups").select("name").eq("store",true).ilike("name",nm).limit(1);isStore=!!(sr&&sr.length)||STN.has(nm.toLowerCase())}catch(e){isStore=STN.has(nm.toLowerCase())}}
   const code=custPw().toUpperCase(),id=bkId(PK,nm),rec={id,kind:PK,name:nm,phone:ph,code_hash:await shaHex("sh:"+code),pw_hash:null,pw_salt:null,fails:0,locked_until:null,updated_at:new Date().toISOString()};
   const {error}=await sb.from("partner_logins").upsert(rec,{onConflict:"id"});
   if(error){if(/partner_logins|schema cache|does not exist/i.test(error.message||"")){PLS=true;const b=$("#plblock");if(b)b.innerHTML=plBlock(PK,nm)}else if(/row-level|permission/i.test(error.message||""))finErr(error);else toast("Failed: "+error.message);return}
-  PLG[id]=rec;const link=location.origin+(PK==="suppliers"?"/pharmacy":"/vendor"),msg=`Hi ${nm}, here is your SmartyHub ${PK==="suppliers"?"pharmacy":"kitchen"} login.\nPage: ${link}\nOpen it, tap "First time here", and enter:\nPhone number: ${f.phone.value.trim()}\nActivation code: ${code}\nThen choose your own password. Keep the page open to receive new paid orders.`;
+  PLG[id]=rec;const link=location.origin+(PK==="suppliers"?"/pharmacy":isStore?"/store.html":"/vendor"),msg=`Hi ${nm}, here is your SmartyHub ${PK==="suppliers"?"pharmacy":isStore?"store":"kitchen"} login.\nPage: ${link}\nOpen it, tap "First time here", and enter:\nPhone number: ${f.phone.value.trim()}\nActivation code: ${code}\nThen choose your own password. Keep the page open to receive new paid orders.`;
   window.__plmsg=msg;
   $("#plout").innerHTML=`<div class="mt-3 rounded-xl bg-green-50 p-3 text-sm text-g1">Activation code: <b class="font-mono text-lg">${code}</b><br><span class="text-xs">Shown once. Send it to them now.</span></div><div class="mt-2 flex gap-2"><button type="button" class="btn flex-1 border border-neutral-300 py-3" onclick="plCopy()">Copy message</button><a class="btn flex-1 bg-g2 py-3 text-center text-white" target="_blank" rel="noopener" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}">Send on WhatsApp</a></div>`;
 }
@@ -1762,7 +1773,7 @@ async function plRename(k,old,nu){if(PLG===null)await plLoad();const r=PLG&&PLG[
   await sb.from("partner_logins").delete().eq("id",r.id);delete PLG[r.id];PLG[n.id]=n}
 async function plDelete(k,name){if(PLG===null)await plLoad();const id=bkId(k,name);if(PLG&&PLG[id]){await sb.from("partner_logins").delete().eq("id",id);delete PLG[id]}}
 
-init();
+init().catch(e=>{const m=document.querySelector("#main");if(m)m.innerHTML='<div style="margin:24px 16px;padding:20px;background:#fff;border-radius:16px;text-align:center"><b>Admin could not load</b><p style="margin:8px 0;color:#666;font-size:14px">Check your internet connection, then try again.</p><button onclick="location.reload()" style="background:#2E7D32;color:#fff;border:0;border-radius:12px;padding:12px 22px;font-weight:700">Reload</button></div>'});
 </script>
 </body>
 </html>
