@@ -102,7 +102,7 @@ body{overflow-x:hidden}
 <aside id="menu" class="fixed inset-y-0 right-0 z-50 flex w-80 max-w-[88vw] translate-x-full flex-col bg-white shadow-2xl transition-transform duration-300" aria-label="Menu"></aside>
 <section id="profile" class="fixed inset-0 z-50 hidden overflow-y-auto bg-green-100" aria-label="Profile"></section>
 <section id="faq" class="fixed inset-0 z-50 hidden overflow-y-auto bg-green-100" aria-label="FAQ"></section>
-<div id="modal" class="fixed inset-0 z-50 hidden items-end justify-center p-0 sm:items-center sm:p-4"><div id="mbox" class="rise max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl"></div></div>
+<div id="modal" class="fixed inset-0 z-50 hidden items-end justify-center p-0 sm:items-center sm:p-4"><div id="mbox" class="rise max-h-[88vh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-6 pb-10 shadow-2xl sm:rounded-3xl"></div></div>
 <button type="button" id="chatfab" onclick="openChat()" aria-label="Chat with us" class="fixed bottom-5 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-g2 text-white shadow-lg hover:bg-g1"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
 <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-[60] -translate-x-1/2 translate-y-20 rounded-full bg-black px-5 py-3 text-sm font-semibold text-white opacity-0 transition-all duration-300"></div>
 
@@ -206,7 +206,7 @@ function ecoSwitch(){return `<div class="sticky top-[var(--hh,64px)] z-20 -mx-4 
   <button data-a="fresh" id="t-fresh" class="pill flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold"><i data-lucide="carrot" class="h-4 w-4"></i>Fresh</button></nav></div>`}
 function drawHdr(){document.querySelectorAll(".joinp").forEach(j=>j.classList.toggle("hidden",!!AU.user));const h=$("#hauth");if(!h)return;const u=AU.user;const hm=$("#hmb");if(hm)hm.classList.toggle("hidden",!u);
   h.innerHTML=u?""
-  :`<div class="flex items-center gap-1.5"><button type="button" data-a="signsheet" class="pill whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold text-g2 hover:bg-neutral-100">Log in</button><button type="button" data-a="signup" class="pill whitespace-nowrap rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white hover:bg-g1">Sign up</button></div>`;
+  :`<div class="flex items-center gap-1.5"><button type="button" data-a="signup" class="pill whitespace-nowrap rounded-full bg-g2 px-4 py-2 text-sm font-bold text-white hover:bg-g1">Sign up</button></div>`;
   if(typeof drawProfile==="function")drawProfile()}
 function render(){
   if(S.kt&&EATS.length){const a=EATS.filter(x=>x.kitchen===S.kt&&!x.hide);S.fr=a.length>0&&a.every(isF)}
@@ -586,7 +586,7 @@ function openCart(o){const d=$("#drawer");d.classList.toggle("translate-x-full",
 
 /* ---------- MODALS ---------- */
 function modal(h){if(!h){$("#modal").classList.add("hidden");$("#modal").classList.remove("flex");if($("#drawer").classList.contains("translate-x-full")&&$("#menu").classList.contains("translate-x-full"))$("#ov").classList.add("hidden");return}
-  $("#mbox").innerHTML=h;$("#modal").classList.remove("hidden");$("#modal").classList.add("flex");$("#ov").classList.remove("hidden");ic()}
+  $("#mbox").innerHTML=h;$("#mbox").scrollTop=0;$("#modal").classList.remove("hidden");$("#modal").classList.add("flex");$("#ov").classList.remove("hidden");ic();requestAnimationFrame(()=>{$("#mbox").scrollTop=0})}
 /* ---------- WHAT'S NEW SLIDER ---------- */
 function nwGo(d){const t=document.getElementById("nwTrack");if(!t)return;const w=t.firstElementChild?t.firstElementChild.getBoundingClientRect().width+16:300;if(d>0&&t.scrollLeft+t.clientWidth>=t.scrollWidth-4)t.scrollTo({left:0,behavior:"smooth"});else t.scrollBy({left:d*w,behavior:"smooth"})}
 function nwDots(){const t=document.getElementById("nwTrack"),b=document.getElementById("nwDots");if(!t||!b)return;const n=t.children.length,max=t.scrollWidth-t.clientWidth;let i=max>4?Math.round(t.scrollLeft/max*(n-1)):0;[...b.children].forEach((d,k)=>{d.className="h-2 rounded-full transition-all "+(k===i?"w-5 bg-g2":"w-2 bg-neutral-300")})}
