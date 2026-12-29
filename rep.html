@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>SmartyHub sales reps</title>
+<link rel="icon" href="favicon.ico?v=2" sizes="any"/>
+<script src="/supabase-config.js"></script>
+<style>
+:root{--g1:#1B5E20;--g2:#2E7D32;--g3:#4CAF50;--bg:#f3f7f3;--tx:#18281a;--mu:#5d6b5f;--ln:#dfe8df;--cd:#fff}
+:root[data-dark]{--bg:#0f1a10;--tx:#e7efe7;--mu:#9db09f;--ln:#243624;--cd:#172617}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:560px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.top img{height:40px}
+.card{background:var(--cd);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 6px}
+p{margin:4px 0;line-height:1.45}.mu{color:var(--mu);font-size:13px}
+input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--ln);background:var(--cd);color:var(--tx);font-size:16px;margin-top:8px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--g2);color:#fff;border:0;border-radius:99px;padding:13px 20px;font-weight:700;font-size:15px}
+.btn.o{background:transparent;color:var(--g2);border:2px solid var(--g2)}
+.btn.w100{width:100%;margin-top:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.st{background:var(--bg);border-radius:14px;padding:12px 8px;text-align:center}
+.st b{display:block;font-size:18px}.st span{font-size:12px;color:var(--mu)}
+.big{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff}
+.big .mu{color:#d6ecd6}.big b{font-size:32px;display:block}
+.pv{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--ln)}
+.pv:first-child{border-top:0}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#e5f1e5;color:var(--g1);margin-left:4px}
+.bar{height:6px;border-radius:9px;background:var(--ln);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g3)}
+.err{color:#c62828;font-size:14px;min-height:18px;margin-top:8px}
+.lk{word-break:break-all;background:var(--bg);border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px}
+.hid{display:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><img src="logo-mark.png?v=3" alt="SmartyHub"/><button class="btn o" id="out" style="padding:8px 14px;font-size:13px" hidden>Log out</button></div>
+
+  <div id="login" class="card">
+    <h1>Sales rep login</h1>
+    <p class="mu">Use the code and PIN SmartyHub sent you on WhatsApp.</p>
+    <input id="code" placeholder="Your code" autocapitalize="characters" autocomplete="username"/>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" autocomplete="current-password"/>
+    <div class="err" id="er"></div>
+    <button class="btn w100" id="go">Log in</button>
+  </div>
+
+  <div id="dash" class="hid"></div>
+</div>
+<div id="toast"></div>
+<script>
+const C=window.SHO_SB||{},URL_=(C.url||"")+"/functions/v1/rep-api",KEY="sh-rep";
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const N=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG");
+let T="",DATA=null;
+try{if(matchMedia("(prefers-color-scheme: dark)").matches)document.documentElement.setAttribute("data-dark","")}catch(e){}
+function toast(t){const e=$("#toast");e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)}
+async function api(body){
+  const r=await fetch(URL_,{method:"POST",headers:{"Content-Type":"application/json",apikey:C.key,Authorization:"Bearer "+C.key},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||"Something went wrong. Try again."),{status:r.status});
+  return j}
+function logout(){T="";try{localStorage.removeItem(KEY)}catch(e){}$("#dash").classList.add("hid");$("#login").classList.remove("hid");$("#out").hidden=true}
+$("#out").onclick=logout;
+$("#go").onclick=async()=>{
+  const b=$("#go");$("#er").textContent="";b.disabled=true;b.textContent="Please wait…";
+  try{const j=await api({action:"login",code:$("#code").value,pin:$("#pin").value});T=j.token;try{localStorage.setItem(KEY,T)}catch(e){}await load()}
+  catch(e){$("#er").textContent=e.message}
+  b.disabled=false;b.textContent="Log in"};
+async function load(){
+  try{DATA=await api({action:"stats",token:T})}catch(e){if(e.status===401){logout();$("#er").textContent=e.message}else toast(e.message);return}
+  $("#login").classList.add("hid");$("#dash").classList.remove("hid");$("#out").hidden=false;draw()}
+function draw(){
+  const d=DATA,s=d.summary||{partners:[],earned:0,paid:0,balance:0,terms:{}},t=s.terms||{};
+  const site=location.origin,link=site+"/partner.html?ref="+d.code;
+  const wa="https://wa.me/?text="+encodeURIComponent("Sell more with SmartyHub. Kitchens, grocery stores and pharmacies can join free here and get orders and delivery: "+link);
+  $("#dash").innerHTML=`
+  <div class="card big"><p class="mu">Hi ${esc(d.name)}, you are owed</p><b>${N(s.balance)}</b><p class="mu">Earned ${N(s.earned)} · Paid to you ${N(s.paid)}</p></div>
+  <div class="card"><h2>Your referral link</h2><p class="mu">Send it to any kitchen, store or pharmacy. When they sign up from it, they are counted as yours.</p>
+    <div class="lk" id="lk">${esc(link)}</div>
+    <div class="row"><button class="btn" id="cp">Copy link</button><a class="btn o" href="${wa}" target="_blank" rel="noopener" style="text-decoration:none">Share on WhatsApp</a></div>
+    <p class="mu" style="margin-top:10px">Your code: <b>${esc(d.code)}</b></p></div>
+  <div class="card"><h2>How you earn</h2>
+    <p>• <b>${N(t.bonus)}</b> bonus for each vendor once it has <b>${esc(t.orders)}</b> paid orders.</p>
+    <p>• <b>${esc(t.share_pct)}%</b> of SmartyHub's profit on that vendor's orders, for <b>${esc(t.months)} months</b> after they go live.</p>
+    <p class="mu">Cancelled and refunded items do not count. Profit is what SmartyHub keeps after paying the vendor and payment fees.</p></div>
+  <div class="card"><h2>Your vendors (${s.partners.length})</h2>
+    ${s.partners.length?s.partners.map(p=>{const pr=t.orders?Math.min(100,Math.round(p.orders/t.orders*100)):100;const e=(+p.bonus)+(+p.share);
+      return `<div class="pv"><div style="min-width:0"><b>${esc(p.name)}</b><span class="tag">${esc(p.kind)}</span>
+        <p class="mu">${p.status==="activated"?`${p.orders} paid order${p.orders===1?"":"s"} · sales ${N(p.sales)}`:"Signed up, waiting to be activated"}</p>
+        ${p.status==="activated"&&p.to_go>0?`<div class="bar"><i style="width:${pr}%"></i></div><p class="mu">${p.to_go} more paid order${p.to_go===1?"":"s"} to earn the bonus</p>`:""}</div>
+        <div style="text-align:right"><b>${N(e)}</b><p class="mu">earned</p></div></div>`}).join(""):'<p class="mu">No vendors yet. Share your link to get your first one.</p>'}</div>
+  <div class="card"><h2>Payments to you</h2>${(d.payments||[]).length?d.payments.map(p=>`<div class="pv"><div><b>${N(p.amount)}</b><p class="mu">${esc(p.note||"")}</p></div><span class="mu">${new Date(p.paid_at).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"})}</span></div>`).join(""):'<p class="mu">No payments yet.</p>'}</div>`;
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(link);toast("Link copied")}catch(e){const r=document.createRange();r.selectNode($("#lk"));getSelection().removeAllRanges();getSelection().addRange(r);toast("Press and hold to copy")}}}
+try{T=localStorage.getItem(KEY)||""}catch(e){}
+if(T)load();
+</script>
+</body>
+</html>
