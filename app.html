@@ -1556,25 +1556,28 @@ document.head.appendChild(st);
 var $q=function(s){return document.querySelector(s)};
 function el(tag,id,html){var e=document.createElement(tag);e.id=id;if(tag==="button")e.type="button";e.innerHTML=html||"";document.body.appendChild(e);return e}
 var I={home:'M3 11l9-8 9 8v10h-6v-7H9v7H3z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',ord:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',offer:'M20 12l-8 8-9-9V3h8zM7.5 7.5h.1',acc:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0'};
-var bar=el("nav","abar",[["home","Home"],["search","Search"],["ord","Orders"],["offer","Offers"],["acc","Account"]].map(function(t){return '<button type="button" data-k="'+t[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+I[t[0]]+'"/></svg>'+t[1]+'</button>'}).join(""));
+var bar=el("nav","abar",[["home","Home"],["search","Discover"],["ord","Orders"],["acc","Profile"]].map(function(t){return '<button type="button" data-k="'+t[0]+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+I[t[0]]+'"/></svg>'+t[1]+'</button>'}).join(""));
 function set(k){bar.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.k===k)})}set("home");
 function account(){
  var signed=AU&&AU.user;
  modal('<h2 class="font-serif text-2xl font-bold mb-2">Account</h2>'
  +'<button class="sh-row" data-go="me">'+(signed?"My profile":"Sign up or sign in")+'</button>'
+ +'<button class="sh-row" data-go="offers">Offers</button>'
  +'<button class="sh-row" data-go="chat">Chat with us</button>'
  +'<a class="sh-row" href="/refund-policy.html">Delivery and refund policy</a>'
  +'<a class="sh-row" href="/about.html">About and contact</a>');
 }
 bar.addEventListener("click",function(e){var x=e.target.closest("button");if(!x)return;var k=x.dataset.k;
  modal();openCart(false);set(k);
+ if(k==="home"||k==="search"){tab=k==="home"?"home":"disc";S.kt="";render()}
  if(k==="home")scrollTo({top:0,behavior:"smooth"});
- else if(k==="search"){var q=$q("#q");if(q){q.scrollIntoView({block:"center"});q.focus()}}
+ else if(k==="search")scrollTo(0,0);
  else if(k==="ord")openOrders();
  else if(k==="offer")openOffers();
  else account()});
 document.addEventListener("click",function(e){var g=e.target.closest("[data-go]");if(!g)return;modal();
  if(g.dataset.go==="chat")openChat();
+ else if(g.dataset.go==="offers")openOffers();
  else if(AU&&AU.user)openAccount();
  else{var s=$q('[data-a="signup"]');if(s)s.click()}});
 var vc=el("button","vcart"),ag=el("button","again","<span>Add your last basket again</span><span>Add</span>");
@@ -1600,8 +1603,63 @@ function sync(){
  vc.style.display=n&&!busy?"flex":"none";
  if(n)vc.innerHTML="<span>View cart, "+n+(n>1?" items":" item")+"</span><span>"+fmt(sub())+"</span>";
  ag.style.display=!n&&!busy&&last().length?"flex":"none";
- if(!busy)set("home")}
+ if(!busy)set(tab==="disc"?"search":"home")}
 setInterval(sync,500);
+/* ---------- native screens ---------- */
+var tab="home",orig=render;
+var css=document.createElement("style");css.textContent=`
+.sh-app header,.sh-app body>a[href*="wa.me"]{display:none!important}
+.sh-app #app{padding:0 16px;--hh:0px}
+.ah{margin:0 -16px;padding:calc(14px + env(safe-area-inset-top)) 16px 30px;background:#1B5E20;color:#fff;border-radius:0 0 50% 50%/0 0 28px 28px;text-align:center}
+.ah .loc{background:rgba(255,255,255,.16);border-radius:99px;padding:11px 20px;font-weight:800;font-size:14px}
+.ah h1{font:700 26px Fraunces,serif;margin:18px 0 14px}
+.bub{display:flex;justify-content:center;gap:18px}.bub button{font-size:12px;font-weight:800}
+.bub span{display:flex;width:88px;height:88px;margin-bottom:6px;align-items:center;justify-content:center;font-size:42px;background:#fff;border-radius:46% 54% 50% 50%;box-shadow:0 0 0 7px rgba(255,255,255,.16)}
+.bub .sel span{box-shadow:0 0 0 5px #F5B82E}
+.ash h2{font:700 21px Fraunces,serif;margin:22px 0 10px}
+.hs{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.ven{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin-bottom:10px;border-radius:18px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.ven img{width:64px;height:64px;border-radius:14px;object-fit:cover;background:#E8F5E9}
+.ash label{display:block;margin:16px 0 0}.ash label input{box-shadow:none!important;background:#f2f4f2!important;border:1px solid #dde3dd!important}
+.tile2{width:144px;flex:none;text-align:left}.tile2 img{width:144px;height:144px;border-radius:18px;object-fit:cover;background:#FBF6EA}
+#welcome{position:fixed;inset:0;z-index:45;background:#fff;display:flex;flex-direction:column;text-align:center}
+#welcome div{background:#1B5E20;color:#fff;flex:1;display:flex;flex-direction:column;justify-content:center;border-radius:0 0 50% 50%/0 0 40px 40px;font:700 34px Fraunces,serif;padding:24px}
+#welcome button{margin:8px 24px;padding:17px;border-radius:99px;font-weight:800;background:#f2f4f2}`;
+document.head.appendChild(css);
+function tile(x){var im=imgsOf(x)[0];return '<button type="button" class="tile2" data-a="custom" data-v="'+x.id+'">'+(im?'<img loading="lazy" alt="" src="'+im+'">':'')+'<p class="mt-1 text-sm font-bold leading-tight">'+escH(x.n)+'</p><p class="text-sm font-extrabold text-g2">'+fmt(x.p)+'</p></button>'}
+function build(){
+ var a=$q("#app");if(!$q("#grid"))return;
+ var q=$q("#q"),sl=q&&q.closest("label"),eats=S.eco==="eats",fr=eats&&S.fr;
+ var body=eats?[S.kt&&a.querySelector('[data-a="kitchen"][data-v=""]'),!S.kt&&a.querySelector('[role="tablist"]'),$q("#efeed"),$q("#reelbox")]:[$q("#filters")?$q("#filters").parentElement:$q("#grid").parentElement];
+ if(body[0]&&eats)body[0]=body[0].closest("section");
+ if(body[1])body[1]=body[1].parentElement;
+ var v=document.createElement("div");v.className="ash";
+ var head=S.kt?'':'<div class="ah"><button type="button" class="loc" data-loc>'+escH(area||"Choose your delivery area")+' &#9662;</button>'
+  +(tab==="home"?'<h1>What would you like today?</h1><div class="bub">'+[["eco","eats","🍲","Eats",eats&&!fr],["eco","supp","🌿","Supplements",!eats],["fresh","","🥕","Fresh",fr]].map(function(b){return '<button type="button" data-a="'+b[0]+'" data-v="'+b[1]+'" class="'+(b[4]?"sel":"")+'"><span>'+b[2]+'</span>'+b[3]+'</button>'}).join("")+'</div>':'<h1>Discover</h1>')+'</div>';
+ var mid="";
+ if(eats&&!S.kt){
+  var open=EATS.filter(function(x){return !x.hide&&!x.soon&&!x.out&&!closed(x)&&!!isF(x)===!!fr});
+  var cheap=open.slice().sort(function(x,y){return x.p-y.p}).slice(0,8);
+  if(cheap.length)mid+='<h2>Easy on the pocket</h2><div class="hs">'+cheap.map(tile).join("")+'</div>';
+  var ks=kitchenList();
+  if(ks.length)mid+='<h2>'+(fr?"Stores":"Kitchens")+'</h2>'+ks.map(function(k){return '<button type="button" class="ven" data-a="kitchen" data-v="'+escH(k.n)+'">'+(k.logo||k.img?'<img alt="" src="'+(k.logo||k.img)+'">':'')+'<span><b>'+escH(k.n)+'</b><br><small class="text-neutral-500">'+k.c+(k.c===1?" item":" items")+'</small></span></button>'}).join("")}
+ v.innerHTML=head;
+ if(sl&&!S.kt){sl.className="";v.appendChild(sl)}
+ v.insertAdjacentHTML("beforeend",mid);
+ body.forEach(function(n){if(n)v.appendChild(n)});
+ a.innerHTML="";a.appendChild(v);ic()}
+render=function(){orig();build()};
+document.addEventListener("click",function(e){
+ if(e.target.closest("[data-loc]"))modal('<h2 class="font-serif text-2xl font-bold mb-3">Where should we deliver?</h2><select id="loc2" class="w-full rounded-xl border p-3"><option value="">Choose your area</option>'+zoneOpts()+'</select>');
+ if(e.target.closest("#welcome button"))$q("#welcome").remove()});
+document.addEventListener("change",function(e){if(e.target.id!=="loc2")return;area=e.target.value;try{localStorage.setItem("sho-area",area)}catch(_){}modal();render()});
+if(!(AU&&AU.user)&&!localStorage.getItem("sho-welcomed")){
+ el("section","welcome",'<div>SmartyHub Organic<p class="mt-3 font-sans text-base font-medium">Fresh food and supplements, delivered in Lagos</p></div><button type="button" data-a="signup" style="background:#1B5E20;color:#fff">Sign up or sign in</button><button type="button">Browse first</button>');
+ localStorage.setItem("sho-welcomed","1")}
+render();
+/* the promo strip above the old header */
+var h=$q("header");while(h&&h.previousElementSibling){h=h.previousElementSibling;if(h.tagName!=="SCRIPT")h.style.display="none";}
+
 }catch(e){console.error(e)}})();
 </script>
 </body>
