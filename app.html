@@ -1679,7 +1679,7 @@ async function fill(){var f=$q("#co");if(!f)return;var d=await details();
  $q("#mbox").scrollTop=0}
 var co=checkout;checkout=async function(){await co();await fill()};
 document.addEventListener("change",function(e){var f=e.target.closest&&e.target.closest("#co");if(f&&e.isTrusted)store(f)});
-var cs=document.createElement("style");cs.textContent=".sh-app #mbox>div:first-child{border-bottom:1px solid #e8ece8;padding-bottom:10px}.sh-app #co label{scroll-margin-top:96px}";document.head.appendChild(cs);
+var cs=document.createElement("style");cs.textContent=".sh-app #mbox:has(#co)>div:first-child{position:static!important}.sh-app #co label{scroll-margin-top:16px}";document.head.appendChild(cs);
 /* ---------- pinned category switch ---------- */
 var pin=el("div","pin"),ps=document.createElement("style");
 ps.textContent="#pin{position:fixed;left:0;right:0;top:0;z-index:33;display:none;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08);max-width:640px;margin:auto}#pin button{flex:1;padding:11px 4px;border-radius:99px;font-weight:800;font-size:14px;background:#f2f4f2}#pin .sel{background:#1B5E20;color:#fff}";
