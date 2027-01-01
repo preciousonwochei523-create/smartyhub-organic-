@@ -1644,7 +1644,7 @@ function build(){
   var ks=kitchenList();
   if(ks.length)mid+='<h2>'+(fr?"Stores":"Kitchens")+'</h2>'+ks.map(function(k){return '<button type="button" class="ven" data-a="kitchen" data-v="'+escH(k.n)+'">'+(k.logo||k.img?'<img alt="" src="'+(k.logo||k.img)+'">':'')+'<span><b>'+escH(k.n)+'</b><br><small class="text-neutral-500">'+k.c+(k.c===1?" item":" items")+'</small></span></button>'}).join("")}
  v.innerHTML=head;
- if(sl&&!S.kt){sl.className="";v.appendChild(sl)}
+ if(sl&&!S.kt){sl.className="relative block";v.appendChild(sl)}
  v.insertAdjacentHTML("beforeend",mid);
  body.forEach(function(n){if(n)v.appendChild(n)});
  a.innerHTML="";a.appendChild(v);ic()}
@@ -1657,6 +1657,39 @@ if(!(AU&&AU.user)&&!localStorage.getItem("sho-welcomed")){
  el("section","welcome",'<div>SmartyHub Organic<p class="mt-3 font-sans text-base font-medium">Fresh food and supplements, delivered in Lagos</p></div><button type="button" data-a="signup" style="background:#1B5E20;color:#fff">Sign up or sign in</button><button type="button">Browse first</button>');
  localStorage.setItem("sho-welcomed","1")}
 render();
+/* ---------- saved delivery details ---------- */
+var KEYS=["name","phone","addr","landmark","zone"];
+function dkey(){return "sho-details-"+((AU.user&&AU.user.id)||"guest")}
+function local(){try{return JSON.parse(localStorage.getItem(dkey())||"{}")}catch(e){return{}}}
+async function api(body){var C=SBC(),t=C&&await authToken();if(!t)return null;
+ var r=await fetch(C.url+"/auth/v1/user",{method:body?"PUT":"GET",headers:{apikey:C.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:body?JSON.stringify({data:{delivery:body}}):undefined});
+ return r.ok?r.json():null}
+async function details(){var d=local(),m={};
+ if(!d.addr)try{var u=await api();m=(u&&u.user_metadata)||{};d=Object.assign({},m.delivery,d)}catch(e){}
+ var u2=AU.user||{};d.name=d.name||u2.name||m.full_name||"";d.phone=d.phone||u2.phone||m.phone||"";d.addr=d.addr||m.address||"";d.zone=area||d.zone||"";return d}
+function store(f){var d=local();KEYS.forEach(function(k){if(f.elements[k]&&f.elements[k].value)d[k]=f.elements[k].value});
+ try{localStorage.setItem(dkey(),JSON.stringify(d))}catch(e){}
+ if(d.zone){area=d.zone;try{localStorage.setItem("sho-area",area)}catch(e){}}
+ api(d).catch(function(){})}
+async function fill(){var f=$q("#co");if(!f)return;var d=await details();
+ KEYS.forEach(function(k){var e=f.elements[k];if(e&&!e.value&&d[k])e.value=d[k]});
+ var z=f.elements.zone;if(z&&z.value){z.dispatchEvent(new Event("change"));
+  var lab=z.closest("label"),b=document.createElement("button");b.type="button";b.className="block w-full rounded-2xl bg-green-50 p-3 text-left text-sm font-bold text-g1";b.textContent="Delivering to "+z.value+". Change";
+  z.style.display="none";lab.firstChild.textContent="";lab.before(b);b.onclick=function(){z.style.display="";b.remove();lab.firstChild.textContent="Delivery area"}}
+ $q("#mbox").scrollTop=0}
+var co=checkout;checkout=async function(){await co();await fill()};
+document.addEventListener("change",function(e){var f=e.target.closest&&e.target.closest("#co");if(f&&e.isTrusted)store(f)});
+var cs=document.createElement("style");cs.textContent=".sh-app #mbox>div:first-child{border-bottom:1px solid #e8ece8;padding-bottom:10px}.sh-app #co label{scroll-margin-top:96px}";document.head.appendChild(cs);
+/* ---------- pinned category switch ---------- */
+var pin=el("div","pin"),ps=document.createElement("style");
+ps.textContent="#pin{position:fixed;left:0;right:0;top:0;z-index:33;display:none;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.08);max-width:640px;margin:auto}#pin button{flex:1;padding:11px 4px;border-radius:99px;font-weight:800;font-size:14px;background:#f2f4f2}#pin .sel{background:#1B5E20;color:#fff}";
+document.head.appendChild(ps);
+function pinned(){var eats=S.eco==="eats",fr=eats&&S.fr;
+ var html=[["eco","eats","Eats",eats&&!fr],["eco","supp","Supplements",!eats],["fresh","","Fresh",fr]].map(function(b){return '<button type="button" data-a="'+b[0]+'" data-v="'+b[1]+'" class="'+(b[3]?"sel":"")+'">'+b[2]+'</button>'}).join("");
+ if(pin.dataset.h!==html){pin.dataset.h=html;pin.innerHTML=html}
+ var b=$q(".bub"),past=b?b.getBoundingClientRect().bottom<0:scrollY>160;
+ pin.style.display=past&&$q("#ov").classList.contains("hidden")&&$q("#profile").classList.contains("hidden")?"flex":"none"}
+addEventListener("scroll",pinned,{passive:true});setInterval(pinned,400);
 /* the promo strip above the old header */
 var h=$q("header");while(h&&h.previousElementSibling){h=h.previousElementSibling;if(h.tagName!=="SCRIPT")h.style.display="none";}
 
