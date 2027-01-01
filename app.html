@@ -1622,12 +1622,20 @@ var css=document.createElement("style");css.textContent=`
 .ven img{width:64px;height:64px;border-radius:14px;object-fit:cover;background:#E8F5E9}
 .ash label{display:block;margin:16px 0 0}.ash label input{box-shadow:none!important;background:#f2f4f2!important;border:1px solid #dde3dd!important}
 .tile2{width:144px;flex:none;text-align:left}.tile2 img{width:144px;height:144px;border-radius:18px;object-fit:cover;background:#FBF6EA}
-#welcome{position:fixed;inset:0;z-index:45;background:#dfe7dc url(img/welcome-bg.jpg) center/cover no-repeat;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 28px calc(28px + env(safe-area-inset-bottom))}
-#welcome .wl{width:84px;height:auto;margin:0 auto 14px;display:block}
-#welcome .wt{font:700 38px/1.1 Fraunces,serif;color:#14391a;text-shadow:0 1px 0 rgba(255,255,255,.6)}
-#welcome .ws{margin:12px auto 30px;max-width:270px;font:600 16px/1.4 "Plus Jakarta Sans",sans-serif;color:#2b3a2b}
-#welcome button{display:block;width:100%;max-width:340px;margin:10px auto 0;padding:17px;border-radius:99px;font-weight:800;font-size:16px;background:rgba(255,255,255,.92);color:#14391a;box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}
-#welcome button.pri{background:#1B5E20;color:#fff}`;
+#welcome{position:fixed;inset:0;z-index:45;background:#dfe7dc;overflow:hidden;transition:opacity .35s}
+#welcome.out{opacity:0;pointer-events:none}
+#welcome .wv{position:absolute;left:50%;top:50%;width:max(100vw,calc(100dvh*4/7));height:max(calc(100vw*7/4),100dvh);transform:translate(-50%,-50%)}
+#welcome video,#welcome .wv>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#welcome button{position:absolute;left:19.9%;width:60.2%;height:6.5%;border-radius:99px;background:transparent;border:0;padding:0;font-size:0;-webkit-tap-highlight-color:rgba(255,255,255,.35)}
+#welcome button:active{background:rgba(255,255,255,.22)}
+#welcome #wsign{top:57.96%}#welcome #wbrowse{top:66.1%}
+#welcome .wf{display:none;position:absolute;inset:0;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 28px;background:#dfe7dc}
+#welcome.fb .wf{display:flex}#welcome.fb .wv{display:none}
+#welcome .wf img{width:84px;margin-bottom:14px}
+#welcome .wf .wt{font:700 38px/1.1 Fraunces,serif;color:#14391a}
+#welcome .wf p{margin:12px 0 28px;max-width:270px;font:600 16px/1.4 "Plus Jakarta Sans",sans-serif;color:#2b3a2b}
+#welcome .wf button{position:static;display:block;width:100%;max-width:340px;height:auto;margin:10px auto 0;padding:17px;border-radius:99px;font-weight:800;font-size:16px;background:#fff;color:#14391a}
+#welcome .wf button.pri{background:#1B5E20;color:#fff}`;
 document.head.appendChild(css);
 function tile(x){var im=imgsOf(x)[0];return '<button type="button" class="tile2" data-a="custom" data-v="'+x.id+'">'+(im?'<img loading="lazy" alt="" src="'+im+'">':'')+'<p class="mt-1 text-sm font-bold leading-tight">'+escH(x.n)+'</p><p class="text-sm font-extrabold text-g2">'+fmt(x.p)+'</p></button>'}
 function build(){
@@ -1657,9 +1665,19 @@ document.addEventListener("click",function(e){
  if(e.target.closest("#welcome button"))$q("#welcome").remove()});
 document.addEventListener("change",function(e){if(e.target.id!=="loc2")return;area=e.target.value;try{localStorage.setItem("sho-area",area)}catch(_){}modal();render()});
 setTimeout(function(){try{
- if((AU&&AU.user)||localStorage.getItem("sho-welcomed"))return;
- el("section","welcome",'<img class="wl" src="logo-mark.png?v=3" alt=""><div class="wt">SmartyHub<br>Organic</div><p class="ws">Fresh food and supplements, delivered in Lagos</p><button type="button" class="pri" data-a="signup">Sign up or sign in</button><button type="button">Browse first</button>');
- localStorage.setItem("sho-welcomed","1")}catch(e){}},1200);
+ try{if((AU&&AU.user)||localStorage.getItem("sho-welcomed")||JSON.parse(localStorage.getItem("sho-auth")||"{}").tok)return}catch(_){}
+ var w=el("section","welcome",'<div class="wv"><video autoplay muted loop playsinline webkit-playsinline preload="auto" poster="img/welcome-poster.jpg" src="img/welcome.mp4"></video><button type="button" id="wsign" aria-label="Sign up or sign in">Sign up or sign in</button><button type="button" id="wbrowse" aria-label="Browse first">Browse first</button></div><div class="wf"><img src="logo-mark.png?v=3" alt=""><div class="wt">SmartyHub<br>Organic</div><p>Fresh food and supplements, delivered in Lagos</p><button type="button" class="pri" id="wsign2">Sign up or sign in</button><button type="button" id="wbrowse2">Browse first</button></div>');
+ /* stays on screen, even after a reload, until the customer taps one of the buttons */
+ function close(cb){try{localStorage.setItem("sho-welcomed","1")}catch(_){}w.classList.add("out");setTimeout(function(){w.remove();if(cb)cb()},350)}
+ function browse(e){e.stopPropagation();close()}
+ function sign(e){e.stopPropagation();close(function(){try{openSignUp("")}catch(_){var s=$q('[data-a="signup"]');if(s)s.click()}})}
+ w.querySelector("#wbrowse").onclick=browse;w.querySelector("#wbrowse2").onclick=browse;
+ w.querySelector("#wsign").onclick=sign;w.querySelector("#wsign2").onclick=sign;
+ var v=w.querySelector("video");v.muted=true;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});
+ function fb(){w.classList.add("fb")}
+ v.addEventListener("error",fb);
+ var pi=new Image();pi.onerror=fb;pi.src="img/welcome-poster.jpg";
+ }catch(e){}},0);
 render();
 /* ---------- saved delivery details ---------- */
 var KEYS=["name","phone","addr","landmark","zone"];
