@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Get the SmartyHub app</title>
+<meta name="theme-color" content="#1B5E20"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" type="image/png" href="icon-192.png?v=2"/>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#dfe7dc;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#14391a;text-align:center;padding:24px}
+.c{max-width:360px;width:100%}img{width:84px}h1{font:700 32px/1.15 Fraunces,Georgia,serif;margin:14px 0 8px}p{font-size:15px;line-height:1.5;color:#2b3a2b;margin:8px 0}
+button,a.b{display:block;width:100%;margin:12px 0 0;padding:17px;border-radius:99px;border:0;font:800 16px "Plus Jakarta Sans",sans-serif;text-decoration:none;cursor:pointer}
+.pri{background:#1B5E20;color:#fff}.sec{background:#fff;color:#14391a}
+.box{background:#fff;border-radius:18px;padding:14px 16px;text-align:left;font-size:14px;line-height:1.6;margin-top:16px}
+.hide{display:none}
+</style></head><body><div class="c">
+<img src="logo-mark.png?v=3" alt="">
+<h1>Get the SmartyHub app</h1>
+<p>Order from kitchens and stores, track your order and chat with your kitchen.</p>
+<button id="inst" class="pri hide">Install app</button>
+<div id="ios" class="box hide"><b>On iPhone:</b><br>1. Tap the Share button in Safari<br>2. Tap <b>Add to Home Screen</b><br>3. Open SmartyHub from your home screen</div>
+<div id="and" class="box hide"><b>On Android:</b><br>1. Tap the <b>&#8942;</b> menu in Chrome<br>2. Tap <b>Install app</b><br>3. Open SmartyHub from your home screen</div>
+<div id="desk" class="box hide">The app is made for phones. Open this page on your phone to install it.</div>
+<a class="b sec" href="index.html">Continue on the website</a>
+</div>
+<script>
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua),and=/Android/i.test(ua),dp=null;
+function $(i){return document.getElementById(i)}
+if(ios)$("ios").classList.remove("hide");else if(and)$("and").classList.remove("hide");else $("desk").classList.remove("hide");
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;$("inst").classList.remove("hide");$("and").classList.add("hide")});
+$("inst").onclick=function(){if(!dp)return;dp.prompt();dp.userChoice.then(function(){dp=null;$("inst").classList.add("hide")})};
+window.addEventListener("appinstalled",function(){$("inst").classList.add("hide");$("and").innerHTML="<b>Installed.</b> Open SmartyHub from your home screen."; $("and").classList.remove("hide")});
+if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true)location.replace("app.html");
+try{if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}
+</script></body></html>

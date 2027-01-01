@@ -4,6 +4,19 @@
 <script>if(location.hostname==="smartyhuborganic.vercel.app")location.replace("https://smartyhuborganic.com"+location.pathname+location.search+location.hash);</script>
 <script>if(location.hash.indexOf("type=recovery")>-1&&location.search.indexOf("pwreset")<0)location.replace("admin.html"+location.hash);</script>
 <meta charset="UTF-8"/>
+<script>
+/* SmartyHub app page: only runs as the installed app. In a normal browser tab it sends people to install.html. */
+(function(){try{
+var q=location.search,ok=false;
+try{if(/[?&]dev=1/.test(q))sessionStorage.setItem("sh-dev","1");ok=sessionStorage.getItem("sh-dev")==="1"}catch(e){}
+if(!ok)ok=(window.matchMedia&&(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches))||navigator.standalone===true||!!window.Capacitor||(document.referrer||"").indexOf("android-app://")===0;
+if(!ok){document.documentElement.style.display="none";location.replace("install.html");return}
+document.documentElement.classList.add("sh-app");
+setTimeout(function(){document.documentElement.classList.add("sh-ready")},3500);
+}catch(e){}})();
+</script>
+<style>.sh-app body>div.bg-g1,.sh-app header,.sh-app #chatfab{display:none!important}.sh-app:not(.sh-ready) #app{visibility:hidden}html.sh-app{background:#fff}</style>
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <title>SmartyHub Organic — Fresh Organic Meals &amp; Wellness Supplements · Lagos</title>
 <meta name="description" content="Fresh breakfast, drinks, yogurt parfaits and shawarma delivered in Lagos, plus quality health supplements. Every food order comes with a free vitamin sachet."/>
@@ -1659,7 +1672,7 @@ function build(){
  v.insertAdjacentHTML("beforeend",mid);
  body.forEach(function(n){if(n)v.appendChild(n)});
  a.innerHTML="";a.appendChild(v);ic()}
-render=function(){orig();build()};
+render=function(){orig();build();document.documentElement.classList.add("sh-ready")};
 document.addEventListener("click",function(e){
  if(e.target.closest("[data-loc]"))modal('<h2 class="font-serif text-2xl font-bold mb-3">Where should we deliver?</h2><select id="loc2" class="w-full rounded-xl border p-3"><option value="">Choose your area</option>'+zoneOpts()+'</select>');
  if(e.target.closest("#welcome button"))$q("#welcome").remove()});
@@ -1678,7 +1691,7 @@ setTimeout(function(){try{
  v.addEventListener("error",fb);
  var pi=new Image();pi.onerror=fb;pi.src="img/welcome-poster.jpg";
  }catch(e){}},0);
-render();
+render();document.documentElement.classList.add("sh-ready");
 /* ---------- saved delivery details ---------- */
 var KEYS=["name","phone","addr","landmark","zone"];
 function dkey(){return "sho-details-"+((AU.user&&AU.user.id)||"guest")}
