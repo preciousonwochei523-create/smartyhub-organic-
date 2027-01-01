@@ -1145,8 +1145,14 @@ window.OChat=(function(){
     try{var a=cfg.actions||{};await cfg.call({action:a.send||"send",ref:ref,text:text});inp.value="";busy=false;await poll(false)}
     catch(e){err(e.message||"Could not send.")}
     btn.disabled=!isOpen;inp.focus()}
+  function ask(title,body,okLabel){
+    return new Promise(function(res){
+      var d=document.createElement("div");d.style.cssText="position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:3";
+      d.innerHTML='<div style="background:#fff;color:#111;border-radius:20px;padding:22px 20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)"><div style="font-weight:800;font-size:18px;margin-bottom:6px">'+esc(title)+'</div><p style="margin:0 0 18px;color:#555;font-size:14.5px;line-height:1.45">'+esc(body)+'</p><div style="display:flex;gap:10px"><button type="button" data-no style="flex:1;border:1px solid #ddd;background:#fff;border-radius:99px;padding:12px;font-weight:700;font-size:14px">Not now</button><button type="button" data-yes style="flex:1;border:0;background:#1f7a3a;color:#fff;border-radius:99px;padding:12px;font-weight:800;font-size:14px">'+esc(okLabel)+'</button></div></div>';
+      d.addEventListener("click",function(e){if(e.target.closest("[data-yes]")){d.remove();res(true)}else if(e.target.closest("[data-no]")||e.target===d){d.remove();res(false)}});
+      el.appendChild(d)})}
   async function escalate(){
-    if(!confirm("Ask SmartyHub to join this chat? We will read the conversation and reply here."))return;
+    if(!(await ask("Bring SmartyHub into this chat?","We will read your conversation with the "+(cfg.who==="vendor"?"customer":"kitchen or store")+" and reply here to help sort it out.","Yes, get SmartyHub")))return;
     try{await cfg.call({action:"escalate",ref:ref});busy=false;await poll(false)}catch(e){err(e.message||"Could not reach SmartyHub.")}}
   function open(r,c){
     if(el)shut();ref=r;cfg=c;last=0;busy=false;isOpen=true;cfg.ov=document.body.style.overflow;document.body.style.overflow="hidden";

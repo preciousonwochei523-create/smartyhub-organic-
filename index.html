@@ -17,6 +17,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2"/>
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2"/>
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2"/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -756,7 +759,16 @@ let CHU={};
 async function chatCall(p){const C=SBC(),t=await authToken();if(!C||!t)throw new Error("Please sign in to chat.");
   const r=await fetch(C.url+"/functions/v1/order-chat",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(p)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Something went wrong. Try again.");return j}
-async function chatUnread(){try{const j=await chatCall({action:"unread"});CHU=j.unread||{}}catch(e){}}
+try{if("serviceWorker"in navigator&&!window.Capacitor)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}catch(e){}
+let PUSHED=0;
+async function regPush(){/* only inside the SmartyHub phone app; does nothing on the website */
+  try{const cap=window.Capacitor;if(PUSHED||!cap||!cap.isNativePlatform||!cap.isNativePlatform())return;
+    const PN=cap.Plugins&&cap.Plugins.PushNotifications;if(!PN)return;PUSHED=1;
+    const C=SBC(),t=await authToken();if(!C||!t)return;const uid=JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub;
+    const p=await PN.requestPermissions();if(p.receive!=="granted")return;
+    PN.addListener("registration",async tk=>{try{await fetch(C.url+"/rest/v1/device_tokens?on_conflict=token",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+t,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify({token:tk.value,user_id:uid,platform:"android",updated_at:new Date().toISOString()})})}catch(e){}});
+    await PN.register()}catch(e){PUSHED=0}}
+async function chatUnread(){regPush();try{const j=await chatCall({action:"unread"});CHU=j.unread||{}}catch(e){}}
 function openOChat(n){const o=ORDS[n];if(!o)return;
   OChat.open(o.ref,{who:"customer",title:"Chat with "+o.kitchen,call:chatCall,chips:["Please add extra pepper","Is my order ready yet?","Something looks wrong with my order","Thank you!"],
     onClose:()=>{chatUnread().then(()=>{const b=document.getElementById("ordl");if(b)b.innerHTML=ordHtml()})}})}
@@ -1076,9 +1088,9 @@ async function openNotes(){
 }
 function ordHtml(){
   if(!ORDS.length)return '<p class="py-10 text-center text-neutral-500">No orders yet. When you order while signed in, it shows up here.</p>';
-  return ORDS.map((o,n)=>{const i=STEPS.findIndex(x=>x[0]===o.status),can=o.status==="cancelled";
+  return ORDS.map((o,n)=>{const i=STEPS.findIndex(x=>x[0]===o.status),unp=o.payment_status==="unpaid",can=o.status==="cancelled"||unp;
     return `<div class="rounded-2xl border border-neutral-200 p-4"><div class="flex items-start justify-between gap-2"><div><p class="font-extrabold">${escH(o.ref)} <span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-g1">${(o.items||[]).length&&(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?"Supplements":"Food"}</span></p><p class="text-xs text-neutral-500">${new Date(o.created_at).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}</p></div><p class="font-extrabold text-g2">${fmt(o.total||0)}</p></div>
-    <p class="mt-3 text-sm font-semibold ${can?"text-red-600":"text-g1"}">${STX[o.status]||escH(o.status)}</p>
+    <p class="mt-3 text-sm font-semibold ${can?"text-red-600":"text-g1"}">${unp?"Payment not completed. This order was not sent to the kitchen.":(STX[o.status]||escH(o.status))}</p>
     ${o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<p class="text-xs text-neutral-500">${(o.items||[]).length&&(o.items||[]).every(i=>{const e=EATS.find(e=>e.n===i.n);return e&&isF(e)})?"Sold by":"Prepared by"} ${escH(o.kitchen)}</p>`:""}
     ${o.status==="preparing"||o.status==="out"?`<div class="dcode" data-ref="${escH(o.ref)}"></div>`:""}
     ${can?"":`<div class="mt-2 flex gap-1.5">${STEPS.map((s,k)=>`<div class="flex-1 text-center"><span class="block h-2 rounded-full ${k<=i?"bg-g2":"bg-neutral-200"}"></span><span class="mt-1 block text-[10px] ${k<=i?"font-bold text-g1":"text-neutral-400"}">${s[1]}</span></div>`).join("")}</div>`}
@@ -1086,7 +1098,7 @@ function ordHtml(){
     ${(o.removed_items||[]).length?`<ul class="mt-2 list-disc pl-5 text-sm text-red-600">${o.removed_items.map(it=>`<li class="line-through">${it.q} × ${escH(it.n)}</li>`).join("")}</ul><p class="text-xs text-red-600">Not available. Refunded to your card or bank.</p>`:""}
     ${o.discount>0?`<p class="mt-1 text-xs text-g2">Saved ${fmt(o.discount)}${o.coupon?" with "+escH(o.coupon):""}</p>`:""}
     ${o.status==="delivered"?`<button data-a="rate" data-v="${n}" class="pill mt-3 w-full rounded-full border border-g3 bg-green-50 py-2.5 text-sm font-bold text-g1 hover:bg-green-100">${rateNames(o).every(nm=>MYR[o.ref+"|"+nm])?"★ Rated. Tap to change":"★ Rate this order"}</button>`:""}
-    ${o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<button data-a="ochat" data-v="${n}" class="pill relative mt-3 w-full rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-bold text-neutral-800 hover:border-g3">Chat with ${escH(o.kitchen)}${CHU[o.ref]?'<span class="absolute right-4 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-red-500"></span>':""}</button>`:""}
+    ${!unp&&o.kitchen&&!(o.items||[]).every(i=>SUPP.some(x=>x.n===i.n))?`<button data-a="ochat" data-v="${n}" class="pill relative mt-3 w-full rounded-full border border-neutral-300 bg-white py-2.5 text-sm font-bold text-neutral-800 hover:border-g3">Chat with ${escH(o.kitchen)}${CHU[o.ref]?'<span class="absolute right-4 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-red-500"></span>':""}</button>`:""}
     <div class="mt-3 flex gap-2"><button data-a="reorder" data-v="${n}" class="pill flex-1 rounded-full bg-g2 py-2.5 text-sm font-bold text-white hover:bg-g1">Order again</button><a href="https://wa.me/${WA}?text=${encodeURIComponent("Hi SmartyHub, about my order "+o.ref)}" target="_blank" rel="noopener" class="pill rounded-full border border-neutral-200 px-4 py-2.5 text-sm font-bold hover:border-g3">Help</a></div></div>`}).join("");
 }
 async function fillCodes(){const C=SBC(),t=await authToken();if(!C||!t)return;
@@ -1096,7 +1108,7 @@ async function loadOrders(quiet){
   const C=SBC(),t=await authToken();
   if(!C||!t){if(!quiet)modal(`<div class="flex justify-end">${xBtn}</div><div class="py-2 text-center"><h2 class="font-serif text-2xl font-bold">Log in to track your orders</h2><p class="mb-4 mt-2 text-neutral-600">Sign in to see where your order is and order again in one tap.</p>${signBtns("orders")}</div>${trackBox()}`);return}
   try{const q=f=>fetch(C.url+"/rest/v1/orders?select="+f+"&order=created_at.desc&limit=15",{headers:{apikey:C.key,Authorization:"Bearer "+t},cache:"no-store"});
-    let r=await q("ref,status,created_at,total,discount,coupon,items,kitchen,removed_items");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items,kitchen");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items");
+    let r=await q("ref,status,created_at,total,discount,coupon,items,kitchen,removed_items,payment_status");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items,kitchen,removed_items");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items,kitchen");if(!r.ok)r=await q("ref,status,created_at,total,discount,coupon,items");
     if(!r.ok)throw new Error("x");ORDS=await r.json();await loadMine(C,t);await chatUnread();
     const box=$("#ordl");if(box)box.innerHTML=ordHtml();else if(!quiet)modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My orders</h2>${xBtn}</div><div id="ordl" class="mt-4 space-y-3">${ordHtml()}</div>${trackBox()}`);setTimeout(fillCodes,60)}
   catch(e){if(!quiet)modal(`<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My orders</h2>${xBtn}</div><p class="py-8 text-center text-neutral-500">Order tracking isn't switched on yet. Please chat with us on WhatsApp for your order status.</p>`)}
@@ -1488,8 +1500,14 @@ window.OChat=(function(){
     try{var a=cfg.actions||{};await cfg.call({action:a.send||"send",ref:ref,text:text});inp.value="";busy=false;await poll(false)}
     catch(e){err(e.message||"Could not send.")}
     btn.disabled=!isOpen;inp.focus()}
+  function ask(title,body,okLabel){
+    return new Promise(function(res){
+      var d=document.createElement("div");d.style.cssText="position:absolute;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:3";
+      d.innerHTML='<div style="background:#fff;color:#111;border-radius:20px;padding:22px 20px;max-width:340px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)"><div style="font-weight:800;font-size:18px;margin-bottom:6px">'+esc(title)+'</div><p style="margin:0 0 18px;color:#555;font-size:14.5px;line-height:1.45">'+esc(body)+'</p><div style="display:flex;gap:10px"><button type="button" data-no style="flex:1;border:1px solid #ddd;background:#fff;border-radius:99px;padding:12px;font-weight:700;font-size:14px">Not now</button><button type="button" data-yes style="flex:1;border:0;background:#1f7a3a;color:#fff;border-radius:99px;padding:12px;font-weight:800;font-size:14px">'+esc(okLabel)+'</button></div></div>';
+      d.addEventListener("click",function(e){if(e.target.closest("[data-yes]")){d.remove();res(true)}else if(e.target.closest("[data-no]")||e.target===d){d.remove();res(false)}});
+      el.appendChild(d)})}
   async function escalate(){
-    if(!confirm("Ask SmartyHub to join this chat? We will read the conversation and reply here."))return;
+    if(!(await ask("Bring SmartyHub into this chat?","We will read your conversation with the "+(cfg.who==="vendor"?"customer":"kitchen or store")+" and reply here to help sort it out.","Yes, get SmartyHub")))return;
     try{await cfg.call({action:"escalate",ref:ref});busy=false;await poll(false)}catch(e){err(e.message||"Could not reach SmartyHub.")}}
   function open(r,c){
     if(el)shut();ref=r;cfg=c;last=0;busy=false;isOpen=true;cfg.ov=document.body.style.overflow;document.body.style.overflow="hidden";
