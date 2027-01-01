@@ -1653,9 +1653,10 @@ document.addEventListener("click",function(e){
  if(e.target.closest("[data-loc]"))modal('<h2 class="font-serif text-2xl font-bold mb-3">Where should we deliver?</h2><select id="loc2" class="w-full rounded-xl border p-3"><option value="">Choose your area</option>'+zoneOpts()+'</select>');
  if(e.target.closest("#welcome button"))$q("#welcome").remove()});
 document.addEventListener("change",function(e){if(e.target.id!=="loc2")return;area=e.target.value;try{localStorage.setItem("sho-area",area)}catch(_){}modal();render()});
-if(!(AU&&AU.user)&&!localStorage.getItem("sho-welcomed")){
+setTimeout(function(){try{
+ if((AU&&AU.user)||localStorage.getItem("sho-welcomed"))return;
  el("section","welcome",'<div>SmartyHub Organic<p class="mt-3 font-sans text-base font-medium">Fresh food and supplements, delivered in Lagos</p></div><button type="button" data-a="signup" style="background:#1B5E20;color:#fff">Sign up or sign in</button><button type="button">Browse first</button>');
- localStorage.setItem("sho-welcomed","1")}
+ localStorage.setItem("sho-welcomed","1")}catch(e){}},1200);
 render();
 /* ---------- saved delivery details ---------- */
 var KEYS=["name","phone","addr","landmark","zone"];
