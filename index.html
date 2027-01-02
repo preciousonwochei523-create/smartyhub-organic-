@@ -682,12 +682,14 @@ async function checkout(){
     <details class="text-sm text-neutral-600"><summary class="cursor-pointer font-semibold text-g2">Delivery areas and hours</summary><div class="mt-2">${deliveryHtml()}</div></details>
     <label class="block text-sm font-semibold">Note for your order (optional)<input name="note" class="mt-1 w-full rounded-2xl border border-neutral-200 px-4 py-3 font-normal outline-none focus:border-g3"/></label>
     <div class="rounded-2xl bg-green-50 p-3"><label for="cpn" class="block text-sm font-semibold">Coupon or promo code</label><div class="mt-1 flex gap-2"><input id="cpn" autocomplete="off" autocapitalize="characters" placeholder="Enter code" class="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-g3"/><button type="button" data-a="cpn" class="pill rounded-xl bg-g2 px-4 text-sm font-bold text-white hover:bg-g1">Apply</button></div><p id="cpm" class="mt-1 text-xs"></p></div>
+    <div id="wlt"></div>
     ${split()?splitNote():""}
     <div class="space-y-1 pt-2 text-sm"><div class="flex justify-between"><span>Subtotal</span><span>${fmt(sub())}</span></div><div class="flex justify-between"><span>Delivery</span><span id="fe" class="font-semibold text-neutral-500">Choose your area</span></div><div id="dsr" class="hidden justify-between text-g2"><span id="dsl">Discount</span><span id="dsv"></span></div><div class="flex justify-between text-lg font-bold"><span>Total</span><span id="to">${fmt(sub())}</span></div></div>
     <p id="coer" role="alert" class="text-sm font-semibold text-red-600"></p>
     <p class="text-xs text-neutral-500">By paying you agree to our <a href="/refund-policy.html" target="_blank" rel="noopener" class="font-semibold text-g2 underline">Delivery &amp; Refund Policy</a> and the Terms of Service and Privacy pages in the footer.</p>
     <button id="pb" class="pill w-full rounded-full bg-g2 py-3.5 font-bold text-white shadow-[0_8px_24px_-8px_rgba(76,175,80,.9)] hover:bg-g1 disabled:opacity-60">${ONLINE?"Continue to payment":"Place order"}</button></form>`);
   if(S.pendingCode){$("#cpn").value=S.pendingCode;S.pendingCode=null;cpnApply()}
+  try{wltInit()}catch(e){}
 }
 /* Availability is checked BEFORE the customer pays: as soon as the area is chosen, and again on "Continue to payment" */
 async function availCheck(zone){
@@ -708,7 +710,7 @@ async function precheck(zone){
   if(av.ok){DFEE=av.fees||{};DFAR=av.far||{};dfeeUpd(zone);tot()}}
 let LASTPAY=null,KCH={},CERR="",SOLD="";
 async function payOnline(b){const C=SBC();if(!C||!LASTPAY)return;b.disabled=true;const t0=b.textContent;b.textContent="Opening payment…";
-  try{const r=await fetch(C.url+"/functions/v1/pay-init",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+C.key,"Content-Type":"application/json"},body:JSON.stringify(LASTPAY)});
+  try{const r=await fetch(C.url+"/functions/v1/pay-init",{method:"POST",headers:{apikey:C.key,Authorization:"Bearer "+((await authToken())||C.key),"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},LASTPAY,{wallet:!!(window.WLT&&WLT.use)}))});
     const j=await r.json().catch(()=>({}));if(r.ok&&j.url){location.href=j.url;return}
     toast(j.message||(ONLINE?"Online payment is not available right now. Please try again.":"Online payment is not available for this order yet. Please confirm on WhatsApp."))}
   catch(e){toast(ONLINE?"Could not start the payment. Tap Pay online now to try again.":"Could not start the payment. Please confirm on WhatsApp.")}
@@ -880,7 +882,7 @@ async function openChat(){
   <div id="chatmsgs" class="mt-3 h-[40vh] max-h-[330px] min-h-[220px] space-y-2 overflow-y-auto rounded-2xl border border-neutral-100 bg-white p-3"></div>
   <form id="chatf" class="mt-3 flex gap-2"><input id="chatin" maxlength="1500" autocomplete="off" placeholder="Type your message" class="min-w-0 flex-1 rounded-full border border-neutral-200 bg-neutral-50 px-4 py-3 text-[15px] outline-none focus:border-g2"/><button class="pill shrink-0 rounded-full bg-g2 px-5 py-3 text-sm font-bold text-white">Send</button></form>`);
   await chatPoll();if(!CH.msgs.length){CH.bot=true;CH.bl=[{m:0,t:"Hi! I am the SmartyHub assistant. Pick a topic below, or tap Talk to a person to message our team."}]}chatDraw();clearInterval(CH.tm);CH.tm=setInterval(chatPoll,4000);
-  const cm=$("#chatmsgs");if(cm)cm.addEventListener("click",e=>{const g=e.target.closest("[data-botgo]");if(g){const v=g.dataset.botgo;if(v==="orders")openOrders();else if(v==="dinfo")openDelivery();else if(v==="offers")openOffers();return}
+  const cm=$("#chatmsgs");if(cm)cm.addEventListener("click",e=>{const g=e.target.closest("[data-botgo]");if(g){const v=g.dataset.botgo;if(v==="orders")openOrders();else if(v==="dinfo")openDelivery();else if(v==="offers")openOffers();else if(v==="wallet")openWallet();return}
     const b=e.target.closest("[data-bot]");if(!b)return;const k=b.dataset.bot;
     if(k==="human"){CH.bot=false;CH.bl.push({m:0,t:"Okay, type your message below and our team will reply here."});chatDraw();const i=$("#chatin");if(i)i.focus();return}
     CH.bl.push({m:1,t:b.textContent});botSay(k);CH.fresh=true;chatDraw()});
@@ -962,7 +964,7 @@ async function authUser(){
     await cartPull(u.id,t);
     if(m.must_change_password)setTimeout(openNewPw,300);
     if(AU.fresh){AU.fresh=false;let nx=null;try{nx=sessionStorage.getItem("sho-after");sessionStorage.removeItem("sho-after")}catch(e){}
-      toast("Signed in. Welcome, "+AU.user.name.split(" ")[0]);setTimeout(notesCheck,1500);if(nx==="notices")openNotes();else if(nx==="orders")openOrders();else if(nx==="offers")openOffers();else if(nx==="chat")openChat();else if(nx==="checkout"&&S.cart.length)checkout()}
+      toast("Signed in. Welcome, "+AU.user.name.split(" ")[0]);setTimeout(notesCheck,1500);if(nx==="notices")openNotes();else if(nx==="orders")openOrders();else if(nx==="offers")openOffers();else if(nx==="wallet")openWallet();else if(nx==="chat")openChat();else if(nx==="checkout"&&S.cart.length)checkout()}
   }catch(e){}
 }
 function signIn(p,after){const C=SBC();if(!C||(PROV&&PROV[p]===false)){toast("Sign-in with "+(p==="apple"?"Apple":"Google")+" isn't switched on yet");return}
@@ -989,7 +991,7 @@ function drawProfile(){const p=$("#profile"),u=AU.user;if(!p||p.classList.contai
     <p class="mt-1 truncate text-sm text-neutral-600">${escH(u.name)}${u.email?" · "+escH(u.email):""}</p>
     <div class="mt-6 grid grid-cols-2 gap-4">${T("orders",IC.box,"Orders")}${T("account",userI,"Account")}</div>
     <div class="mt-5 overflow-hidden rounded-3xl bg-white shadow-sm">
-      ${R("notices","box","Notifications",NUN?NUN+" new":"Refunds and order updates")}${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("tour","tag","How SmartyHub works","Quick tour")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
+      ${R("notices","box","Notifications",NUN?NUN+" new":"Refunds and order updates")}${R("wallet","tag","Wallet","Cashback and invite credit")}${R("offers","tag","Offers &amp; coupons","Promo codes and member deals")}${R("dinfo","truck","Delivery areas")}${R("menus","img","What's new")}${R("book","food","Book catering &amp; tables","Events and reservations")}${R("tour","tag","How SmartyHub works","Quick tour")}${R("wa","chat","Chat on WhatsApp")}${R("ig","insta","Instagram")}${R("faq","chat","FAQ","Answers to common questions")}${R("out","out","Log out")}
     </div></div>`}
 /* ---------- FAQ PAGE ---------- */
 function openFaq(o){const f=$("#faq");if(!f)return;
@@ -1039,7 +1041,7 @@ function drawMenu(){
   <div class="flex-1 overflow-y-auto px-3 py-4">
     <div class="mx-2 mb-4 rounded-2xl bg-green-50 p-4">${u?`<button type="button" data-a="profile" class="pill flex w-full items-center gap-3 text-left" aria-label="Open my profile"><span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-g2 font-bold text-white">${escH((u.name||"?")[0].toUpperCase())}</span><div class="min-w-0 flex-1"><p class="truncate font-bold">${escH(u.name)}</p><p class="truncate text-xs text-neutral-500">${escH(u.email)}</p><p class="mt-0.5 text-xs font-bold text-g2">View my profile</p></div></button>`:`<p class="font-bold">Sign in to track your orders</p><p class="mb-3 mt-1 text-sm text-neutral-600">Log in with your phone number to follow your delivery and unlock member offers.</p>${signBtns("")}`}</div>
     ${L("eats","food","Breakfast &amp; Eats")}${suppMenu()}
-    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("notices","tag","Notifications",u?(NUN?NUN+" new":"Refunds and order updates"):"Log in to see notifications")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
+    ${L("orders","box","My orders",u?"Track your delivery":"Log in to track your delivery")}${L("notices","tag","Notifications",u?(NUN?NUN+" new":"Refunds and order updates"):"Log in to see notifications")}${L("wallet","tag","Wallet",u?"Cashback and invite credit":"Log in to see your wallet")}${L("offers","tag","Offers &amp; coupons",u?"Promo codes and member deals":"Log in to see offers")}${L("dinfo","truck","Delivery areas","Delivery fees, areas and times")}${L("menus","img","What's new")}${L("book","food","Book catering &amp; tables","Events and reservations")}${L("tour","tag","How SmartyHub works","Quick tour")}
     <div class="my-3 border-t border-neutral-100"></div>
     ${L("wa","chat","Chat with us","Live chat with our team")}${L("ig","insta","Instagram")}
   </div>
@@ -1187,7 +1189,7 @@ function tot(){
     else if(d.total<=0){const zz=ZONES.find(x=>x.name===d.zone);fe.textContent=zz&&zz.fee==null?"Confirmed on WhatsApp":"Confirmed at checkout";fe.className="font-semibold text-neutral-500"}
     else{fe.textContent=d.n>1?(d.same?fmt(d.total)+" ("+d.n+" × "+fmt(d.f)+")":fmt(d.total)+" ("+d.gs.map((g,i)=>g.label.toLowerCase()+" "+fmt(d.fs[i])).join(" + ")+")"):fmt(d.total);fe.className="font-semibold"}
   }
-  $("#to").textContent=fmt(Math.max(0,sub()-dis)+d.total);
+  $("#to").textContent=fmt(Math.max(0,sub()-dis)+d.total);try{wltTot(Math.max(0,sub()-dis)+d.total)}catch(e){}
   const r=$("#dsr");if(r){r.classList.toggle("hidden",!CP);r.classList.toggle("flex",!!CP);if(CP){$("#dsl").textContent="Discount ("+CP.code+")";$("#dsv").textContent="−"+fmt(CP.discount)}}
 }
 async function cpnApply(){
@@ -1251,7 +1253,7 @@ document.addEventListener("click",e=>{
     setTimeout(()=>{const g=$("#grid");if(g)scrollTo({top:Math.max(0,g.getBoundingClientRect().top+scrollY-150),behavior:"smooth"})},80)}
   else if(a==="mn"){openMenu(false);
     if(v==="eats"||v==="supp"){S.eco=v;S.q="";$("#q").value="";history.replaceState(null,"","#"+v);render();scrollTo({top:0})}
-    else if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    else if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="offers")openOffers();else if(v==="wallet")openWallet();else if(v==="dinfo")openDelivery();
     else if(v==="book")bkList();
     else if(v==="tour")tourC(true);
     else if(v==="menus"){S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
@@ -1259,7 +1261,7 @@ document.addEventListener("click",e=>{
   else if(a==="profile"){openMenu(false);openProfile(true)}
   else if(a==="profilex")openProfile(false);
   else if(a==="pf"){
-    if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="dinfo")openDelivery();
+    if(v==="orders")openOrders();else if(v==="notices")openNotes();else if(v==="account")openAccount();else if(v==="offers")openOffers();else if(v==="wallet")openWallet();else if(v==="dinfo")openDelivery();
     else if(v==="book"){openProfile(false);bkList()}
     else if(v==="tour"){openProfile(false);tourC(true)}
     else if(v==="menus"){openProfile(false);S.eco="eats";render();setTimeout(()=>{const e=$("#fullmenu");if(e)e.scrollIntoView({behavior:"smooth"})},80)}
@@ -1267,7 +1269,7 @@ document.addEventListener("click",e=>{
     else if(v==="faq")openFaq(true);
     else if(v==="out"){openProfile(false);signOut()}}
   else if(a==="faqx")openFaq(false);
-  else if(a==="faqgo"){openFaq(false);if(v==="dinfo")openDelivery();else if(v==="offers")openOffers();else if(v==="orders")openOrders();else if(v==="wa")openChat()}
+  else if(a==="faqgo"){openFaq(false);if(v==="dinfo")openDelivery();else if(v==="offers")openOffers();else if(v==="wallet")openWallet();else if(v==="orders")openOrders();else if(v==="wa")openChat()}
   else if(a==="signin")signIn(v,t.dataset.n);
   else if(a==="signsheet"){openMenu(false);openSignIn(t.dataset.n||"")}
   else if(a==="signup"){openMenu(false);openSignUp(t.dataset.n||"")}
@@ -1530,6 +1532,66 @@ window.OChat=(function(){
     el.querySelector("form").addEventListener("submit",function(e){e.preventDefault();send(el.querySelector("form input").value)});
     poll(true);timer=setInterval(function(){if(!document.hidden)poll(false)},6000)}
   return{open:open,close:shut}
+})();
+</script>
+<script>
+/* ---------- WALLET: cashback, invite credit, use at checkout ---------- */
+(function(){
+var WL=window.WLT={d:null,at:0,use:false};
+var N=function(n){return "₦"+Math.round(+n||0).toLocaleString("en-NG")};
+var E=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+async function load(force){
+  if(!(typeof AU!=="undefined"&&AU.user)){WL.d=null;return null}
+  if(!force&&WL.d&&Date.now()-WL.at<20000)return WL.d;
+  try{var r=await rpc("my_wallet");if(r.ok&&r.j&&r.j.ok){WL.d=r.j;WL.at=Date.now();return WL.d}}catch(e){}
+  return WL.d}
+window.wltInit=async function(){
+  WL.use=false;var box=document.getElementById("wlt");if(!box)return;box.innerHTML="";
+  var d=await load(true);if(!d||!d.on||!(d.balance>0)||!document.getElementById("wlt"))return;
+  box=document.getElementById("wlt");
+  box.innerHTML='<label class="flex cursor-pointer items-center gap-3 rounded-2xl bg-green-50 p-3"><input type="checkbox" id="wuse" class="h-5 w-5 accent-green-700"/><span class="flex-1 text-sm"><b>Use my wallet credit</b><br><span class="text-neutral-600">Balance '+N(d.balance)+' · covers up to '+(+d.cfg.max_use_pct||20)+'% of an order</span></span></label><div id="wln" class="hidden justify-between pt-2 text-sm text-g2"><span>Wallet credit</span><span id="wlv"></span></div><div id="wlp" class="hidden justify-between text-sm font-bold"><span>You pay now</span><span id="wlq"></span></div>';
+  document.getElementById("wuse").onchange=function(){WL.use=this.checked;try{tot()}catch(e){}}};
+window.wltTot=function(total){
+  var d=WL.d,n=document.getElementById("wln"),p=document.getElementById("wlp");if(!n||!p)return;
+  var on=WL.use&&d&&total>0,amt=on?Math.min(d.balance,Math.floor(total*(+d.cfg.max_use_pct||20)/100)):0;
+  n.classList.toggle("hidden",!amt);n.classList.toggle("flex",!!amt);p.classList.toggle("hidden",!amt);p.classList.toggle("flex",!!amt);
+  if(amt){document.getElementById("wlv").textContent="−"+N(amt);document.getElementById("wlq").textContent=N(total-amt)}};
+var KIND={cashback:"Cashback",referral_friend:"Welcome bonus",referral_referrer:"Friend's first order",spend:"Used at checkout",refund:"Refund to wallet",expire:"Expired"};
+function ago(t){try{return new Date(t).toLocaleDateString("en-NG",{day:"numeric",month:"short"})}catch(e){return""}}
+window.openWallet=async function(){
+  if(!(typeof AU!=="undefined"&&AU.user)){openSignIn("wallet","Log in to see your wallet","Sign in to see your cashback and invite credit.");return}
+  modal('<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My wallet</h2>'+xBtn+'</div><p class="py-10 text-center text-neutral-500">Loading…</p>');
+  var d=await load(true);if(!d){modal('<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My wallet</h2>'+xBtn+'</div><p class="py-10 text-center text-neutral-500">Could not load your wallet. Please try again.</p>');return}
+  var c=d.cfg,link="https://www.smartyhuborganic.com/?ref="+d.code;
+  var hist=(d.history||[]).map(function(h){var pos=h.amount>0;return '<div class="flex items-center justify-between gap-3 border-b border-neutral-100 py-3 text-sm"><div class="min-w-0"><p class="font-semibold">'+E(KIND[h.kind]||h.kind)+'</p><p class="truncate text-xs text-neutral-500">'+E(ago(h.created_at))+(h.order_ref?" · "+E(h.order_ref):"")+'</p></div><b class="shrink-0 '+(pos?"text-g2":"text-neutral-700")+'">'+(pos?"+":"−")+N(Math.abs(h.amount))+'</b></div>'}).join("");
+  var exp=d.expiring&&d.expiring.amount>0?'<p class="mt-2 text-xs font-semibold text-amber-200">'+N(d.expiring.amount)+' expires on '+E(ago(d.expiring.at))+'</p>':"";
+  var apply=d.can_apply&&d.on?'<div class="mt-4 rounded-2xl bg-neutral-50 p-4"><p class="text-sm font-bold">Have a friend\'s code?</p><div class="mt-2 flex gap-2"><input id="wref" autocapitalize="characters" autocomplete="off" placeholder="Enter code" class="min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 py-2.5 text-sm uppercase outline-none focus:border-g3"/><button type="button" data-w="apply" class="pill rounded-xl bg-g2 px-4 text-sm font-bold text-white">Add</button></div><p id="wrm" class="mt-1 text-xs"></p></div>':(d.referred_by?'<p class="mt-4 rounded-2xl bg-neutral-50 p-3 text-xs text-neutral-600">You joined with code '+E(d.referred_by)+'.</p>':"");
+  modal('<div class="flex items-start justify-between"><h2 class="font-serif text-2xl font-bold">My wallet</h2>'+xBtn+'</div>'
+   +'<div class="mt-4 rounded-3xl bg-g1 p-5 text-white"><p class="text-sm opacity-80">Wallet balance</p><p class="mt-1 font-serif text-4xl font-bold">'+N(d.balance)+'</p>'+exp+'<p class="mt-3 text-xs opacity-80">Use it at checkout on smartyhuborganic.com. It cannot be withdrawn.</p></div>'
+   +(d.on?'':'<p class="mt-3 rounded-2xl bg-amber-50 p-3 text-xs text-amber-800">Cashback and invite rewards are starting soon.</p>')
+   +'<div class="mt-4 rounded-2xl bg-green-50 p-4"><p class="text-sm font-bold">Invite friends, earn '+N(c.referrer_bonus)+' each</p><p class="mt-1 text-xs text-neutral-600">Your friend gets '+N(c.friend_bonus)+' too, after their first delivered order of '+N(c.ref_min_order)+' or more.</p>'
+   +'<div class="mt-3 flex items-center justify-between rounded-xl bg-white p-3"><span class="text-xs text-neutral-500">Your code</span><b class="font-mono text-lg tracking-widest">'+E(d.code)+'</b></div>'
+   +'<div class="mt-2 flex gap-2"><button type="button" data-w="share" class="pill flex-1 rounded-xl bg-g2 py-3 text-sm font-bold text-white">Share my link</button><button type="button" data-w="copy" class="pill flex-1 rounded-xl border border-neutral-200 bg-white py-3 text-sm font-bold">Copy code</button></div>'
+   +'<p class="mt-2 text-xs text-neutral-500">'+(+d.invited||0)+' invited · '+(+d.rewarded||0)+' ordered</p></div>'
+   +apply
+   +'<div class="mt-4 rounded-2xl border border-neutral-200 p-4 text-xs leading-relaxed text-neutral-600"><p class="text-sm font-bold text-neutral-800">How it works</p><ul class="mt-1 list-disc pl-4"><li>'+(+c.cashback_pct||0)+'% cashback on delivered orders of '+N(c.min_order)+' or more (up to '+N(c.max_cashback)+' each).</li><li>Credit can pay up to '+(+c.max_use_pct||20)+'% of an order.</li><li>Credit expires '+(+c.expiry_days||90)+' days after you earn it.</li><li>Orders that use a coupon do not earn cashback.</li></ul></div>'
+   +'<h3 class="mt-5 font-serif text-lg font-bold">History</h3>'+(hist||'<p class="py-6 text-center text-sm text-neutral-500">Nothing yet. Your cashback will show here.</p>'));
+  window._wcode=d.code;window._wlink=link};
+document.addEventListener("click",async function(e){
+  var b=e.target.closest&&e.target.closest("[data-w]");if(!b)return;var w=b.dataset.w;
+  if(w==="copy"){try{await navigator.clipboard.writeText(window._wcode||"");toast("Code copied")}catch(_){toast("Your code is "+(window._wcode||""))}}
+  else if(w==="share"){var t="Order fresh food and supplements on SmartyHub Organic. Use my code "+window._wcode+" and get "+N((WL.d&&WL.d.cfg.friend_bonus)||300)+" credit on your first order: "+window._wlink;
+    if(navigator.share){try{await navigator.share({title:"SmartyHub Organic",text:t})}catch(_){}}else{try{await navigator.clipboard.writeText(t);toast("Invite copied. Paste it to a friend")}catch(_){toast(t)}}}
+  else if(w==="apply"){var i=document.getElementById("wref"),m=document.getElementById("wrm");if(!i)return;b.disabled=true;
+    try{var r=await rpc("apply_referral",{p_code:i.value});var j=r.j||{};m.textContent=j.msg||"Could not add the code";m.className="mt-1 text-xs "+(j.ok?"text-g2":"text-red-600");if(j.ok){try{localStorage.removeItem("sho-ref")}catch(_){}WL.at=0}}catch(_){m.textContent="Could not add the code. Try again."}
+    b.disabled=false}});
+/* friend link: smartyhuborganic.com/?ref=CODE is remembered and added once the customer is signed in */
+try{var mm=/[?&]ref=([A-Za-z0-9]{4,10})/.exec(location.search);if(mm)localStorage.setItem("sho-ref",mm[1].toUpperCase())}catch(e){}
+var tried=0;setInterval(async function(){try{
+  if(tried>=3||!(typeof AU!=="undefined"&&AU.user))return;var c=localStorage.getItem("sho-ref");if(!c)return;tried++;
+  var r=await rpc("apply_referral",{p_code:c});var j=r.j||{};
+  if(j.ok){localStorage.removeItem("sho-ref");toast(j.msg||"Invite code added")}
+  else if(/own code|already|not found|before your first|not switched/.test(j.msg||""))localStorage.removeItem("sho-ref")}catch(e){}},4000);
 })();
 </script>
 </body>
